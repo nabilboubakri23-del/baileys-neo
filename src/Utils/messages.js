@@ -60,6 +60,27 @@ const assertColor = async (color) => {
         return assertedColor;
     }
 };
+/**
+ * Baileys-Neo: fills seconds, waveform (ptt) and backgroundArgb (ptt) for newsletter audio,
+ * which the newsletter path used to send without. Never throws: missing extras only log.
+ */
+const addNewsletterAudioInfo = async (uploadData, mediaType, filePath, options) => {
+    if (mediaType !== 'audio') return;
+    try {
+        if (typeof uploadData.seconds === 'undefined') {
+            uploadData.seconds = await getAudioDuration(filePath);
+        }
+        if (uploadData.ptt === true && typeof uploadData.waveform === 'undefined') {
+            uploadData.waveform = await getAudioWaveform(filePath, options.logger);
+        }
+        if (uploadData.ptt === true && options.backgroundColor) {
+            uploadData.backgroundArgb = await assertColor(options.backgroundColor);
+        }
+    }
+    catch (error) {
+        options.logger?.warn({ trace: error?.stack }, 'failed to obtain newsletter audio info');
+    }
+};
 export const prepareWAMessageMedia = async (message, options) => {
     const logger = options.logger;
     let mediaType;
@@ -112,17 +133,21 @@ export const prepareWAMessageMedia = async (message, options) => {
         }
         let upload;
         try {
-            upload = await options.upload(filePath, {
-                fileEncSha256B64: fileSha256.toString('base64'),
-                mediaType: uploadType,
-                timeoutMs: options.mediaUploadTimeoutMs,
-                newsletter: true
-            });
+            [upload] = await Promise.all([
+                options.upload(filePath, {
+                    fileEncSha256B64: fileSha256.toString('base64'),
+                    mediaType: uploadType,
+                    timeoutMs: options.mediaUploadTimeoutMs,
+                    newsletter: true
+                }),
+                // Baileys-Neo: voice notes and audio in channels need duration, waveform and background too
+                addNewsletterAudioInfo(uploadData, mediaType, filePath, options)
+            ]);
         }
         finally {
             await fs.unlink(filePath).catch(err => logger?.warn({ err }, 'failed to remove temporary newsletter media'));
         }
-        const { mediaUrl, directPath, handle } = upload;
+        const { mediaUrl, directPath, handle, thumbnailDirectPath, thumbnailSha256 } = upload;
         const obj = WAProto.Message.fromObject({
             // todo: add more support here
             [`${mediaType}Message`]: MessageTypeProto[mediaType].fromObject({
@@ -131,6 +156,9 @@ export const prepareWAMessageMedia = async (message, options) => {
                 fileSha256,
                 fileLength,
                 mediaKeyTimestamp: unixTimestampSeconds(), // Baileys-Neo
+                ...(thumbnailDirectPath && (mediaType === 'image' || mediaType === 'video')
+                    ? { thumbnailDirectPath, thumbnailSha256 } // Baileys-Neo: server thumbnail
+                    : {}),
                 ...uploadData,
                 media: undefined
             })

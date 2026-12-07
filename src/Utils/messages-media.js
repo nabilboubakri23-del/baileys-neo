@@ -762,6 +762,8 @@ const NEWSLETTER_MEDIA_PATHS = {
     sticker: '/newsletter/newsletter-sticker',
     video: '/newsletter/newsletter-video'
 };
+/** Baileys-Neo: newsletter media types the server also transcodes */
+const NEWSLETTER_TRANSCODE_TYPES = new Set(['video', 'gif', 'ptv']);
 export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, options }, refreshMediaConn) => {
     return async (filePath, { mediaType, fileEncSha256B64, timeoutMs, newsletter }) => {
         // send a query JSON to obtain the url & auth token to upload our media
@@ -785,7 +787,11 @@ export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, opt
         for (const { hostname } of hosts) {
             logger.debug(`uploading to "${hostname}"`);
             const auth = encodeURIComponent(uploadInfo.auth);
-            const url = `https://${hostname}${mediaPath}/${fileEncSha256B64}?auth=${auth}&token=${fileEncSha256B64}`;
+            let url = `https://${hostname}${mediaPath}/${fileEncSha256B64}?auth=${auth}&token=${fileEncSha256B64}`;
+            if (newsletter) {
+                // Baileys-Neo: let the server build the channel thumbnail (and transcode video) like WA Web
+                url += NEWSLETTER_TRANSCODE_TYPES.has(mediaType) ? '&server_thumb_gen=1&server_transcode=1' : '&server_thumb_gen=1';
+            }
             let result;
             try {
                 result = await uploadMedia({
@@ -802,7 +808,14 @@ export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, opt
                         meta_hmac: result.meta_hmac,
                         fbid: result.fbid,
                         ts: result.ts,
-                        ...(typeof result.handle === 'string' && result.handle ? { handle: result.handle } : {})
+                        ...(typeof result.handle === 'string' && result.handle ? { handle: result.handle } : {}),
+                        // Baileys-Neo: server-generated thumbnail (newsletter uploads)
+                        ...(result.thumbnail_info?.thumbnail_direct_path
+                            ? {
+                                thumbnailDirectPath: result.thumbnail_info.thumbnail_direct_path,
+                                thumbnailSha256: result.thumbnail_info.thumbnail_sha256
+                            }
+                            : {})
                     };
                     break;
                 }

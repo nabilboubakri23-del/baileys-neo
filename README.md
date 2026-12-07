@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.4.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.5.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -1172,6 +1172,13 @@ if (captured) {
 
 ## Newsletter API
 
+**Channel media:** send images, videos, audio and voice notes to a `@newsletter` JID with `sock.sendMessage` as usual. Baileys-Neo asks WhatsApp to build the thumbnail (and transcode videos) like WA Web, and fills duration, waveform and background for audio.
+
+```js
+await sock.sendMessage('1234567890@newsletter', { video: { url: './clip.mp4' }, caption: 'New drop' })
+await sock.sendMessage('1234567890@newsletter', { audio: { url: './note.ogg' }, ptt: true, mimetype: 'audio/ogg; codecs=opus' })
+```
+
 Full newsletter management via MEX GraphQL queries and direct protocol nodes. All methods are available on the socket object.
 
 ### Management
@@ -1334,6 +1341,7 @@ On top of the Baileys 7.1.1 core:
 - Chainable builders: `Button`, `ButtonV2`, `Carousel`, `AIRich`, and `createExternalAdReply`.
 - Sticker packs, `newsletterFetchAllSubscribe`, member labels.
 - `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
+- Channel (newsletter) media: server-generated thumbnails and video transcoding like WA Web; voice notes and audio get duration, waveform and background.
 - `makeInMemoryStore` (optional, with per-chat message limits, atomic save and `stats()`).
 - Message options: `spoiler`, `groupStatus`, `isLottie`, `viewOnceV2`, `interactiveAsTemplate`, `ai`, `secureMetaServiceLabel`; button icons and shorthand buttons; status mentions for LID users.
 - FFmpeg through `spawn` with streamed output, time limits and cancel (`runFFmpeg`, `extractVideoThumb`).
