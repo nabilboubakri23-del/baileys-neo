@@ -10,6 +10,7 @@ import makeWASocket, {
     createExternalAdReply,
     createMediaEngine,
     createMediaEngineFromSocket,
+    createSocketHealthMonitor,
     DisconnectReason,
     extractVideoThumb,
     getImageProcessingLibraryName,
@@ -28,6 +29,7 @@ import makeWASocket, {
     type AnyMessageContent,
     type InteractiveButton,
     type MediaEngineEvent,
+    type SocketHealthSnapshot,
     type WAMessage,
     type WASocket
 } from '../../src/index.js'
@@ -221,3 +223,23 @@ async function unifiedMedia(sock: ReturnType<typeof makeWASocket>, jid: string, 
     return [image, imageCount, buffer, stream, channelCopy, plain]
 }
 void unifiedMedia
+
+// Socket Health Monitor (v2.8.0)
+function socketHealth(sock: ReturnType<typeof makeWASocket>) {
+    const health = createSocketHealthMonitor(sock, { pingIntervalMs: 15_000, transportStallMs: 60_000, eventStallMs: 10 * 60_000 })
+    health
+        .on('status', ({ status, previous }) => void `${previous} -> ${status}`)
+        .on('issue', issue => void issue.severity)
+        .on('latency', ({ latencyMs, avgMs }) => void [latencyMs, avgMs])
+        .on('disconnect', ({ reason, connectedForMs }) => void [reason, connectedForMs])
+    const snapshot: SocketHealthSnapshot = health.snapshot()
+    const healthy: boolean = health.isHealthy() && snapshot.status === 'healthy'
+    const latency: Promise<number> = health.ping()
+    // @ts-expect-error: unknown monitor events are rejected
+    health.on('flapping', () => {})
+    // @ts-expect-error: options are typed
+    createSocketHealthMonitor(sock, { pingIntervalMs: '15s' })
+    health.stop()
+    return [healthy, latency]
+}
+void socketHealth
