@@ -209,7 +209,7 @@ export const uploadingNecessaryImages = async (images, waUploadToServer, timeout
             fileEncSha256B64: sha,
             timeoutMs
         });
-        await fs.unlink(filePath).catch(err => console.log('Error deleting temp file ', err));
+        await fs.unlink(filePath).catch(() => { /* temp file already gone */ });
         return { url: getUrlFromDirectPath(directPath) };
     }));
     return results;
