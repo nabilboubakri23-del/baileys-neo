@@ -74,6 +74,8 @@ export interface MessageCompat {
     send: (jid: string, spec: AdvancedMessageSpec, options?: AdvancedSendOptions) => Promise<WAMessage | undefined>;
     build: (spec: AdvancedMessageSpec) => AdvancedMessagePlan;
     registerType: (name: string, build: AdvancedTypeBuilder) => void;
+    /** Remove a custom type; returns false for built-in or unknown names. */
+    unregisterType: (name: string) => boolean;
     hasType: (name: string) => boolean;
     types: () => string[];
 }
