@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.3.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.4.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -666,6 +666,49 @@ await sock.sendMessage(jid, {
 
 ---
 
+## In-Memory Store
+
+`makeInMemoryStore` keeps chats, contacts, messages, groups, presences and labels in memory from the socket's events. It is optional: Baileys-Neo never creates one for you.
+
+```js
+import makeWASocket, { makeInMemoryStore } from 'baileys-neo'
+
+const store = makeInMemoryStore({
+    maxMessagesPerChat: 200, // oldest messages dropped past this (default: no limit)
+    storeHistory: false      // skip messages from history sync (default: true)
+})
+store.readFromFile('./store.json')
+setInterval(() => store.writeToFile('./store.json'), 60_000)
+
+const sock = makeWASocket({
+    auth: state,
+    getMessage: store.getMessage,                                   // retries and poll votes
+    cachedGroupMetadata: async (jid) => store.groupMetadata[jid]
+})
+store.bind(sock.ev)
+
+const last20 = await store.loadMessages(jid, 20)
+const older = await store.loadMessages(jid, 20, { before: last20[0].key })
+const msg = await store.loadMessage(jid, id)
+const meta = await store.fetchGroupMetadata(groupJid, sock)
+console.log(store.stats()) // { chats, contacts, groups, messages }
+```
+
+| Member | What it holds or does |
+| --- | --- |
+| `chats` | Sorted chats (pinned, unarchived, newest first): `all()`, `get(id)`, `filter()`, `paginated()` |
+| `contacts`, `groupMetadata`, `presences` | Plain objects by JID |
+| `messages[jid]` | Messages of a chat, oldest first: `array`, `get(id)` |
+| `labels`, `getChatLabels(jid)`, `getMessageLabels(id)` | Business labels |
+| `loadMessages`, `loadMessage`, `mostRecentMessage`, `getMessage` | Read messages |
+| `fetchImageUrl`, `fetchGroupMetadata`, `fetchMessageReceipts` | Cached lookups |
+| `toJSON`/`fromJSON`, `writeToFile`/`readFromFile` | Save and restore (written atomically, media keys kept) |
+| `stats()` | Counts, to watch memory |
+
+Memory grows with every stored message. On busy bots set `maxMessagesPerChat` and `storeHistory: false`, or store only what you need yourself.
+
+---
+
 ## Message Options
 
 Add these to any `sendMessage` content. They can be combined (e.g. `spoiler` + `groupStatus`).
@@ -1291,6 +1334,7 @@ On top of the Baileys 7.1.1 core:
 - Chainable builders: `Button`, `ButtonV2`, `Carousel`, `AIRich`, and `createExternalAdReply`.
 - Sticker packs, `newsletterFetchAllSubscribe`, member labels.
 - `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
+- `makeInMemoryStore` (optional, with per-chat message limits, atomic save and `stats()`).
 - Message options: `spoiler`, `groupStatus`, `isLottie`, `viewOnceV2`, `interactiveAsTemplate`, `ai`, `secureMetaServiceLabel`; button icons and shorthand buttons; status mentions for LID users.
 - FFmpeg through `spawn` with streamed output, time limits and cancel (`runFFmpeg`, `extractVideoThumb`).
 - `useSqliteAuthState` (several sessions per database) and `useSingleFileAuthState`, both with one-time import of a multi-file session folder.

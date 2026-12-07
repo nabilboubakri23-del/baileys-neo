@@ -8,5 +8,6 @@ export * from './WAM/index.js';
 export * from './WAUSync/index.js';
 export * from './Builders/index.js';
 export * from './Ads.js';
+export * from './Store/index.js';
 export { makeWASocket };
 export default makeWASocket;
