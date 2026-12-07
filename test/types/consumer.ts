@@ -12,6 +12,8 @@ import makeWASocket, {
     createMediaEngineFromSocket,
     createSocketHealthMonitor,
     formatInspection,
+    buildAdvancedMessage,
+    parseAdvancedMessage,
     inspectMessage,
     DisconnectReason,
     extractVideoThumb,
@@ -33,6 +35,7 @@ import makeWASocket, {
     type MediaEngineEvent,
     type SocketHealthSnapshot,
     type MessageInspection,
+    type AdvancedMessageSpec,
     type WAMessage,
     type WASocket
 } from '../../src/index.js'
@@ -265,3 +268,36 @@ function messageInspector(sock: ReturnType<typeof makeWASocket>) {
     inspectMessage({ conversation: 'x' }, { raw: 'yes' })
 }
 void messageInspector
+
+// Message Compatibility Layer (v2.10.0)
+async function messageCompat(sock: ReturnType<typeof makeWASocket>, quoted: WAMessage) {
+    const sent = await sock.sendAdvancedMessage('1@s.whatsapp.net', {
+        type: 'interactive',
+        title: 'NEO BOT',
+        body: 'Choose an option',
+        buttons: [{ text: 'Menu', id: '.menu' }, { text: 'Site', url: 'https://example.com' }]
+    }, { quoted })
+    void sent?.key.id
+    const list: AdvancedMessageSpec = { type: 'list', body: 'Pick', buttonText: 'Open', sections: [{ title: 'Main', rows: [{ id: '.ping', title: 'Ping' }] }] }
+    await sock.sendAdvancedMessage('1@s.whatsapp.net', list)
+    await sock.sendAdvancedMessage('1@s.whatsapp.net', { type: 'poll', name: 'Lunch?', options: ['Tacos', 'Sushi'] })
+    await sock.sendAdvancedMessage('1@s.whatsapp.net', { type: 'table', title: 'Scores', headers: ['Name'], rows: [['NEO']] })
+    sock.messageCompat.registerType('greeting', (spec, { fail }) => (spec.name ? { text: `Welcome ${spec.name}` } : fail('name required')))
+    await sock.sendAdvancedMessage('1@s.whatsapp.net', { type: 'greeting', name: 'Nabil' })
+    // @ts-expect-error: poll options must be an array of strings
+    await sock.sendAdvancedMessage('1@s.whatsapp.net', { type: 'poll', name: 'Q', options: 'a' })
+    // @ts-expect-error: unknown types are rejected unless declared in AdvancedCustomTypes
+    await sock.sendAdvancedMessage('1@s.whatsapp.net', { type: 'hologram' })
+    const plan = buildAdvancedMessage({ type: 'carousel', cards: [{ title: 'A', buttons: [{ text: 'Go', id: 'a' }] }] })
+    if (plan.kind === 'content') void plan.content
+    const parsed = parseAdvancedMessage(quoted)
+    if (parsed.type === 'reply') void parsed.id
+    if (parsed.type === 'interactive') void parsed.buttons
+}
+void messageCompat
+
+declare module '../../src/Utils/message-compat.js' {
+    interface AdvancedCustomTypes {
+        greeting: { name: string }
+    }
+}

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.9.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.10.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -661,6 +661,68 @@ sock.ev.on('messages.upsert', async ({ messages }) => {
 ```
 
 Malformed JSON in button params is reported as `{ invalidJson }` instead of throwing, protobuf `Long` values become numbers and bytes are summarised, so the report can always be logged or stored as JSON.
+
+### Message Compatibility Layer
+
+`sock.sendAdvancedMessage(jid, spec, options)` sends any message from one simple shape. The library validates the spec, builds the right payload (native flow, carousel, poll, vCard, AI rich response, ...) and always resolves to a `WAMessage`.
+
+```js
+await sock.sendAdvancedMessage(jid, {
+  type: 'interactive',
+  title: 'NEO BOT',
+  body: 'Choose an option',
+  footer: 'Baileys-Neo',
+  buttons: [
+    { text: 'Menu', id: '.menu' },
+    { text: 'Website', url: 'https://example.com' },
+    { text: 'Copy code', copy: 'NEO-2026' }
+  ]
+}, { quoted: msg })
+```
+
+| `type` | Main fields |
+| --- | --- |
+| `text` | `text` |
+| `image` `video` `audio` `voice` `document` `sticker` | `media` (URL, path, Buffer, `{ url }`, `{ stream }`), `caption`, `fileName`, `ptt`, `gif`, `viewOnce` |
+| `interactive` (`buttons`) | `title`, `subtitle`, `body`, `footer`, `buttons`, header `image` / `video` / `document` |
+| `list` | `title`, `body`, `footer`, `buttonText`, `sections: [{ title, rows: [{ id, title, description }] }]` |
+| `carousel` | `body`, `footer`, `cards: [{ title, body, footer, image, video, buttons }]` (1 to 10) |
+| `poll` | `name`, `options` (2 to 12), `selectableCount` |
+| `location` | `latitude`, `longitude`, `name`, `address` |
+| `contact` (`contacts`) | `name`, `phone`, `org`, or `contacts: [...]` |
+| `reaction` (`react`) | `key`, `emoji` (`''` removes it) |
+| `album` | `items: [{ type: 'image' \| 'video', media, caption }]` (2 to 30) |
+| `table` | `title`, `headers`, `rows`, `footer` (AI rich response) |
+| `code` | `code`, `language`, `title`, `footer` (AI rich response) |
+| `raw` | `content`: any `sendMessage` content |
+
+Every type except `table` and `code` also takes `mentions`, `contextInfo`, `externalAdReply` and `flags` (message flags such as `{ spoiler: true }`). Buttons use the shorthand of [Native flow buttons](#native-flow-buttons): `id`, `url`, `copy`, `call`, `sections`, plus `icon`.
+
+A bad spec is rejected with a 400 error that names the field (`list: duplicate row id ".ping"`, `poll: "options" needs 2 to 12 items, got 1`) before anything reaches WhatsApp.
+
+**Read messages in the same shape.** `parseAdvancedMessage(msg)` turns a received message back into a spec, and every button, list or template reply into `{ type: 'reply', id, text }`:
+
+```js
+import { parseAdvancedMessage } from 'baileys-neo'
+
+const parsed = parseAdvancedMessage(msg)
+if (parsed.type === 'reply' && parsed.id === '.menu') {
+  await sock.sendAdvancedMessage(msg.key.remoteJid, menuSpec, { quoted: msg })
+}
+```
+
+**Custom types.** Register your own type once and send it like the built-in ones. Return `sendMessage` content, or `{ rich: quoted => ... }` for an AI rich response:
+
+```js
+sock.messageCompat.registerType('greeting', (spec, { fail }) => {
+  if (!spec.name) fail('greeting: "name" is required')
+  return { text: `Welcome ${spec.name}!` }
+})
+
+await sock.sendAdvancedMessage(jid, { type: 'greeting', name: 'Nabil' })
+```
+
+In TypeScript, declare it for typed specs: `declare module 'baileys-neo' { interface AdvancedCustomTypes { greeting: { name: string } } }`. `sock.messageCompat.build(spec)` returns the payload without sending, which helps in tests.
 
 ### Product Message
 
@@ -1511,6 +1573,7 @@ On top of the Baileys 7.1.1 core:
 - `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
 - Unified Media Engine (`createMediaEngineFromSocket`): one validated layer for image, video, audio, sticker, document, album and channel media, with ordered concurrent uploads, expired-media recovery, rehosting and lifecycle hooks.
 - Socket Health Monitor (`createSocketHealthMonitor`): disconnects, transport and event stalls, ping latency, reconnect storms and a bounded socket error log, as one health status with events and a JSON snapshot.
+- Message Compatibility Layer (`sock.sendAdvancedMessage`, `parseAdvancedMessage`): one spec for interactive, list, carousel, poll, media, contact, album, table and code messages, validated, with custom types and replies read back in the same shape.
 - Advanced Message Inspector (`inspectMessage`, `formatInspection`): type, wrappers, sender LID/PN, context info, interactive and native flow payloads, AI unified responses, media metadata and protocol messages for any message.
 - Channel (newsletter) media: server-generated thumbnails and video transcoding like WA Web; voice notes and audio get duration, waveform and background.
 - `makeInMemoryStore` (optional, with per-chat message limits, atomic save and `stats()`).
