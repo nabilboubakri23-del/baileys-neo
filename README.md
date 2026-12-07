@@ -105,6 +105,32 @@ startBot();
 
 ---
 
+## Single File Auth State
+
+Keep the whole session in one JSON file. Handy on hosts where hundreds of small files are awkward (copying, backups, read-only images with one mounted file).
+
+```js
+import makeWASocket, { useSingleFileAuthState } from 'baileys-neo';
+
+const auth = await useSingleFileAuthState('./data/session.json', {
+  flushDelayMs: 3000,         // key writes are batched; creds are written at once
+  migrateFrom: './session'    // optional: import an old useMultiFileAuthState folder once
+});
+
+const sock = makeWASocket({ auth: auth.state });
+sock.ev.on('creds.update', auth.saveCreds);
+
+// await auth.flush();  // write pending changes now (e.g. before shutdown)
+// await auth.clear();  // logout / unlink: delete the session file
+// await auth.close();  // flush and release the file
+```
+
+- Writes are atomic (temp file, fsync, rename), so a crash never leaves half a file.
+- A damaged file is renamed to `session.json.corrupt` and a fresh session starts.
+- For many bots or large sessions, prefer `useSqliteAuthState`.
+
+---
+
 ## SQLite Auth State
 
 Store the WhatsApp session (creds + Signal keys) in one SQLite file instead of hundreds of JSON files. Several bots (for example NEO RELAY sub-bots) can share one database, each under its own `sessionId`.
@@ -1235,6 +1261,7 @@ Baileys-Neo is a fork of [raoltech/baileys](https://github.com/raoltech/baileys)
 ### What Baileys-Neo changes
 
 - Removes the `biz_bot` node (`<bot biz_bot="1"/>`) that the original fork appended to every private (1:1) message. Group, status and newsletter sends are unchanged. No other source file was modified. See the commit "Remove the biz_bot node from private (1:1) messages".
+- Adds `useSingleFileAuthState` (`src/Utils/use-single-file-auth-state.js`), ported from [itsliaaa/baileys](https://github.com/itsliaaa/baileys) (MIT, Copyright (c) Lia Wynn) and reworked: keys stored per type, migration from a multi-file session folder, `clear()` / `close()`.
 - Adds `useSqliteAuthState` (`src/Utils/use-sqlite-auth-state.js`), ported from [itsliaaa/baileys](https://github.com/itsliaaa/baileys) (MIT, Copyright (c) Lia Wynn) and extended with multiple sessions per database, migration from a multi-file session folder, and `clear()` / `listSessions()`.
 - Package name, author and README branding (maintained by NABIL / NEO).
 

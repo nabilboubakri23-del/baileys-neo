@@ -2,7 +2,7 @@
  * SQLite auth state for Baileys-Neo.
  *
  * Ported from itsliaaa/baileys (lib/Utils/use-sqlite-auth-state.js, MIT,
- * Copyright (c) Lia Wynn) and extended for Baileys-Neo:
+ * Copyright (c) Lia Wynn) and extended for Baileys-Neo by NABIL (NEO):
  *   - several sessions in one database (sessionId), one row set per sub-bot
  *   - one-time import of an existing useMultiFileAuthState folder (migrateFrom)
  *   - clear() to wipe one session (logout / unlink) without touching the others
