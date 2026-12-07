@@ -1,17 +1,20 @@
 import { Boom } from '@hapi/boom';
 import { createHash, randomBytes } from 'crypto';
-import { proto } from '../../WAProto/index.js';
-const baileysVersion = [2, 3000, 1035194821];
+import { proto } from 'protococktail';
+const baileysVersion = [2, 3000, 1057620564];
 import { DisconnectReason } from '../Types/index.js';
 import { getAllBinaryNodeChildren, jidDecode } from '../WABinary/index.js';
 import { sha256 } from './crypto.js';
+import { requestWaWebVersion } from './wa-web-version.js';
 export const BufferJSON = {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     replacer: (k, value) => {
         if (Buffer.isBuffer(value) || value instanceof Uint8Array || value?.type === 'Buffer') {
             return { type: 'Buffer', data: Buffer.from(value?.data || value).toString('base64') };
         }
         return value;
     },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     reviver: (_, value) => {
         if (typeof value === 'object' && value !== null && value.type === 'Buffer' && typeof value.data === 'string') {
             return Buffer.from(value.data, 'base64');
@@ -28,19 +31,15 @@ export const BufferJSON = {
         return value;
     }
 };
-
-export const getKeyAuthor = (key, meId = 'me') =>
-    (key?.fromMe ? meId : key?.participantAlt || key?.remoteJidAlt || key?.participant || key?.remoteJid) || '';
-
-export const isStringNullOrEmpty = (value) =>
-    value == null || value === '';
-
+export const getKeyAuthor = (key, meId = 'me') => (key?.fromMe ? meId : key?.participantAlt || key?.remoteJidAlt || key?.participant || key?.remoteJid) || '';
+export const isStringNullOrEmpty = (value) => 
+// eslint-disable-next-line eqeqeq
+value == null || value === '';
 export const writeRandomPadMax16 = (msg) => {
     const pad = randomBytes(1);
     const padLength = (pad[0] & 0x0f) + 1;
     return Buffer.concat([msg, Buffer.alloc(padLength, padLength)]);
 };
-
 export const unpadRandomMax16 = (e) => {
     const t = new Uint8Array(e);
     if (0 === t.length) {
@@ -52,19 +51,16 @@ export const unpadRandomMax16 = (e) => {
     }
     return new Uint8Array(t.buffer, t.byteOffset, t.length - r);
 };
-
+// code is inspired by whatsmeow
 export const generateParticipantHashV2 = (participants) => {
     participants.sort();
     const sha256Hash = sha256(Buffer.from(participants.join(''))).toString('base64');
     return '2:' + sha256Hash.slice(0, 6);
 };
-
 export const encodeWAMessage = (message) => writeRandomPadMax16(proto.Message.encode(message).finish());
-
 export const generateRegistrationId = () => {
     return Uint16Array.from(randomBytes(2))[0] & 16383;
 };
-
 export const encodeBigEndian = (e, t = 4) => {
     let r = e;
     const a = new Uint8Array(t);
@@ -74,11 +70,9 @@ export const encodeBigEndian = (e, t = 4) => {
     }
     return a;
 };
-
 export const toNumber = (t) => typeof t === 'object' && t ? ('toNumber' in t ? t.toNumber() : t.low) : t || 0;
-
+/** unix timestamp of a date in seconds */
 export const unixTimestampSeconds = (date = new Date()) => Math.floor(date.getTime() / 1000);
-
 export const debouncedTimeout = (intervalMs = 1000, task) => {
     let timeout;
     return {
@@ -96,9 +90,7 @@ export const debouncedTimeout = (intervalMs = 1000, task) => {
         setInterval: (newInterval) => (intervalMs = newInterval)
     };
 };
-
 export const delay = (ms) => delayCancellable(ms).delay;
-
 export const delayCancellable = (ms) => {
     const stack = new Error().stack;
     let timeout;
@@ -109,38 +101,37 @@ export const delayCancellable = (ms) => {
     });
     const cancel = () => {
         clearTimeout(timeout);
-        reject(
-            new Boom('Cancelled', {
-                statusCode: 500,
-                data: { stack }
-            })
-        );
+        reject(new Boom('Cancelled', {
+            statusCode: 500,
+            data: {
+                stack
+            }
+        }));
     };
     return { delay, cancel };
 };
-
 export async function promiseTimeout(ms, promise) {
     if (!ms) {
         return new Promise(promise);
     }
     const stack = new Error().stack;
+    // Create a promise that rejects in <ms> milliseconds
     const { delay, cancel } = delayCancellable(ms);
     const p = new Promise((resolve, reject) => {
         delay
-            .then(() =>
-                reject(
-                    new Boom('Timed Out', {
-                        statusCode: DisconnectReason.timedOut,
-                        data: { stack }
-                    })
-                )
-            )
+            .then(() => reject(new Boom('Timed Out', {
+            statusCode: DisconnectReason.timedOut,
+            data: {
+                stack
+            }
+        })))
             .catch(err => reject(err));
         promise(resolve, reject);
     }).finally(cancel);
     return p;
 }
-
+// inspired from whatsmeow code
+// https://github.com/tulir/whatsmeow/blob/64bc969fbe78d31ae0dd443b8d4c80a5d026d07a/send.go#L42
 export const generateMessageIDV2 = (userId) => {
     const data = Buffer.alloc(8 + 20 + 16);
     data.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000)));
@@ -156,9 +147,8 @@ export const generateMessageIDV2 = (userId) => {
     const hash = createHash('sha256').update(data).digest();
     return '3EB0' + hash.toString('hex').toUpperCase().substring(0, 18);
 };
-
+// generate a random ID to attach to a message
 export const generateMessageID = () => '3EB0' + randomBytes(18).toString('hex').toUpperCase();
-
 export function bindWaitForEvent(ev, event) {
     return async (check, timeoutMs) => {
         let listener;
@@ -166,13 +156,11 @@ export function bindWaitForEvent(ev, event) {
         await promiseTimeout(timeoutMs, (resolve, reject) => {
             closeListener = ({ connection, lastDisconnect }) => {
                 if (connection === 'close') {
-                    reject(
-                        lastDisconnect?.error || new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed })
-                    );
+                    reject(lastDisconnect?.error || new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
                 }
             };
             ev.on('connection.update', closeListener);
-            listener = async update => {
+            listener = async (update) => {
                 if (await check(update)) {
                     resolve();
                 }
@@ -184,9 +172,11 @@ export function bindWaitForEvent(ev, event) {
         });
     };
 }
-
 export const bindWaitForConnectionUpdate = (ev) => bindWaitForEvent(ev, 'connection.update');
-
+/**
+ * utility that fetches latest baileys version from the master branch.
+ * Use to ensure your WA connection is always on the latest version
+ */
 export const fetchLatestBaileysVersion = async (options = {}) => {
     const URL = 'https://raw.githubusercontent.com/WhiskeySockets/Baileys/master/src/Defaults/index.ts';
     try {
@@ -199,8 +189,9 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
             throw new Boom(`Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status });
         }
         const text = await response.text();
+        // Extract version from line 7 (const version = [...])
         const lines = text.split('\n');
-        const versionLine = lines[6];
+        const versionLine = lines[6]; // Line 7 (0-indexed)
         const versionMatch = versionLine.match(/const version = \[(\d+),\s*(\d+),\s*(\d+)\]/);
         if (versionMatch) {
             const version = [parseInt(versionMatch[1]), parseInt(versionMatch[2]), parseInt(versionMatch[3])];
@@ -221,26 +212,17 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
         };
     }
 };
-
+/**
+ * A utility that fetches the latest web version of whatsapp.
+ * Use to ensure your WA connection is always on the latest version
+ */
 export const fetchLatestWaWebVersion = async (options = {}) => {
     try {
-        const defaultHeaders = {
-            'sec-fetch-site': 'none',
-            'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-        };
-        const headers = { ...defaultHeaders, ...options.headers };
-        const response = await fetch('https://web.whatsapp.com/sw.js', {
-            ...options,
-            method: 'GET',
-            headers
-        });
+        const { response, version } = await requestWaWebVersion(options);
         if (!response.ok) {
             throw new Boom(`Failed to fetch sw.js: ${response.statusText}`, { statusCode: response.status });
         }
-        const data = await response.text();
-        const regex = /\\?"client_revision\\?":\s*(\d+)/;
-        const match = data.match(regex);
-        if (!match?.[1]) {
+        if (!version) {
             return {
                 version: baileysVersion,
                 isLatest: false,
@@ -249,9 +231,8 @@ export const fetchLatestWaWebVersion = async (options = {}) => {
                 }
             };
         }
-        const clientRevision = match[1];
         return {
-            version: [2, 3000, +clientRevision],
+            version: version,
             isLatest: true
         };
     }
@@ -263,19 +244,21 @@ export const fetchLatestWaWebVersion = async (options = {}) => {
         };
     }
 };
-
+/** unique message tag prefix for MD clients */
 export const generateMdTagPrefix = () => {
     const bytes = randomBytes(4);
     return `${bytes.readUInt16BE()}.${bytes.readUInt16BE(2)}-`;
 };
-
 const STATUS_MAP = {
     sender: proto.WebMessageInfo.Status.SERVER_ACK,
     played: proto.WebMessageInfo.Status.PLAYED,
     read: proto.WebMessageInfo.Status.READ,
     'read-self': proto.WebMessageInfo.Status.READ
 };
-
+/**
+ * Given a type of receipt, returns what the new status of the message should be
+ * @param type type from receipt
+ */
 export const getStatusFromReceiptType = (type) => {
     const status = STATUS_MAP[type];
     if (typeof type === 'undefined') {
@@ -283,11 +266,13 @@ export const getStatusFromReceiptType = (type) => {
     }
     return status;
 };
-
 const CODE_MAP = {
     conflict: DisconnectReason.connectionReplaced
 };
-
+/**
+ * Stream errors generally provide a reason, map that to a baileys DisconnectReason
+ * @param reason the string reason given, eg. "conflict"
+ */
 export const getErrorCodeFromStreamError = (node) => {
     const [reasonNode] = getAllBinaryNodeChildren(node);
     let reason = reasonNode?.tag || 'unknown';
@@ -300,7 +285,6 @@ export const getErrorCodeFromStreamError = (node) => {
         statusCode
     };
 };
-
 export const getCallStatusFromNode = ({ tag, attrs }) => {
     let status;
     switch (tag) {
@@ -313,6 +297,7 @@ export const getCallStatusFromNode = ({ tag, attrs }) => {
                 status = 'timeout';
             }
             else {
+                //fired when accepted/rejected/timeout/caller hangs up
                 status = 'terminate';
             }
             break;
@@ -337,9 +322,7 @@ export const getCallStatusFromNode = ({ tag, attrs }) => {
     }
     return status;
 };
-
 const UNEXPECTED_SERVER_CODE_TEXT = 'Unexpected server response: ';
-
 export const getCodeFromWSError = (error) => {
     let statusCode = 500;
     if (error?.message?.includes(UNEXPECTED_SERVER_CODE_TEXT)) {
@@ -349,17 +332,22 @@ export const getCodeFromWSError = (error) => {
         }
     }
     else if (
-        error?.code?.startsWith('E') ||
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    error?.code?.startsWith('E') ||
         error?.message?.includes('timed out')) {
+        // handle ETIMEOUT, ENOTFOUND etc
         statusCode = 408;
     }
     return statusCode;
 };
-
+/**
+ * Is the given platform WA business
+ * @param platform AuthenticationCreds.platform
+ */
 export const isWABusinessPlatform = (platform) => {
     return platform === 'smbi' || platform === 'smba';
 };
-
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function trimUndefined(obj) {
     for (const key in obj) {
         if (typeof obj[key] === 'undefined') {
@@ -368,9 +356,7 @@ export function trimUndefined(obj) {
     }
     return obj;
 }
-
 const CROCKFORD_CHARACTERS = '123456789ABCDEFGHJKLMNPQRSTVWXYZ';
-
 export function bytesToCrockford(buffer) {
     let value = 0;
     let bitCount = 0;
@@ -388,7 +374,41 @@ export function bytesToCrockford(buffer) {
     }
     return crockford.join('');
 }
-
 export function encodeNewsletterMessage(message) {
     return proto.Message.encode(message).finish();
+}
+/**
+ * Schedule an async function on the microtask queue.
+ *
+ * Catches synchronous throws and promise rejections from the function.
+ * When the logger supplies an `error` method, reports failures there with
+ * the supplied context.
+ *
+ * @param work the async work to run detached
+ * @param logger child logger to use for error reporting
+ * @param context structured context attached to the log entry (operation
+ *                name, ids, etc.) so operators can correlate the failure
+ *                with the call site
+ */
+export function runDetached(work, logger, context = {}) {
+    // Schedule `work()` on a microtask rather than calling it inline. An
+    // `async` function still runs its synchronous prologue (variable
+    // initialization, the first chunk before any await) in the caller's
+    // tick when invoked directly, which defeats the "detached" name: a
+    // caller firing many runDetached calls in a hot loop would still feel
+    // the prologue cost on its own clock. Scheduling via
+    // `Promise.resolve().then(work)` defers the entire body — sync
+    // prologue included — to the microtask queue, and additionally folds
+    // synchronous throws from `work` into the same rejection-handling
+    // path as async rejections (the `.catch` below handles both
+    // uniformly, so the previous try/catch around the synchronous call
+    // is no longer needed).
+    //
+    // `err` goes LAST in the log spread so a caller-supplied `context.err`
+    // can't shadow the actual exception in the structured log.
+    Promise.resolve()
+        .then(work)
+        .catch((err) => {
+        logger.error?.({ ...context, err }, 'runDetached: detached work rejected');
+    });
 }

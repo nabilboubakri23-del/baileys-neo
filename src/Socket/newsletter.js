@@ -51,9 +51,6 @@ export const makeNewsletterSocket = (config) => {
     };
     return {
         ...sock,
-        newsletterFetchAllSubscribe: async () => {
-            return executeWMexQuery({}, '6388546374527196', 'xwa2_newsletter_subscribed');
-        },
         newsletterCreate: async (name, description) => {
             const variables = {
                 input: {
@@ -83,6 +80,10 @@ export const makeNewsletterSocket = (config) => {
         },
         newsletterFollow: (jid) => {
             return executeWMexQuery({ newsletter_id: jid }, QueryIds.FOLLOW, XWAPaths.xwa2_newsletter_join_v2);
+        },
+        /** Baileys-Neo: list every newsletter (channel) this account follows */
+        newsletterFetchAllSubscribe: async () => {
+            return executeWMexQuery({}, '6388546374527196', 'xwa2_newsletter_subscribed');
         },
         newsletterUnfollow: (jid) => {
             return executeWMexQuery({ newsletter_id: jid }, QueryIds.UNFOLLOW, XWAPaths.xwa2_newsletter_leave_v2);

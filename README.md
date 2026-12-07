@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v1.1.0 &mdash; maintained by NABIL / NEO
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.0.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -21,10 +21,8 @@
   </a>
 </p>
 
-> [!CAUTION]
-> NOTICE OF BREAKING CHANGE.
->
-> As of this fork, multiple changes and additions have been introduced on top of the original Baileys v7.0.0-rc13 codebase.
+> [!NOTE]
+> **v2.0.0** moves Baileys-Neo to the modern Baileys **7.1.1** core (new protocol bindings, reconnect policy, auth migration, newsletter media, message addons) while keeping every Baileys-Neo feature: interactive and button messages, carousels, albums, events, payments, AI rich responses, the chainable builders, SQLite and single-file auth states.
 
 # Disclaimer
 
@@ -35,7 +33,7 @@ The maintainers of this project do not in any way condone the use of this applic
 Use at your own discretion. Do not spam people with this. We discourage any stalkerware, bulk or automated messaging usage.
 
 > [!IMPORTANT]
-> Baileys-Neo is maintained by **NABIL / NEO** for the NEO-BOT project. It is a patched fork of raoltech/baileys. See [Credits](#credits) below.
+> Baileys-Neo is developed and maintained by **NABIL (NEO)**. See [License](#license) below.
 
 ---
 
@@ -64,7 +62,7 @@ import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
   Browsers
-} from 'baileys';
+} from 'baileys-neo';
 import pino from 'pino';
 
 const logger = pino({ level: 'silent' });
@@ -297,7 +295,7 @@ These message types are auto-detected and processed by the internal `MessageBuil
 await sock.sendMessage(jid, {
   interactiveMessage: {
     title: 'Welcome!',
-    footer: 'Powered by raoltech',
+    footer: 'Powered by Baileys-Neo',
     buttons: [
       {
         name: 'quick_reply',
@@ -351,7 +349,7 @@ await sock.sendMessage(jid, {
 await sock.sendMessage(jid, {
   interactiveMessage: {
     title: 'Select Category',
-    footer: 'Powered by raoltech',
+    footer: 'Powered by Baileys-Neo',
     buttons: [
       {
         name: 'single_select',
@@ -387,7 +385,7 @@ await sock.sendMessage(jid, {
 await sock.sendMessage(jid, {
   interactiveMessage: {
     title: 'Our Products',
-    footer: 'Powered by raoltech',
+    footer: 'Powered by Baileys-Neo',
     carouselMessage: {
       cards: [
         {
@@ -478,7 +476,7 @@ await sock.sendMessage(jid, {
     retailerId: 'YELIB',
     url: 'https://example.com/product',
     body: 'Latest product!',
-    footer: 'raoltech store',
+    footer: 'NEO store',
     buttons: [{ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: 'Buy Now', id: '.buy' }) }],
     priceAmount1000: 50000000,
     currencyCode: 'IDR'
@@ -523,7 +521,7 @@ await sock.sendMessage(jid, {
     buttonParamsJson: { display_text: 'Yes', id: '.yes' }
   }],
   text: 'Do you agree?',
-  footer: 'raoltech',
+  footer: 'Baileys-Neo',
   title: 'Confirmation'
 });
 ```
@@ -535,7 +533,7 @@ Send messages with ads via `ExternalAdReplyInfo` using `contextInfo.externalAdRe
 **Usage:**
 
 ```js
-import { createExternalAdReply } from '@raoltech/baileys';
+import { createExternalAdReply } from 'baileys-neo';
 
 await sock.sendMessage(jid, {
   text: 'Check out our latest promo!',
@@ -639,7 +637,7 @@ await sock.messageBuilders.sendStatusWhatsApp(
 Class-based builder system for interactive messages (Button, ButtonV2, Carousel) and AI Rich Response (AIRich). Available as top-level exports.
 
 ```js
-import { Button, ButtonV2, Carousel, AIRich, BUILDER_VERSION } from 'baileys';
+import { Button, ButtonV2, Carousel, AIRich, BUILDER_VERSION } from 'baileys-neo';
 ```
 
 ### Button (Native Flow)
@@ -649,7 +647,7 @@ await new Button(sock)
   .setTitle('Welcome')
   .setSubtitle('Choose an option')
   .setBody('Pick one below')
-  .setFooter('raoltech')
+  .setFooter('Baileys-Neo')
   .setImage('https://example.com/banner.jpg')
   .addReply('Menu', '.menu')
   .addUrl('Website', 'https://example.com')
@@ -662,7 +660,7 @@ List/select menu:
 ```js
 await new Button(sock)
   .setBody('Bot Menu')
-  .setFooter('raoltech')
+  .setFooter('Baileys-Neo')
   .addSelection('Menu')
   .makeSection('Games')
   .makeRow('', 'Quiz', 'Trivia game', '.quiz')
@@ -678,7 +676,7 @@ await new Button(sock)
 ```js
 await new ButtonV2(sock)
   .setBody('Do you agree?')
-  .setFooter('raoltech')
+  .setFooter('Baileys-Neo')
   .setTitle('Confirmation')
   .setSubtitle('Tap one')
   .setThumbnail('https://example.com/banner.jpg')
@@ -692,7 +690,7 @@ await new ButtonV2(sock)
 ```js
 await new Carousel(sock)
   .setBody('Our Products')
-  .setFooter('raoltech')
+  .setFooter('Baileys-Neo')
   .addCard([
     {
       body: { text: 'Product A - Rp50,000' },
@@ -732,7 +730,7 @@ new AIRich(sock)
   .addSuggest(['Follow up A', 'Follow up B'])
   .addTip('Helpful hint')
   .addSource([{ url: '...', title: '...' }])
-  .setFooter('Powered by raoltech')
+  .setFooter('Powered by Baileys-Neo')
   .send(m.chat);
 ```
 
@@ -882,12 +880,12 @@ await sock.sendList(
   jid,
   'Bot Info',
   [
-    ['Name', 'raoltech'],
+    ['Name', 'Baileys-Neo'],
     ['Version', '1.1.0'],
-    ['Based on', 'Baileys v7.0.0-rc13']
+    ['Based on', 'Baileys 7.1.1']
   ],
   quoted,
-  { footer: 'raoltech' }
+  { footer: 'Baileys-Neo' }
 );
 ```
 
@@ -901,7 +899,7 @@ await sock.sendCodeBlock(
 }
 hello("World")`,
   quoted,
-  { language: 'javascript', title: 'Example Code', footer: 'raoltech' }
+  { language: 'javascript', title: 'Example Code', footer: 'Baileys-Neo' }
 );
 ```
 
@@ -918,7 +916,7 @@ func main() {
     fmt.Println("Hello, World!")
 }`,
   quoted,
-  { language: 'go', title: 'Go Example', text: 'A simple Go program:', footer: 'raoltech' }
+  { language: 'go', title: 'Go Example', text: 'A simple Go program:', footer: 'Baileys-Neo' }
 );
 ```
 
@@ -943,7 +941,7 @@ await sock.sendLink(
   quoted,
   {
     headerText: 'Search Results',
-    footer: 'raoltech',
+    footer: 'Baileys-Neo',
     citations: [
       { sourceTitle: 'Source 1', citationNumber: 1 },
       { sourceTitle: 'Source 2', citationNumber: 2 }
@@ -1168,103 +1166,20 @@ makeSocket -> WebSocket + Noise protocol + pre-key management
 
 ---
 
-## Differences from Official Baileys
+## What Baileys-Neo adds
 
-Feature comparison between **raoltech/baileys** and **Official Baileys ([@whiskeysockets/baileys](https://github.com/WhiskeySockets/Baileys) v7)**.
+On top of the Baileys 7.1.1 core:
 
-All features below were verified from the source code.
-
-| # | Feature | Official | raoltech | Source Reference |
-|---|---------|:-------:|:-----:|------------------|
-| 1 | Text / Image / Video / Audio / Sticker / Document | Yes | Yes | Standard message types |
-| 2 | Location / Contact / Reaction / Poll | Yes | Yes | Standard message types |
-| 3 | Edit / Delete / Forward Message | Yes | Yes | Standard message types |
-| 4 | Group CRUD + Participant Management | Yes | Yes | `Socket/groups.js` |
-| 5 | Community CRUD + Sub-groups | Yes | Yes | `Socket/communities.js` |
-| 6 | Newsletter Follow / Unfollow / Metadata | Yes | Yes | `Socket/newsletter.js` |
-| 7 | Business Profile & Product Catalog | Yes | Yes | `Socket/business.js` |
-| 8 | App State Sync + Chat Modifications | Yes | Yes | `Socket/chats.js` |
-| 9 | WebSocket + Noise Protocol + Pre-key | Yes | Yes | `Socket/socket.js` |
-| 10 | Native Flow Buttons (interactiveMessage) | No | Yes | `Socket/messages-send.js:1155` |
-| 11 | List Menu (single_select) | No | Yes | `Socket/messages-send.js:1155` |
-| 12 | Carousel Message | No | Yes | `Socket/messages-send.js:1155` |
-| 13 | Album Message (multi media) | No | Yes | `Utils/messages.js:465-470` |
-| 14 | AI Rich Response -- Table V1 / V2 | No | Yes | `Utils/rich-messages.js:158-227` |
-| 15 | AI Rich Response -- Code Block V1 / V2 | No | Yes | `Utils/rich-messages.js:180-244` |
-| 16 | AI Rich Response -- Link Message | No | Yes | `Utils/rich-messages.js:246-300` |
-| 17 | AI Rich Response -- List Info | No | Yes | `Utils/rich-messages.js:169-178` |
-| 18 | AI Rich Response -- Rich Message (Custom Submessages) | No | Yes | `Utils/rich-messages.js:190-193` |
-| 19 | Latex Rendering (RichSubMessageType) | No | Yes | `Utils/rich-messages.js:35` |
-| 20 | Event Message + Encrypted Response | No | Yes | `Utils/messages.js:410-429`, `Utils/process-message.js:362-408` |
-| 21 | Poll Result Message | No | Yes | `Socket/message-builders.js` |
-| 22 | Poll Creation V3 (single-select) | No | Yes | `Utils/messages.js:455-462` |
-| 23 | Product Message (viewOnce + interactive) | No | Yes | `Socket/message-builders.js` |
-| 24 | Payment Request | No | Yes | `Socket/message-builders.js` |
-| 25 | Group Status Message / V2 | No | Yes | `Utils/messages.js:657-658`, `Socket/message-builders.js` |
-| 26 | Status Mentions (proto field) | No | Yes | `WAProto/WAProto.proto:5222` |
-| 27 | Button Features (limited time offer, bottom sheet, tap target) | No | Yes | `Socket/messages-send.js:16-22` |
-| 28 | Business Metadata Nodes for Buttons (ported from ourin-baileys) | No | Yes | `WABinary/generic-utils.js:137-190`, `Socket/messages-send.js:24-35,944-948` |
-| 29 | Capture & Resend Unified Response | No | Yes | `Utils/rich-messages.js:302-313` |
-| 30 | Forwarded AI Bot Info (Meta AI style) | No | Yes | `Utils/rich-messages.js:142-150` |
-| 31 | Full LID <-> PN Mapping System | No | Yes | `Signal/lid-mapping.js`, `WAUSync/Protocols/UsyncLIDProtocol.js` |
-| 32 | LID Session Migration | No | Yes | `Signal/libsignal.js:237-351` |
-| 33 | LID/PN Dual Addressing | No | Yes | `Utils/decode-wa-message.js:60-78` |
-| 34 | MessageRetryManager (base key collision detection) | No | Yes | `Utils/message-retry-manager.js` |
-| 35 | Newsletter Create + Delete via MEX GraphQL | No | Yes | `Socket/newsletter.js`, `Socket/mex.js` |
-| 36 | Newsletter Admin (Change Owner, Demote, Admin Count) | No | Yes | `Socket/newsletter.js` |
-| 37 | Newsletter Settings (Name, Description, Picture, Mute) | No | Yes | `Socket/newsletter.js` |
-| 38 | Newsletter React + Fetch Messages | No | Yes | `Socket/newsletter.js:106` |
-| 39 | Newsletter Live Updates Subscription | No | Yes | `Socket/newsletter.js:151` |
-| 40 | Newsletter Subscribers Count | No | Yes | `Socket/newsletter.js:65` |
-| 41 | **Newsletter Media (Image/Video/Audio)** | No | **Yes** | `Utils/messages-media.js:648`, `Utils/messages.js:132-181`, `Socket/messages-send.js:647-649` |
-| 42 | Group Member Labeling | No | Yes | `Socket/messages-send.js:135-156` |
-| 43 | On-demand History Sync | No | Yes | `Socket/messages-recv.js:47-64` |
-| 44 | Media Re-upload (updateMediaMessage) | No | Yes | `Socket/messages-send.js:1104-1150` |
-| 45 | Peer Data Operation Messages | No | Yes | `Socket/messages-send.js:374-402` |
-| 46 | Reporting Token System | No | Yes | `Utils/reporting-utils.js` |
-| 47 | TC Token System (Trusted Contact) | No | Yes | `Utils/tc-token-utils.js` |
-| 48 | Privacy Token Handling | No | Yes | `Socket/messages-recv.js:1084-1104` |
-| 49 | Reachout Timelock Enforcement | No | Yes | `Types/State.js:10-29`, `Socket/messages-recv.js:175-211` |
-| 50 | Message Capping System | No | Yes | `Socket/messages-recv.js:213-223` |
-| 51 | Identity Change Handler | No | Yes | `Utils/identity-change-handler.js` |
-| 52 | WAM Analytics/Metrics Encoding | No | Yes | `WAM/` (BinaryInfo, encode, constants) |
-| 53 | Bot Profile USync Protocol | No | Yes | `WAUSync/Protocols/UsyncBotProfileProtocol.js` |
-| 54 | Status WhatsApp with Mentions | No | Yes | `Socket/message-builders.js` |
-| 55 | MessageBuilders System (auto type routing) | No | Yes | `Socket/message-builders.js` |
-| 56 | Chainable MessageBuilder v4.5 (Button / ButtonV2 / Carousel / AIRich) | No | Yes | `Builders/index.js` |
-| 57 | AIRich GenAI Primitives (Imagine ANIMATE/IMAGE, Product, Reel, Post, etc.) | No | Yes | `Builders/index.js` |
-| 58 | Spoofed self-only protocolMessage drop (rc12 security patch) | rc12+ | Yes | `Utils/process-message.js` |
-| 59 | Peer-routed self stanza fromMe detection (rc13 fix) | rc13+ | Yes | `Utils/decode-wa-message.js` |
-| 60 | Native fetch dispatcher guard (rc13 fix) | rc13+ | Yes | `Utils/messages-media.js` |
-| 61 | Group online count (presence) | rc11+ | Yes | `Socket/chats.js`, `Types/Chat.js` |
-
-> [!IMPORTANT]
-> Official Baileys refers to the original [@whiskeysockets/baileys](https://github.com/WhiskeySockets/Baileys) v7.
-> raoltech/baileys is a fork that extends the original with 40+ additional features including interactive messages, album messages, AI rich response system, full LID mapping, event messages, payment support, newsletter GraphQL API, retry manager, MessageBuilders system, business metadata nodes for buttons (ported from ourin-baileys), the v4.5 chainable MessageBuilder (Button/ButtonV2/Carousel/AIRich), and various security/privacy systems. All features listed above are verified from the source code.
->
-> **v1.1.0 (rc13 upgrade):** Codebase synced with upstream `@whiskeysockets/baileys` v7.0.0-rc13. Includes the rc12 security patch (self-only `protocolMessage` drop for spoofed `HISTORY_SYNC_NOTIFICATION` / `APP_STATE_SYNC_KEY_SHARE` / `LID_MIGRATION_MAPPING_SYNC` / `PEER_DATA_OPERATION_REQUEST_RESPONSE_MESSAGE`), rc13 `fromMe` detection for peer-routed self stanzas, and rc13 native-`fetch` dispatcher guard. `libsignal` is now pulled from npm (`^6.0.0`) instead of the GitHub mirror, matching upstream rc13.
->
-> **v1.1.0 (MessageBuilder v4.5):** Adds class-based chainable builders &mdash; `Button`, `ButtonV2`, `Carousel`, `AIRich` &mdash; with the full set of GenAI primitives (Imagine ANIMATE/IMAGE, Product, Reel, Post, FollowUpSuggestion, Metadata, SearchResult, Markdown, Table, Code). `AIRich.newLayout(name, data)` lets you craft `GenAISingleLayoutViewModel`, `GenAIHScrollLayoutViewModel`, or `GenAIActionRowLayoutViewModel` payloads directly. Payloads are encoded into `botForwardedMessage.message.richResponseMessage.unifiedResponse.data` as base64 JSON.
->
-> **Newsletter Media Fix:** Image, video, and audio messages to newsletters now work correctly. Media uploads use the proper WhatsApp newsletter path (`/newsletter/newsletter-` instead of `/mms/`), include required mediatype attributes in the protocol node, and generate necessary metadata (thumbnails, duration, waveforms). Edit/delete operations on newsletters also use the correct edit values.
+- Interactive messages: buttons, `interactiveButtons`, lists, native flow, carousels, with the business (`biz`) nodes WhatsApp needs to render them.
+- Payments, products, albums, events, poll results and group stories through `sendMessage`.
+- AI rich response messages: tables, lists, code blocks, links, LaTeX, unified responses (`sendTable`, `sendCodeBlock`, `sendRichMessage`, ...).
+- Chainable builders: `Button`, `ButtonV2`, `Carousel`, `AIRich`, and `createExternalAdReply`.
+- Sticker packs, `newsletterFetchAllSubscribe`, member labels.
+- `useSqliteAuthState` (several sessions per database) and `useSingleFileAuthState`, both with one-time import of a multi-file session folder.
+- No `biz_bot` node on private (1:1) messages, so DMs deliver normally.
 
 ---
 
-## Credits
+## License
 
-Baileys-Neo is a fork of [raoltech/baileys](https://github.com/raoltech/baileys), imported at commit `85683979188851789af85f0aec609bd3ca03cc41`. All credit for the original work goes to the raoltech developers and to the projects it builds on:
-
-- **raoltech** and its contributors, for the fork this repository is based on (builders, AI rich messages, interactive messages, newsletter and LID features).
-- **[WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys)** and its contributors, for the original library (v7.0.0-rc13 base).
-- **ourin-baileys**, from which the business metadata nodes for buttons were ported by the raoltech authors.
-
-### What Baileys-Neo changes
-
-- Removes the `biz_bot` node (`<bot biz_bot="1"/>`) that the original fork appended to every private (1:1) message. Group, status and newsletter sends are unchanged. No other source file was modified. See the commit "Remove the biz_bot node from private (1:1) messages".
-- Adds `useSingleFileAuthState` (`src/Utils/use-single-file-auth-state.js`), ported from [itsliaaa/baileys](https://github.com/itsliaaa/baileys) (MIT, Copyright (c) Lia Wynn) and reworked: keys stored per type, migration from a multi-file session folder, `clear()` / `close()`.
-- Adds `useSqliteAuthState` (`src/Utils/use-sqlite-auth-state.js`), ported from [itsliaaa/baileys](https://github.com/itsliaaa/baileys) (MIT, Copyright (c) Lia Wynn) and extended with multiple sessions per database, migration from a multi-file session folder, and `clear()` / `listSessions()`.
-- Package name, author and README branding (maintained by NABIL / NEO).
-
-### License
-
-This project is licensed under GPL-3.0, the same license as the original. The `LICENSE` file is unchanged and keeps the original copyright (Copyright (C) 2026 raoltech).
+Baileys-Neo is © 2026 NABIL (NEO) and released under GPL-3.0 (see `LICENSE`). It includes open-source components whose licenses require their notices to stay with the code; they are listed in `NOTICE.md`.

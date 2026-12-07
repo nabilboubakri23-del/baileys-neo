@@ -88,6 +88,11 @@ const parseKeyFile = (file) => {
  *   or { database?, sessionId?: string, migrateFrom?: string }
  */
 export async function useSqliteAuthState(dbPath = './session.db', options = {}) {
+    if (dbPath && typeof dbPath === 'object') {
+        // upstream Baileys style: useSqliteAuthState({ dbPath, database, sessionId, migrateFrom })
+        options = isDatabase(dbPath) ? { database: dbPath } : dbPath;
+        dbPath = options.dbPath ?? './session.db';
+    }
     if (isDatabase(options)) {
         options = { database: options };
     }
@@ -109,6 +114,7 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
         keyGet: db.prepare('SELECT value FROM neo_auth_keys WHERE session = ? AND type = ? AND id = ?'),
         keySet: db.prepare('INSERT OR REPLACE INTO neo_auth_keys (session, type, id, value) VALUES (?, ?, ?, ?)'),
         keyDel: db.prepare('DELETE FROM neo_auth_keys WHERE session = ? AND type = ? AND id = ?'),
+        keyList: db.prepare('SELECT id, value FROM neo_auth_keys WHERE session = ? AND type = ?'),
         clearKeys: db.prepare('DELETE FROM neo_auth_keys WHERE session = ?'),
         clearCreds: db.prepare('DELETE FROM neo_auth_creds WHERE session = ?'),
         begin: db.prepare('BEGIN IMMEDIATE'),
@@ -180,6 +186,19 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
                             : value;
                     }
                     return data;
+                },
+                /** async iterator over [id, value] of one key type (used by migrateAuthState) */
+                list: async function* (type) {
+                    for (const r of acts.keyList.all(sessionId, type)) {
+                        const value = JSON.parse(r.value, BufferJSON.reviver);
+                        yield [r.id, type === 'app-state-sync-key' ? proto.Message.AppStateSyncKeyData.fromObject(value) : value];
+                    }
+                },
+                /** async iterator over the ids of one key type */
+                listIds: async function* (type) {
+                    for (const r of acts.keyList.all(sessionId, type)) {
+                        yield r.id;
+                    }
                 },
                 set: (data) => {
                     transaction(() => {

@@ -1,5 +1,4 @@
 import { assertNodeErrorFree, getBinaryNodeChild } from '../../WABinary/index.js';
-
 export class USyncDeviceProtocol {
     constructor() {
         this.name = 'devices';
@@ -12,32 +11,32 @@ export class USyncDeviceProtocol {
             }
         };
     }
-    getUserElement() {
+    getUserElement( /* user: USyncUser */) {
+        //TODO: Implement device phashing, ts and expectedTs
+        //TODO: if all are not present, return null <- current behavior
+        //TODO: otherwise return a node w tag 'devices' w those as attrs
         return null;
     }
     parser(node) {
         const deviceList = [];
-        let keyIndex;
-
+        let keyIndex = undefined;
         if (node.tag === 'devices') {
             assertNodeErrorFree(node);
             const deviceListNode = getBinaryNodeChild(node, 'device-list');
             const keyIndexNode = getBinaryNodeChild(node, 'key-index-list');
-
             if (Array.isArray(deviceListNode?.content)) {
                 for (const { tag, attrs } of deviceListNode.content) {
                     const id = +attrs.id;
-                    const keyIndexVal = +attrs['key-index'];
+                    const keyIndex = +attrs['key-index'];
                     if (tag === 'device') {
                         deviceList.push({
                             id,
-                            keyIndex: keyIndexVal,
+                            keyIndex,
                             isHosted: !!(attrs['is_hosted'] && attrs['is_hosted'] === 'true')
                         });
                     }
                 }
             }
-
             if (keyIndexNode?.tag === 'key-index-list') {
                 keyIndex = {
                     timestamp: +keyIndexNode.attrs['ts'],
@@ -46,7 +45,6 @@ export class USyncDeviceProtocol {
                 };
             }
         }
-
         return {
             deviceList,
             keyIndex

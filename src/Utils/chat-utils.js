@@ -1,6 +1,20 @@
 import { Boom } from '@hapi/boom';
-import { expandAppStateKeys } from 'whatsapp-rust-bridge';
-import { proto } from '../../WAProto/index.js';
+import { expandAppStateKeys, generateContentMac, generateIndexMac, generatePatchMac as generateCorePatchMac, generateSnapshotMac as generateCoreSnapshotMac } from '@whiskeysockets/baileys-core';
+import { proto } from 'protococktail';
+/**
+ * Thrown when a patch's local and server LTHash MACs differ.
+ *
+ * `decodePatches` throws this error so the caller can recover by resyncing the
+ * collection from a snapshot.
+ */
+export class LTHashMismatchError extends Error {
+    constructor(patchName, version) {
+        super(`LTHash verification failed for patch "${patchName}" at version ${version}`);
+        this.name = 'LTHashMismatchError';
+        this.patchName = patchName;
+        this.version = version;
+    }
+}
 import { LabelAssociationType } from '../Types/LabelAssociation.js';
 import { getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, jidNormalizedUser } from '../WABinary/index.js';
 import { aesDecrypt, aesEncrypt, hmacSign } from './crypto.js';
@@ -8,18 +22,21 @@ import { toNumber } from './generics.js';
 import { LT_HASH_ANTI_TAMPERING } from './lt-hash.js';
 import { downloadContentFromMessage } from './messages-media.js';
 import { emitSyncActionResults, processContactAction } from './sync-action-utils.js';
-
 const mutationKeys = (keydata) => {
     const keys = expandAppStateKeys(keydata);
-    return {
-        indexKey: keys.indexKey,
-        valueEncryptionKey: keys.valueEncryptionKey,
-        valueMacKey: keys.valueMacKey,
-        snapshotMacKey: keys.snapshotMacKey,
-        patchMacKey: keys.patchMacKey
-    };
+    try {
+        return {
+            indexKey: keys.indexKey,
+            valueEncryptionKey: keys.valueEncryptionKey,
+            valueMacKey: keys.valueMacKey,
+            snapshotMacKey: keys.snapshotMacKey,
+            patchMacKey: keys.patchMacKey
+        };
+    }
+    finally {
+        keys.free();
+    }
 };
-
 const generateMac = (operation, data, keyId, key) => {
     const opByte = operation === proto.SyncdMutation.SyncdOperation.SET ? 0x01 : 0x02;
     const keyIdBuffer = typeof keyId === 'string' ? Buffer.from(keyId, 'base64') : keyId;
@@ -35,13 +52,11 @@ const generateMac = (operation, data, keyId, key) => {
     const hmac = hmacSign(total, key, 'sha512');
     return hmac.subarray(0, 32);
 };
-
 const to64BitNetworkOrder = (e) => {
     const buff = Buffer.alloc(8);
     buff.writeUint32BE(e, 4);
     return buff;
 };
-
 export const makeLtHashGenerator = ({ indexValueMap, hash }) => {
     indexValueMap = { ...indexValueMap };
     const addBuffs = [];
@@ -52,12 +67,17 @@ export const makeLtHashGenerator = ({ indexValueMap, hash }) => {
             const prevOp = indexValueMap[indexMacBase64];
             if (operation === proto.SyncdMutation.SyncdOperation.REMOVE) {
                 if (!prevOp) {
+                    // WA Web does not throw here — it logs a warning and skips the subtract.
+                    // The missing REMOVE will cause an LTHash mismatch, which is handled
+                    // by the MAC validation layer (snapshot recovery or retry).
                     return;
                 }
+                // remove from index value mac, since this mutation is erased
                 delete indexValueMap[indexMacBase64];
             }
             else {
                 addBuffs.push(valueMac);
+                // add this index into the history map
                 indexValueMap[indexMacBase64] = { valueMac };
             }
             if (prevOp) {
@@ -73,36 +93,38 @@ export const makeLtHashGenerator = ({ indexValueMap, hash }) => {
         }
     };
 };
-
 const generateSnapshotMac = (lthash, version, name, key) => {
     const total = Buffer.concat([lthash, to64BitNetworkOrder(version), Buffer.from(name, 'utf-8')]);
     return hmacSign(total, key, 'sha256');
 };
-
 const generatePatchMac = (snapshotMac, valueMacs, version, type, key) => {
     const total = Buffer.concat([snapshotMac, ...valueMacs, to64BitNetworkOrder(version), Buffer.from(type, 'utf-8')]);
     return hmacSign(total, key);
 };
-
 export const newLTHashState = () => ({ version: 0, hash: Buffer.alloc(128), indexValueMap: {} });
-
 export const ensureLTHashStateVersion = (state) => {
     if (typeof state.version !== 'number' || isNaN(state.version)) {
         state.version = 0;
     }
     return state;
 };
-
 export const MAX_SYNC_ATTEMPTS = 2;
-
+/**
+ * Check if an error is a missing app state sync key.
+ * WA Web treats these as "Blocked" (waits for key arrival), not fatal.
+ * In Baileys we retry with a snapshot which may use a different key.
+ */
 export const isMissingKeyError = (error) => {
     return error?.data?.isMissingKey === true;
 };
-
+/**
+ * Determines if an app state sync error is unrecoverable.
+ * TypeError indicates a WASM crash; otherwise we give up after MAX_SYNC_ATTEMPTS.
+ * Missing keys are NOT checked here — they are handled separately as "Blocked".
+ */
 export const isAppStateSyncIrrecoverable = (error, attempts) => {
     return attempts >= MAX_SYNC_ATTEMPTS || error?.name === 'TypeError';
 };
-
 export const encodeSyncdPatch = async ({ type, index, syncAction, apiVersion, operation }, myAppStateKeyId, state, getAppStateSyncKey) => {
     const key = !!myAppStateKeyId ? await getAppStateSyncKey(myAppStateKeyId) : undefined;
     if (!key) {
@@ -120,15 +142,17 @@ export const encodeSyncdPatch = async ({ type, index, syncAction, apiVersion, op
     const encoded = proto.SyncActionData.encode(dataProto).finish();
     const keyValue = mutationKeys(key.keyData);
     const encValue = aesEncrypt(encoded, keyValue.valueEncryptionKey);
-    const valueMac = generateMac(operation, encValue, encKeyId, keyValue.valueMacKey);
-    const indexMac = hmacSign(indexBuffer, keyValue.indexKey);
+    const valueMac = generateContentMac(operation === proto.SyncdMutation.SyncdOperation.SET ? 1 : 2, encValue, encKeyId, keyValue.valueMacKey);
+    const indexMac = generateIndexMac(indexBuffer, keyValue.indexKey);
+    // update LT hash
     const generator = makeLtHashGenerator(state);
     generator.mix({ indexMac, valueMac, operation });
     Object.assign(state, generator.finish());
     state.version += 1;
-    const snapshotMac = generateSnapshotMac(state.hash, state.version, type, keyValue.snapshotMacKey);
+    const version = BigInt(state.version);
+    const snapshotMac = generateCoreSnapshotMac(state.hash, version, type, keyValue.snapshotMacKey);
     const patch = {
-        patchMac: generatePatchMac(snapshotMac, [valueMac], state.version, type, keyValue.patchMacKey),
+        patchMac: generateCorePatchMac(snapshotMac, [valueMac], version, type, keyValue.patchMacKey),
         snapshotMac: snapshotMac,
         keyId: { id: encKeyId },
         mutations: [
@@ -146,15 +170,17 @@ export const encodeSyncdPatch = async ({ type, index, syncAction, apiVersion, op
             }
         ]
     };
-    const base64Index = indexMac.toString('base64');
-    state.indexValueMap[base64Index] = { valueMac };
     return { patch, state };
 };
-
 export const decodeSyncdMutations = async (msgMutations, initialState, getAppStateSyncKey, onMutation, validateMacs) => {
     const ltGenerator = makeLtHashGenerator(initialState);
     const derivedKeyCache = new Map();
+    // indexKey used to HMAC sign record.index.blob
+    // valueEncryptionKey used to AES-256-CBC encrypt record.value.blob[0:-32]
+    // the remaining record.value.blob[0:-32] is the mac, it the HMAC sign of key.keyId + decoded proto data + length of bytes in keyId
     for (const msgMutation of msgMutations) {
+        // if it's a syncdmutation, get the operation property
+        // otherwise, if it's only a record -- it'll be a SET mutation
         const operation = 'operation' in msgMutation ? msgMutation.operation : proto.SyncdMutation.SyncdOperation.SET;
         const record = 'record' in msgMutation && !!msgMutation.record ? msgMutation.record : msgMutation;
         let key;
@@ -162,6 +188,9 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
             key = await getKey(record.keyId.id);
         }
         catch (err) {
+            // Missing-key errors must propagate so the orchestrator can park the
+            // collection (Blocked) and retry when APP_STATE_SYNC_KEY_SHARE arrives.
+            // Other errors → individual record corruption, skip and keep going.
             if (isMissingKeyError(err))
                 throw err;
             continue;
@@ -172,6 +201,7 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
         if (validateMacs) {
             const contentHmac = generateMac(operation, encContent, record.keyId.id, key.valueMacKey);
             if (Buffer.compare(contentHmac, ogValueMac) !== 0) {
+                // HMAC verification failed — skip this record
                 continue;
             }
         }
@@ -180,6 +210,7 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
             result = aesDecrypt(encContent, key.valueEncryptionKey);
         }
         catch {
+            // decrypt failed — skip this record instead of aborting
             continue;
         }
         const syncAction = proto.SyncActionData.decode(result);
@@ -215,7 +246,6 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
         return keys;
     }
 };
-
 export const decodeSyncdPatch = async (msg, name, initialState, getAppStateSyncKey, onMutation, validateMacs) => {
     if (validateMacs) {
         const base64Key = Buffer.from(msg.keyId.id).toString('base64');
@@ -233,8 +263,23 @@ export const decodeSyncdPatch = async (msg, name, initialState, getAppStateSyncK
     const result = await decodeSyncdMutations(msg.mutations, initialState, getAppStateSyncKey, onMutation, validateMacs);
     return result;
 };
-
-export const extractSyncdPatches = async (result, options) => {
+/**
+ * Decode the `<sync>` IQ result returned by the app-state-sync endpoint.
+ * When a collection's mutations are too large to fit inline, they're
+ * carried as an `ExternalBlobReference`; we fetch the blob via
+ * `downloadExternalBlob` — which in turn calls
+ * `downloadContentFromMessage` to hit the WhatsApp media CDN.
+ *
+ * `host` is the optional per-socket media-CDN hostname (from
+ * `sock.getMediaHost()`). Passing it threads through to the download so
+ * we hit the correct shard for this socket's region; omit it and the
+ * download falls back to `DEF_MEDIA_HOST` (`mmg.whatsapp.net`) which
+ * may 400 on regions WhatsApp routed to a different host.
+ *
+ * @returns The collections in the response. Each collection's `snapshot`
+ * is `undefined` when the response has no snapshot content for it.
+ */
+export const extractSyncdPatches = async (result, options, host) => {
     const syncNode = getBinaryNodeChild(result, 'sync');
     const collectionNodes = getBinaryNodeChildren(syncNode, 'collection');
     const final = {};
@@ -251,7 +296,7 @@ export const extractSyncdPatches = async (result, options) => {
                 snapshotNode.content = Buffer.from(Object.values(snapshotNode.content));
             }
             const blobRef = proto.ExternalBlobReference.decode(snapshotNode.content);
-            const data = await downloadExternalBlob(blobRef, options);
+            const data = await downloadExternalBlob(blobRef, options, host);
             snapshot = proto.SyncdSnapshot.decode(data);
         }
         for (let { content } of patches) {
@@ -270,22 +315,19 @@ export const extractSyncdPatches = async (result, options) => {
     }));
     return final;
 };
-
-export const downloadExternalBlob = async (blob, options) => {
-    const stream = await downloadContentFromMessage(blob, 'md-app-state', { options });
+export const downloadExternalBlob = async (blob, options, host) => {
+    const stream = await downloadContentFromMessage(blob, 'md-app-state', { options, host });
     const bufferArray = [];
     for await (const chunk of stream) {
         bufferArray.push(chunk);
     }
     return Buffer.concat(bufferArray);
 };
-
-export const downloadExternalPatch = async (blob, options) => {
-    const buffer = await downloadExternalBlob(blob, options);
+export const downloadExternalPatch = async (blob, options, host) => {
+    const buffer = await downloadExternalBlob(blob, options, host);
     const syncData = proto.SyncdMutations.decode(buffer);
     return syncData;
 };
-
 export const decodeSyncdSnapshot = async (name, snapshot, getAppStateSyncKey, minimumVersionNumber, validateMacs = true, logger) => {
     const newState = newLTHashState();
     newState.version = toNumber(snapshot.version.version);
@@ -308,6 +350,11 @@ export const decodeSyncdSnapshot = async (name, snapshot, getAppStateSyncKey, mi
         const result = mutationKeys(keyEnc.keyData);
         const computedSnapshotMac = generateSnapshotMac(newState.hash, newState.version, name, result.snapshotMacKey);
         if (Buffer.compare(snapshot.mac, computedSnapshotMac) !== 0) {
+            // LTHash verification may fail when decodeSyncdMutations skipped undecryptable
+            // records (poisoned server-side snapshot); the aggregate client hash diverges
+            // from the server-computed mac. Fall through with a warning so the session stays
+            // alive with partial state, symmetric to how decodePatches handles its own
+            // LTHash mismatch a few lines below.
             logger?.warn({ name, version: newState.version }, 'LTHash verification failed on snapshot, continuing with partial state');
         }
     }
@@ -316,8 +363,7 @@ export const decodeSyncdSnapshot = async (name, snapshot, getAppStateSyncKey, mi
         mutationMap
     };
 };
-
-export const decodePatches = async (name, syncds, initial, getAppStateSyncKey, options, minimumVersionNumber, logger, validateMacs = true) => {
+export const decodePatches = async (name, syncds, initial, getAppStateSyncKey, options, minimumVersionNumber, logger, validateMacs = true, host) => {
     const newState = {
         ...initial,
         indexValueMap: { ...initial.indexValueMap }
@@ -327,7 +373,7 @@ export const decodePatches = async (name, syncds, initial, getAppStateSyncKey, o
         const { version, keyId, snapshotMac } = syncd;
         if (syncd.externalMutations) {
             logger?.trace({ name, version }, 'downloading external patch');
-            const ref = await downloadExternalPatch(syncd.externalMutations, options);
+            const ref = await downloadExternalPatch(syncd.externalMutations, options, host);
             logger?.debug({ name, version, mutations: ref.mutations.length }, 'downloaded external patch');
             syncd.mutations?.push(...ref.mutations);
         }
@@ -360,15 +406,15 @@ export const decodePatches = async (name, syncds, initial, getAppStateSyncKey, o
             const result = mutationKeys(keyEnc.keyData);
             const computedSnapshotMac = generateSnapshotMac(newState.hash, newState.version, name, result.snapshotMacKey);
             if (Buffer.compare(snapshotMac, computedSnapshotMac) !== 0) {
-                logger?.warn({ name, version: newState.version }, 'LTHash verification failed, skipping remaining patches');
-                break;
+                logger?.warn({ name, version: newState.version }, 'LTHash verification failed — throwing LTHashMismatchError (M7) so caller can resync from snapshot');
+                throw new LTHashMismatchError(name, newState.version);
             }
         }
+        // clear memory used up by the mutations
         syncd.mutations = [];
     }
     return { state: newState, mutationMap };
 };
-
 export const chatModificationToAppPatch = (mod, jid) => {
     const OP = proto.SyncdMutation.SyncdOperation;
     const getMessageRange = (lastMessages) => {
@@ -466,7 +512,7 @@ export const chatModificationToAppPatch = (mod, jid) => {
                     messageRange: getMessageRange(mod.lastMessages)
                 }
             },
-            index: ['clearChat', jid, '1', '0'],
+            index: ['clearChat', jid, '1' /*the option here is 0 when keep starred messages is enabled*/, '0'],
             type: 'regular_high',
             apiVersion: 6,
             operation: OP.SET
@@ -645,15 +691,11 @@ export const chatModificationToAppPatch = (mod, jid) => {
     patch.syncAction.timestamp = Date.now();
     return patch;
 };
-
 export const processSyncAction = (syncAction, ev, me, initialSyncOpts, logger) => {
     const isInitialSync = !!initialSyncOpts;
     const accountSettings = initialSyncOpts?.accountSettings;
     logger?.trace({ syncAction, initialSync: !!initialSyncOpts }, 'processing sync action');
-    const {
-        syncAction: { value: action },
-        index: [type, id, msgId, fromMe]
-    } = syncAction;
+    const { syncAction: { value: action }, index: [type, id, msgId, fromMe] } = syncAction;
     if (action?.muteAction) {
         ev.emit('chats.update', [
             {
@@ -664,9 +706,25 @@ export const processSyncAction = (syncAction, ev, me, initialSyncOpts, logger) =
         ]);
     }
     else if (action?.archiveChatAction || type === 'archive' || type === 'unarchive') {
+        // okay so we've to do some annoying computation here
+        // when we're initially syncing the app state
+        // there are a few cases we need to handle
+        // 1. if the account unarchiveChats setting is true
+        //   a. if the chat is archived, and no further messages have been received -- simple, keep archived
+        //   b. if the chat was archived, and the user received messages from the other person afterwards
+        //		then the chat should be marked unarchved --
+        //		we compare the timestamp of latest message from the other person to determine this
+        // 2. if the account unarchiveChats setting is false -- then it doesn't matter,
+        //	it'll always take an app state action to mark in unarchived -- which we'll get anyway
         const archiveAction = action?.archiveChatAction;
         const isArchived = archiveAction ? archiveAction.archived : type === 'archive';
+        // // basically we don't need to fire an "archive" update if the chat is being marked unarchvied
+        // // this only applies for the initial sync
+        // if(isInitialSync && !isArchived) {
+        // 	isArchived = false
+        // }
         const msgRange = !accountSettings?.unarchiveChats ? undefined : archiveAction?.messageRange;
+        // logger?.debug({ chat: id, syncAction }, 'message range archive')
         ev.emit('chats.update', [
             {
                 id,
@@ -677,6 +735,9 @@ export const processSyncAction = (syncAction, ev, me, initialSyncOpts, logger) =
     }
     else if (action?.markChatAsReadAction) {
         const markReadAction = action.markChatAsReadAction;
+        // basically we don't need to fire an "read" update if the chat is being marked as read
+        // because the chat is read by default
+        // this only applies for the initial sync
         const isNullUpdate = isInitialSync && markReadAction.read;
         ev.emit('chats.update', [
             {

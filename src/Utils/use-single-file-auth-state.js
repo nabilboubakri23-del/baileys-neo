@@ -181,6 +181,16 @@ export const useSingleFileAuthState = async (fileName = './session.json', option
                     }
                     return data;
                 },
+                /** async iterator over [id, value] of one key type (used by migrateAuthState) */
+                list: async function* (type) {
+                    for (const [id, value] of Object.entries(store.keys[type] ?? {})) {
+                        yield [id, type === 'app-state-sync-key' ? proto.Message.AppStateSyncKeyData.fromObject(value) : value];
+                    }
+                },
+                /** async iterator over the ids of one key type */
+                listIds: async function* (type) {
+                    yield* Object.keys(store.keys[type] ?? {});
+                },
                 set: (data) => {
                     for (const type in data) {
                         const items = data[type];

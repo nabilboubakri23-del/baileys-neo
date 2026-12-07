@@ -1,5 +1,5 @@
 import { createHmac } from 'crypto';
-import { proto } from '../../WAProto/index.js';
+import { proto } from 'protococktail';
 import { hkdf } from './crypto.js';
 const reportingFields = [
     { f: 1 },

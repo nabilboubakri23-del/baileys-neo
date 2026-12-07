@@ -1,6 +1,6 @@
+import './legacy-crypto.js';
 import { BufferJSON } from '../../Utils/generics.js';
 import { SenderKeyState } from './sender-key-state.js';
-
 export class SenderKeyRecord {
     constructor(serialized) {
         this.MAX_STATES = 5;

@@ -1,14 +1,13 @@
 import { Boom } from '@hapi/boom';
-import { proto } from '../../WAProto/index.js';
-import { unixTimestampSeconds } from '../Utils/generics.js';
+import { proto } from 'protococktail';
 import {} from './types.js';
-
+// some extra useful utilities
 const indexCache = new WeakMap();
 export const getBinaryNodeChildren = (node, childTag) => {
     if (!node || !Array.isArray(node.content))
         return [];
     let index = indexCache.get(node);
-
+    // Build the index once per node
     if (!index) {
         index = new Map();
         for (const child of node.content) {
@@ -19,7 +18,7 @@ export const getBinaryNodeChildren = (node, childTag) => {
         }
         indexCache.set(node, index);
     }
-
+    // Return first matching child
     return index.get(childTag) || [];
 };
 export const getBinaryNodeChild = (node, childTag) => {
@@ -111,6 +110,8 @@ export function binaryNodeToString(node, i = 0) {
     const content = children ? `>\n${children}\n${tabs(i)}</${node.tag}>` : '/>';
     return tag + content;
 }
+
+// ---- Baileys-Neo: business (biz) nodes for interactive / button / list messages ----
 export const getBinaryNodeFilter = (node) => {
     if (!Array.isArray(node))
         return false;
@@ -136,7 +137,7 @@ const FLOW_NAME = {
 };
 export const getAdditionalNode = (name) => {
     const lowerName = name?.toLowerCase();
-    const ts = unixTimestampSeconds(new Date()) - 77980457;
+    const ts = Math.floor(Date.now() / 1000) - 77980457;
     if (ORDER_RESPONSE_NAME[lowerName]) {
         return [{
                 tag: 'biz',

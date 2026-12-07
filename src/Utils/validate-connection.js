@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom';
 import { createHash } from 'crypto';
-import { proto } from '../../WAProto/index.js';
+import { proto } from 'protococktail';
 import { KEY_BUNDLE_TYPE, WA_ADV_ACCOUNT_SIG_PREFIX, WA_ADV_DEVICE_SIG_PREFIX, WA_ADV_HOSTED_ACCOUNT_SIG_PREFIX } from '../Defaults/index.js';
 import { getBinaryNodeChild, jidDecode, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { Curve, hmacSign } from './crypto.js';
@@ -13,7 +13,9 @@ const getUserAgent = (config) => {
             secondary: config.version[1],
             tertiary: config.version[2]
         },
-        platform: proto.ClientPayload.UserAgent.Platform.WEB,
+        platform: config.browser[1].toLocaleLowerCase().includes('android')
+            ? proto.ClientPayload.UserAgent.Platform.ANDROID
+            : proto.ClientPayload.UserAgent.Platform.WEB,
         releaseChannel: proto.ClientPayload.UserAgent.ReleaseChannel.RELEASE,
         osVersion: '0.1',
         device: 'Desktop',
@@ -26,7 +28,7 @@ const getUserAgent = (config) => {
 };
 const PLATFORM_MAP = {
     'Mac OS': proto.ClientPayload.WebInfo.WebSubPlatform.DARWIN,
-    Windows: proto.ClientPayload.WebInfo.WebSubPlatform.WIN32
+    Windows: proto.ClientPayload.WebInfo.WebSubPlatform.WIN_HYBRID
 };
 const getWebInfo = (config) => {
     let webSubPlatform = proto.ClientPayload.WebInfo.WebSubPlatform.WEB_BROWSER;
@@ -43,7 +45,9 @@ const getClientPayload = (config) => {
         connectReason: proto.ClientPayload.ConnectReason.USER_ACTIVATED,
         userAgent: getUserAgent(config)
     };
-    payload.webInfo = getWebInfo(config);
+    if (!config.browser[1].toLocaleLowerCase().includes('android')) {
+        payload.webInfo = getWebInfo(config);
+    }
     if (config.pushName) {
         payload.pushName = config.pushName;
     }
@@ -57,20 +61,24 @@ export const generateLoginNode = (userJid, config) => {
         pull: true,
         username: +user,
         device: device,
-
+        // TODO: investigate (hard set as false atm)
         lidDbMigrated: false
     };
     return proto.ClientPayload.fromObject(payload);
 };
 const getPlatformType = (platform) => {
     const platformType = platform.toUpperCase();
+    if (platformType === 'ANDROID') {
+        return proto.DeviceProps.PlatformType.ANDROID_PHONE;
+    }
     return (proto.DeviceProps.PlatformType[platformType] ||
         proto.DeviceProps.PlatformType.CHROME);
 };
 export const generateRegistrationNode = ({ registrationId, signedPreKey, signedIdentityKey }, config) => {
-
+    // the app version needs to be md5 hashed
+    // and passed in
     const appVersionBuf = createHash('md5')
-        .update(config.version.join('.'))
+        .update(config.version.join('.')) // join as string
         .digest();
     const companion = {
         os: config.browser[0],
@@ -192,7 +200,8 @@ export const configureSuccessfulPairing = (stanza, { advSecretKey, signedIdentit
 };
 export const encodeSignedDeviceIdentity = (account, includeSignatureKey) => {
     account = { ...account };
-
+    // set to null if we are not to include the signature key
+    // or if we are including the signature key but it is empty
     if (!includeSignatureKey || !account.accountSignatureKey?.length) {
         account.accountSignatureKey = null;
     }
