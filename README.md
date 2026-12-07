@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.0.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.1.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -153,6 +153,37 @@ sock.ev.on('creds.update', auth.saveCreds);
 - Driver: Bun's `bun:sqlite`, Node >= 22.13 `node:sqlite` (built in), otherwise install `better-sqlite3`.
 - You can also pass an already open database object: `useSqliteAuthState(undefined, db)` or `{ database: db, sessionId }`.
 - Writes use WAL mode and one transaction per key batch.
+
+---
+
+## Image Processing
+
+Thumbnails, profile pictures and `BaseBuilder.resize` need one image library. Baileys-Neo supports three and uses the first one installed:
+
+| Order | Library | Notes |
+| --- | --- | --- |
+| 1 | `sharp` | Fastest, needs libvips binaries |
+| 2 | `@napi-rs/image` | Prebuilt Rust binaries, no system libraries; good choice for small hosts |
+| 3 | `jimp` | Pure JavaScript, slowest |
+
+```bash
+npm install @napi-rs/image
+```
+
+Force a backend in code or with an environment variable:
+
+```js
+import { setImageProcessingLibrary, getImageProcessingLibraryName } from 'baileys-neo'
+
+setImageProcessingLibrary('@napi-rs/image') // or 'sharp', 'jimp'; null = automatic
+console.log(await getImageProcessingLibraryName()) // '@napi-rs/image'
+```
+
+```bash
+BAILEYS_IMAGE_LIBRARY=@napi-rs/image node index.js
+```
+
+Forcing a library that is not installed throws a clear error instead of silently falling back.
 
 ---
 
@@ -1175,6 +1206,7 @@ On top of the Baileys 7.1.1 core:
 - AI rich response messages: tables, lists, code blocks, links, LaTeX, unified responses (`sendTable`, `sendCodeBlock`, `sendRichMessage`, ...).
 - Chainable builders: `Button`, `ButtonV2`, `Carousel`, `AIRich`, and `createExternalAdReply`.
 - Sticker packs, `newsletterFetchAllSubscribe`, member labels.
+- `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
 - `useSqliteAuthState` (several sessions per database) and `useSingleFileAuthState`, both with one-time import of a multi-file session folder.
 - No `biz_bot` node on private (1:1) messages, so DMs deliver normally.
 

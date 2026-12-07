@@ -125,13 +125,27 @@ class BaseBuilder {
         return this;
     }
 
+    /**
+     * Resize an image to PNG. Uses sharp, or @napi-rs/image when sharp is not installed.
+     * fit: 'cover' | 'fill' | 'inside' | 'contain' ('contain' pads with transparency on sharp
+     * and behaves like 'inside' on @napi-rs/image).
+     */
     static async resize(buffer, x, y, fit = 'cover') {
         const { default: sharp } = await import('sharp').catch(() => ({ default: null }));
-        if (!sharp) throw new Error('sharp is required for resize. Install: npm i sharp');
-        return await sharp(buffer)
-            .resize(x, y, { fit, position: 'center', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-            .png()
-            .toBuffer();
+        if (sharp) {
+            return await sharp(buffer)
+                .resize(x, y, { fit, position: 'center', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+                .png()
+                .toBuffer();
+        }
+        const image = await import('@napi-rs/image').catch(() => null);
+        if (typeof image?.Transformer === 'function') {
+            const mode = { cover: image.ResizeFit.Cover, fill: image.ResizeFit.Fill }[fit] ?? image.ResizeFit.Inside;
+            return await new image.Transformer(buffer)
+                .resize(x, y, image.ResizeFilterType.Lanczos3, mode)
+                .png();
+        }
+        throw new Error('resize needs sharp or @napi-rs/image. Install one: npm i sharp  or  npm i @napi-rs/image');
     }
 
     static async fetchBuffer(url, options = {}, config = {}) {

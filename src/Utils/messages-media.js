@@ -116,6 +116,20 @@ export const extractImageThumb = async (bufferOrFilePath, width = 32) => {
             }
         };
     }
+    else if ('image' in lib && typeof lib.image?.Transformer === 'function') {
+        // Baileys-Neo: @napi-rs/image backend (takes a Buffer, not a path)
+        const input = Buffer.isBuffer(bufferOrFilePath) ? bufferOrFilePath : await fs.readFile(bufferOrFilePath);
+        const img = new lib.image.Transformer(input);
+        const dimensions = await img.metadata();
+        const buffer = await img.resize(width, undefined, lib.image.ResizeFilterType.Triangle).jpeg(50);
+        return {
+            buffer,
+            original: {
+                width: dimensions.width,
+                height: dimensions.height
+            }
+        };
+    }
     else if ('jimp' in lib && typeof lib.jimp?.Jimp === 'function') {
         const jimp = await lib.jimp.Jimp.read(bufferOrFilePath);
         const dimensions = {
@@ -157,6 +171,12 @@ export const generateProfilePicture = async (mediaUpload, dimensions) => {
             quality: 50
         })
             .toBuffer();
+    }
+    else if ('image' in lib && typeof lib.image?.Transformer === 'function') {
+        // Baileys-Neo: @napi-rs/image backend; Cover crops to the target box like sharp's default
+        img = new lib.image.Transformer(buffer)
+            .resize(w, h, lib.image.ResizeFilterType.Triangle, lib.image.ResizeFit.Cover)
+            .jpeg(50);
     }
     else if ('jimp' in lib && typeof lib.jimp?.Jimp === 'function') {
         const jimp = await lib.jimp.Jimp.read(buffer);
