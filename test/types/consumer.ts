@@ -11,6 +11,8 @@ import makeWASocket, {
     createMediaEngine,
     createMediaEngineFromSocket,
     createSocketHealthMonitor,
+    formatInspection,
+    inspectMessage,
     DisconnectReason,
     extractVideoThumb,
     getImageProcessingLibraryName,
@@ -30,6 +32,7 @@ import makeWASocket, {
     type InteractiveButton,
     type MediaEngineEvent,
     type SocketHealthSnapshot,
+    type MessageInspection,
     type WAMessage,
     type WASocket
 } from '../../src/index.js'
@@ -243,3 +246,22 @@ function socketHealth(sock: ReturnType<typeof makeWASocket>) {
     return [healthy, latency]
 }
 void socketHealth
+
+// Advanced Message Inspector (v2.9.0)
+function messageInspector(sock: ReturnType<typeof makeWASocket>) {
+    sock.ev.on('messages.upsert', async ({ messages }) => {
+        for (const msg of messages) {
+            const report: MessageInspection = inspectMessage(msg, { raw: true })
+            const lid: string | undefined = report.sender?.lid
+            const buttonNames = report.nativeFlow && 'buttons' in report.nativeFlow ? report.nativeFlow.buttons?.map(b => b.name) : []
+            const size: number | undefined = report.media?.fileLength
+            const sections: number | undefined = report.unifiedResponse?.unified?.sectionCount
+            if (report.category === 'interactive-response') void report.response?.selectedId
+            await sock.sendMessage(msg.key.remoteJid!, { text: formatInspection(report) })
+            void [lid, buttonNames, size, sections]
+        }
+    })
+    // @ts-expect-error: options are typed
+    inspectMessage({ conversation: 'x' }, { raw: 'yes' })
+}
+void messageInspector
