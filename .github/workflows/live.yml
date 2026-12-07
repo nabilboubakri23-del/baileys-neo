@@ -1,8 +1,8 @@
 # Baileys-Neo live integration check against WhatsApp. Maintained by NABIL (NEO).
-# Manual only. Needs repository secrets from a dedicated test account:
-#   NEO_LIVE_SESSION  contents of an encrypted single-file auth state (useSingleFileAuthState)
-#   NEO_LIVE_KEY      its encryption key
-#   NEO_LIVE_JID      chat that receives the test messages
+# Manual only. Repository secrets from dedicated test accounts:
+#   NEO_LIVE_SESSION, NEO_LIVE_KEY                     sender: encrypted single-file auth state and its key
+#   NEO_LIVE_RECEIVER_SESSION, NEO_LIVE_RECEIVER_KEY   receiver (optional): enables receive checks
+#   NEO_LIVE_JID                                       target chat (optional when a receiver is set)
 name: Live WhatsApp check
 
 on:
@@ -28,19 +28,31 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Restore session
+      - name: Restore sessions
         env:
-          NEO_LIVE_SESSION_DATA: ${{ secrets.NEO_LIVE_SESSION }}
+          SENDER: ${{ secrets.NEO_LIVE_SESSION }}
+          RECEIVER: ${{ secrets.NEO_LIVE_RECEIVER_SESSION }}
         run: |
-          if [ -z "$NEO_LIVE_SESSION_DATA" ]; then echo "No live session configured"; exit 0; fi
           umask 077
-          printf '%s' "$NEO_LIVE_SESSION_DATA" > "$RUNNER_TEMP/live-session.json"
+          if [ -n "$SENDER" ]; then printf '%s' "$SENDER" > "$RUNNER_TEMP/sender.json"; fi
+          if [ -n "$RECEIVER" ]; then printf '%s' "$RECEIVER" > "$RUNNER_TEMP/receiver.json"; fi
       - name: Run live check
         env:
-          NEO_LIVE_SESSION: ${{ runner.temp }}/live-session.json
           NEO_LIVE_KEY: ${{ secrets.NEO_LIVE_KEY }}
+          NEO_LIVE_RECEIVER_KEY: ${{ secrets.NEO_LIVE_RECEIVER_KEY }}
           NEO_LIVE_JID: ${{ secrets.NEO_LIVE_JID }}
           NEO_LIVE_PAYMENTS: ${{ inputs.payments && '1' || '' }}
+          NEO_LIVE_REPORT: ${{ runner.temp }}/live-report.json
         run: |
-          if [ ! -f "$NEO_LIVE_SESSION" ]; then echo "SKIP: no session"; exit 0; fi
+          if [ ! -f "$RUNNER_TEMP/sender.json" ]; then echo "SKIP: no sender session configured"; exit 0; fi
+          export NEO_LIVE_SESSION="$RUNNER_TEMP/sender.json"
+          if [ -f "$RUNNER_TEMP/receiver.json" ]; then export NEO_LIVE_RECEIVER_SESSION="$RUNNER_TEMP/receiver.json"; fi
           npm run test:live
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-report
+          path: ${{ runner.temp }}/live-report.json
+          if-no-files-found: ignore
+          retention-days: 30

@@ -211,5 +211,35 @@ const build = async content => proto.Message.decode(proto.Message.encode(proto.M
 	ok('socket: findUserId both ways, AI icon still refused outside private chats')
 }
 
+// 8. audit: encrypted folders migrate with the same key, session files are owner-only
+{
+	const { statSync } = await import('node:fs')
+	const folder = join(root, 'enc-src')
+	const key = generateAuthKey()
+	const src = await useMultiFileAuthState(folder, { encryptionKey: key })
+	src.state.creds.me = { id: '212644444444@s.whatsapp.net' }
+	await src.saveCreds()
+	await src.state.keys.set({ 'pre-key': { 9: { public: Buffer.from([9]), private: Buffer.from([1]) } } })
+	const single = await useSingleFileAuthState(join(root, 'enc-single.json'), { encryptionKey: key, migrateFrom: folder })
+	assert.equal(single.state.creds.me.id, '212644444444@s.whatsapp.net', 'single-file migrates an encrypted folder')
+	assert.equal(single.state.keys.get('pre-key', ['9'])['9'].public[0], 9)
+	await single.close()
+	await assert.rejects(useSingleFileAuthState(join(root, 'plain-single.json'), { migrateFrom: folder }), /pass the same encryptionKey/)
+	let sq
+	try { sq = await useSqliteAuthState(join(root, 'enc.db'), { encryptionKey: key, migrateFrom: folder }) }
+	catch (error) { if (!/No SQLite driver/.test(error.message)) throw error }
+	if (sq) {
+		assert.equal(sq.state.creds.me.id, '212644444444@s.whatsapp.net', 'sqlite migrates an encrypted folder')
+		assert.equal(sq.state.keys.get('pre-key', ['9'])['9'].public[0], 9)
+		sq.close()
+	}
+	if (process.platform !== 'win32') {
+		assert.equal(statSync(join(folder, 'creds.json')).mode & 0o777, 0o600, 'multi-file creds are owner-only')
+		assert.equal(statSync(join(root, 'enc-single.json')).mode & 0o777, 0o600, 'single file is owner-only')
+		if (sq) assert.equal(statSync(join(root, 'enc.db')).mode & 0o777, 0o600, 'database is owner-only')
+	}
+	ok('audit: encrypted folders migrate with the same key, refused without it; session files are owner-only')
+}
+
 rmSync(root, { recursive: true, force: true })
 console.log('ALL PASS security-compat')

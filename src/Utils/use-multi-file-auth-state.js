@@ -143,7 +143,8 @@ export const useMultiFileAuthState = async (folder, options = {}) => {
         const release = await acquireFileLock(filePath);
         try {
             const json = JSON.stringify(data, BufferJSON.replacer);
-            await writeFile(tmpPath, cipher ? cipher.encrypt(json, fixFileName(file)) : json);
+            // Baileys-Neo (NABIL): session files are readable by the owner only
+            await writeFile(tmpPath, cipher ? cipher.encrypt(json, fixFileName(file)) : json, { mode: 0o600 });
             // Rotate the previous file to .bak. If it doesn't exist, that's fine.
             await rename(filePath, bakPath).catch((err) => {
                 if (errorCode(err) !== 'ENOENT')
@@ -233,7 +234,7 @@ export const useMultiFileAuthState = async (folder, options = {}) => {
         }
     }
     else {
-        await mkdir(folder, { recursive: true });
+        await mkdir(folder, { recursive: true, mode: 0o700 });
     }
     const creds = (await readData('creds.json')) || initAuthCreds();
     /**

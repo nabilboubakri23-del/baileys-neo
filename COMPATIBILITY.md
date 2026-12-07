@@ -9,11 +9,24 @@ This document states, for every message feature, how it is verified and the know
 
 | Column | Meaning |
 | --- | --- |
-| **Payload** | Built through the real builders, round-tripped through protobuf and checked by the test suites (`npm test`). Every row passes. |
+| **Payload** | Built through the real builders, round-tripped through the bundled WAProto with no dropped field, and matched against a recorded shape snapshot (`test/protocol/snapshots.json`). Every row passes. |
 | **Live** | Sent to WhatsApp servers by the live check (`npm run test:live`) and acknowledged. The result is recorded with the date and the WhatsApp Web version the socket reported. |
 | **Renders on** | Known client limits. "All" means every current official client: Android, iOS, Web and Desktop. |
 
 Live results are only recorded from real runs. A row marked *pending* has not been run against WhatsApp yet; it is not a claim that the feature fails.
+
+## Protocol watch
+
+WhatsApp changes its protocol without notice. Three checks guard against silent breakage:
+
+| Check | What it catches | Where |
+| --- | --- | --- |
+| Payload snapshots | A builder change that alters the payload a feature sends (field added, removed or retyped) | `npm test` (`test/protocol-compat.test.mjs`); record a deliberate change with `npm run protocol:update` |
+| Dropped fields | A field the bundled WAProto does not know, which protobuf would silently discard | Same suite |
+| Version drift | A newer WhatsApp Web version than the one bundled in `src/Defaults` | `npm run protocol:drift`; weekly in the **Protocol watch** workflow |
+| Stanza attributes | Attributes WhatsApp expects beside a payload (for example `edit="7"` when a sender releases a keep) | Same suite |
+
+When drift is reported, run the live check against the new version before updating `src/Defaults` and the snapshots.
 
 ## Standard messages
 
@@ -25,7 +38,7 @@ Live results are only recorded from real runs. A row marked *pending* has not be
 | Poll | `poll` | Yes | pending | All |
 | Edit, delete, pin | `edit`, `delete`, `pin` | Yes | pending | All |
 | Disappearing messages | `disappearingMessagesInChat`, `ephemeral` | Yes | pending | All |
-| Keep in Chat | `keepInChat`, `undo` | Yes | pending | Chats with disappearing messages only |
+| Keep in Chat | `keepInChat`, `undo` | Yes | pending | Chats with disappearing messages only. Sent with `decrypt-fail="hide"`; releasing a keep on one's own message adds `edit="7"`, as WhatsApp Web does |
 | View once (v1, v2, v2 extension) | `viewOnce`, `viewOnceV2`, `viewOnceV2Extension` | Yes | pending | Mobile clients open view-once media; Web and Desktop show a placeholder |
 | Spoiler | `spoiler` | Yes | pending | Recent clients; older ones show the content as unsupported |
 | AI icon | `ai` | Yes | pending | Private chats only |
@@ -94,6 +107,7 @@ Features studied from [itsliaaa/baileys](https://github.com/itsliaaa/baileys) an
 
 ## Recording a live result
 
-1. Pair a dedicated test account into an encrypted single-file session.
-2. Run `npm run test:live` (or the **Live WhatsApp check** workflow).
-3. Replace *pending* with the date and WhatsApp Web version, for example `2026-12-07, 2.3000.x`, for each row the run acknowledged.
+1. Pair two dedicated test accounts (sender and receiver) into encrypted single-file sessions: `NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair`.
+2. Run `npm run test:live` with `NEO_LIVE_SESSION` and `NEO_LIVE_RECEIVER_SESSION` (or the **Live WhatsApp check** workflow, which keeps the JSON report as an artifact).
+3. Each feature is reported as `received` (the receiver got the expected message type), `delivered`, `server ack`, `sent` or `fail`.
+4. Replace *pending* with the date, the WhatsApp Web version and the status, for example `2026-12-07, 2.3000.x, received`.

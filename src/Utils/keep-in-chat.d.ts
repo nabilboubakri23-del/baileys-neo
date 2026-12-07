@@ -29,3 +29,6 @@ export declare const buildKeepInChatMessage: (key: WAMessageKey, options?: KeepI
 export declare const parseKeepInChat: (message: proto.IMessage | null | undefined) => ParsedKeepInChat | undefined;
 export declare const keepInChatUpdate: (message: WAMessage, content?: proto.IMessage | null) => WAMessageUpdate | undefined;
 export declare const isKeptInChat: (message: Pick<WAMessage, 'keepInChat'> | null | undefined) => boolean;
+
+/** The stanza `edit` attribute a keep needs: '7' when releasing a keep on one's own message. */
+export declare const getKeepInChatEditAttribute: (message: proto.IMessage | null | undefined) => '7' | undefined;
