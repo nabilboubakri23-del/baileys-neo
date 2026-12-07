@@ -4,6 +4,7 @@ import type { LRUCache } from 'lru-cache';
 import { proto } from 'protococktail';
 import type { AnyMessageContent, MessageReceiptType, MessageRelayOptions, MiscMessageGenerationOptions, SocketConfig, WAMessage, WAMessageKey } from '../Types/index.js';
 import { MessageRetryManager } from '../Utils/index.js';
+import type { MessageCompat } from '../Utils/message-compat.js';
 import { type BinaryNode, type JidWithDevice } from '../WABinary/index.js';
 import { USyncQuery } from '../WAUSync/index.js';
 import type { NeoGroupStatusContent, NeoMessageOptions, StatusMentionContent, StatusMentionOptions } from '../Types/index.js';
@@ -54,6 +55,10 @@ export interface NeoMessagesSendExtensions {
     /** Resend a unified response captured with `captureUnifiedResponse`. */
     sendUnifiedResponse: (jid: string, quoted: RichQuotedMessage | undefined, captured: CapturedUnifiedResponse) => Promise<RichMessageResult>;
     captureUnifiedResponse: typeof captureUnifiedResponse;
+    /** Send any message from one spec: { type: 'interactive' | 'list' | 'carousel' | 'poll' | 'image' | ... }. */
+    sendAdvancedMessage: MessageCompat['send'];
+    /** The compatibility layer behind sendAdvancedMessage: build without sending, register custom types. */
+    messageCompat: MessageCompat;
 }
 export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAcks?: Map<string, PendingNewsletterAck>, newsletterServerIds?: LRUCache<string, string>) => {
     userDevicesCache: import("../index.js").PossiblyExtendedCacheStore | NodeCache<JidWithDevice[]>;

@@ -197,4 +197,11 @@ assert.doesNotMatch(text, /[*_`#]{2}/, 'plain text, no markdown')
 assert.throws(() => formatInspection(undefined), /expects a report/)
 ok('generator output, bare content, JSON-safe raw dump, readable plain-text format')
 
+// 12. versioned content keys (pollCreationMessageV3 from the library's own poll builder)
+report = inspectMessage(wa(await generateWAMessageContent({ poll: { name: 'Lunch?', values: ['Tacos', 'Sushi'], selectableCount: 1 } }, {})))
+assert.equal(report.type, 'pollCreationMessageV3')
+assert.equal(report.category, 'poll')
+assert.equal(report.text, 'Lunch?')
+ok('versioned content keys such as pollCreationMessageV3 are detected')
+
 console.log('ALL PASS message-inspector')

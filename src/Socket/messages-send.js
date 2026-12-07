@@ -16,6 +16,7 @@ import { commitTcTokenWithIndex, isTcTokenExpired, resolveIssuanceJid, resolveTc
 import { areJidsSameUser, assertNodeErrorFree, getAdditionalNode, getBinaryNodeChild, isHostedLidUser, isHostedPnUser, isJidBot, isJidBroadcast, isJidGroup, isJidMetaAI, isJidNewsletter, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser, PSA_WID, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { USyncQuery, USyncUser } from '../WAUSync/index.js';
 import { MessageBuilders } from './message-builders.js';
+import { createMessageCompat } from '../Utils/message-compat.js';
 import { makeNewsletterSocket } from './newsletter.js';
 // ---- Baileys-Neo: business node type for buttons / lists / native flow messages ----
 const NATIVE_FLOW_BUTTON_MAP = {
@@ -1308,7 +1309,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
      */
     const downloadMediaMessageWithHost = (...[message, type, options, ctx]) => downloadMediaMessage(message, type, { host: getMediaHost(), ...options }, ctx);
     const downloadContentFromMessageWithHost = (message, type, opts = {}) => downloadContentFromMessage(message, type, { host: getMediaHost(), ...opts });
-    return {
+    const messagesSocket = {
         ...sock,
         userDevicesCache,
         devicesMutex,
@@ -1664,4 +1665,8 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         },
         captureUnifiedResponse
     };
+    // Baileys-Neo: one shape for every message type (sendAdvancedMessage)
+    messagesSocket.messageCompat = createMessageCompat(messagesSocket);
+    messagesSocket.sendAdvancedMessage = messagesSocket.messageCompat.send;
+    return messagesSocket;
 };

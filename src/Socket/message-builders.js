@@ -19,6 +19,18 @@ import {
     STORIES_JID
 } from '../WABinary/index.js';
 
+/** contextInfo for button messages from `contextInfo`, `mentions` and `externalAdReply`. */
+const buildInteractiveContextInfo = ({ contextInfo, mentions, externalAdReply }) => {
+    const result = { ...(contextInfo || {}) };
+    if (Array.isArray(mentions) && mentions.length) {
+        result.mentionedJid = [...new Set([...(result.mentionedJid || []), ...mentions])];
+    }
+    if (externalAdReply) {
+        result.externalAdReply = { ...(result.externalAdReply || {}), ...externalAdReply };
+    }
+    return Object.keys(result).length ? result : undefined;
+};
+
 export class MessageBuilders {
     constructor(waUploadToServer, relayMessageFn, config, sock) {
         this.relayMessage = relayMessageFn;
@@ -325,6 +337,12 @@ export class MessageBuilders {
             },
             nativeFlowMessage: { buttons }
         };
+
+        // Baileys-Neo: mentions, contextInfo and ad reply on button messages
+        const contextInfo = buildInteractiveContextInfo(content);
+        if (contextInfo) {
+            interactiveMessage.contextInfo = contextInfo;
+        }
 
         return {
             viewOnceMessage: {
