@@ -141,7 +141,9 @@ const toPlain = (value, depth = 0) => {
 
 // ---------- structure ----------
 
-const contentTypeOf = node => setKeys(node).find(key => !IGNORED_KEYS.has(key) && (key === 'conversation' || key.endsWith('Message') || key === 'call'));
+/** Content keys end in Message, MessageV2, MessageV3, ... (e.g. pollCreationMessageV3). */
+const CONTENT_KEY = /Message(V\d+)?$/;
+const contentTypeOf = node => setKeys(node).find(key => !IGNORED_KEYS.has(key) && (key === 'conversation' || key === 'call' || CONTENT_KEY.test(key)));
 
 /** Peel every wrapper and return the inner content with the path that led to it. */
 export const unwrapMessage = message => {
