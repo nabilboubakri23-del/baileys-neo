@@ -1,9 +1,19 @@
 {
-  "name": "baileys",
+  "name": "baileys-neo",
   "type": "module",
   "version": "1.1.0",
-  "description": "WhatsApp Web API Library (based on @whiskeysockets/baileys v7.0.0-rc13)",
-  "author": "raoltech",
+  "description": "Baileys-Neo: WhatsApp Web API library with rich AI messages, interactive messages and builders (patched fork of raoltech/baileys, based on @whiskeysockets/baileys v7.0.0-rc13)",
+  "keywords": [
+    "whatsapp",
+    "baileys",
+    "whatsapp-web",
+    "whatsapp-bot",
+    "ai-rich-message",
+    "interactive-message",
+    "neo",
+    "baileys-neo"
+  ],
+  "author": "NABIL (NEO)",
   "main": "src/index.js",
   "license": "GPL-3.0",
   "files": [

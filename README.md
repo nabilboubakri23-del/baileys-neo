@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:25D366,100:128C7E&height=200&section=header&text=raoltech&fontSize=60&fontColor=fff&animation=fadeIn&fontAlignY=35"/>
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:25D366,100:128C7E&height=200&section=header&text=Baileys-Neo&fontSize=60&fontColor=fff&animation=fadeIn&fontAlignY=35"/>
 </p>
 
 <p align="center">
-  <strong>WhatsApp Web API Library</strong> &mdash; v1.1.0 &mdash; based on @whiskeysockets/baileys v7.0.0-rc13
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v1.1.0 &mdash; maintained by NABIL / NEO
 </p>
 
 <p align="center">
-  <a href="https://github.com/raoltech/baileys/stargazers">
-    <img src="https://img.shields.io/github/stars/raoltech/baileys?style=for-the-badge&color=25D366" alt="Stars"/>
+  <a href="https://github.com/nabilboubakri23-del/baileys-neo/stargazers">
+    <img src="https://img.shields.io/github/stars/nabilboubakri23-del/baileys-neo?style=for-the-badge&color=25D366" alt="Stars"/>
   </a>
-  <a href="https://github.com/raoltech/baileys/forks">
-    <img src="https://img.shields.io/github/forks/raoltech/baileys?style=for-the-badge&color=128C7E" alt="Forks"/>
+  <a href="https://github.com/nabilboubakri23-del/baileys-neo/forks">
+    <img src="https://img.shields.io/github/forks/nabilboubakri23-del/baileys-neo?style=for-the-badge&color=128C7E" alt="Forks"/>
   </a>
-  <a href="https://github.com/raoltech/baileys/issues">
-    <img src="https://img.shields.io/github/issues/raoltech/baileys?style=for-the-badge&color=075E54" alt="Issues"/>
+  <a href="https://github.com/nabilboubakri23-del/baileys-neo/issues">
+    <img src="https://img.shields.io/github/issues/nabilboubakri23-del/baileys-neo?style=for-the-badge&color=075E54" alt="Issues"/>
   </a>
-  <a href="https://github.com/raoltech/baileys/blob/main/LICENSE">
+  <a href="https://github.com/nabilboubakri23-del/baileys-neo/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/license-GPL--3.0-25D366?style=for-the-badge" alt="License"/>
   </a>
 </p>
@@ -35,22 +35,20 @@ The maintainers of this project do not in any way condone the use of this applic
 Use at your own discretion. Do not spam people with this. We discourage any stalkerware, bulk or automated messaging usage.
 
 > [!IMPORTANT]
-> The original repository had to be removed by the original author &mdash; we now continue development in this repository here.
-> This is the only official repository and is maintained by the community.
-> **Official Channel**: [WhatsApp Channel](https://whatsapp.com/channel/0029VbCih2O1noz41RfWbV3X)
+> Baileys-Neo is maintained by **NABIL / NEO** for the NEO-BOT project. It is a patched fork of raoltech/baileys. See [Credits](#credits) below.
 
 ---
 
 ## Installation
 
 ```bash
-npm install github:raoltech/baileys
+npm install github:nabilboubakri23-del/baileys-neo
 ```
 
 Or clone for development:
 
 ```bash
-git clone https://github.com/raoltech/baileys
+git clone https://github.com/nabilboubakri23-del/baileys-neo
 cd baileys
 npm install
 ```
@@ -1198,3 +1196,20 @@ All features below were verified from the source code.
 > **Newsletter Media Fix:** Image, video, and audio messages to newsletters now work correctly. Media uploads use the proper WhatsApp newsletter path (`/newsletter/newsletter-` instead of `/mms/`), include required mediatype attributes in the protocol node, and generate necessary metadata (thumbnails, duration, waveforms). Edit/delete operations on newsletters also use the correct edit values.
 
 ---
+
+## Credits
+
+Baileys-Neo is a fork of [raoltech/baileys](https://github.com/raoltech/baileys), imported at commit `85683979188851789af85f0aec609bd3ca03cc41`. All credit for the original work goes to the raoltech developers and to the projects it builds on:
+
+- **raoltech** and its contributors, for the fork this repository is based on (builders, AI rich messages, interactive messages, newsletter and LID features).
+- **[WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys)** and its contributors, for the original library (v7.0.0-rc13 base).
+- **ourin-baileys**, from which the business metadata nodes for buttons were ported by the raoltech authors.
+
+### What Baileys-Neo changes
+
+- Removes the `biz_bot` node (`<bot biz_bot="1"/>`) that the original fork appended to every private (1:1) message. Group, status and newsletter sends are unchanged. No other source file was modified. See the commit "Remove the biz_bot node from private (1:1) messages".
+- Package name, author and README branding (maintained by NABIL / NEO).
+
+### License
+
+This project is licensed under GPL-3.0, the same license as the original. The `LICENSE` file is unchanged and keeps the original copyright (Copyright (C) 2026 raoltech).
