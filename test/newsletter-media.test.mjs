@@ -58,23 +58,28 @@ assert.equal(img.imageMessage.thumbnailDirectPath, '/t')
 assert.equal(Buffer.from(img.imageMessage.thumbnailSha256).length, 3)
 ok('image in channel carries the server thumbnail')
 
-const wav = join(dir, 'a.ogg')
-execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-c:a', 'libopus', '-y', wav])
-const ptt = await prepareWAMessageMedia({ audio: readFileSync(wav), ptt: true, mimetype: 'audio/ogg; codecs=opus' }, {
-	jid: channel, logger: silent, backgroundColor: '#112233',
-	upload: fakeUpload({ mediaUrl: 'u', directPath: '/d' })
-})
-assert.equal(ptt.audioMessage.seconds, 2)
-const hasDecoder = await import('audio-decode').then(() => true, () => false)
-if (hasDecoder) assert.ok(ptt.audioMessage.waveform?.length > 0, 'waveform')
-assert.ok(ptt.audioMessage.backgroundArgb, 'background')
-assert.equal(ptt.audioMessage.thumbnailDirectPath, undefined)
-ok(`voice note in channel gets seconds${hasDecoder ? ', waveform' : ''} and background`)
+// Baileys-Neo (NABIL): the voice note fixture needs FFmpeg; skip clearly where it is not installed
+const hasFfmpeg = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true } catch { return false } })()
+if (!hasFfmpeg) console.log('skip voice note in channel: ffmpeg not installed')
+else {
+	const wav = join(dir, 'a.ogg')
+	execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-c:a', 'libopus', '-y', wav])
+	const ptt = await prepareWAMessageMedia({ audio: readFileSync(wav), ptt: true, mimetype: 'audio/ogg; codecs=opus' }, {
+		jid: channel, logger: silent, backgroundColor: '#112233',
+		upload: fakeUpload({ mediaUrl: 'u', directPath: '/d' })
+	})
+	assert.equal(ptt.audioMessage.seconds, 2)
+	const hasDecoder = await import('audio-decode').then(() => true, () => false)
+	if (hasDecoder) assert.ok(ptt.audioMessage.waveform?.length > 0, 'waveform')
+	assert.ok(ptt.audioMessage.backgroundArgb, 'background')
+	assert.equal(ptt.audioMessage.thumbnailDirectPath, undefined)
+	ok(`voice note in channel gets seconds${hasDecoder ? ', waveform' : ''} and background`)
 
-const audio = await prepareWAMessageMedia({ audio: readFileSync(wav), seconds: 9 }, {
-	jid: channel, logger: silent, upload: fakeUpload({ mediaUrl: 'u', directPath: '/d' })
-})
-assert.equal(audio.audioMessage.seconds, 9)
-ok('given seconds are kept')
+	const audio = await prepareWAMessageMedia({ audio: readFileSync(wav), seconds: 9 }, {
+		jid: channel, logger: silent, upload: fakeUpload({ mediaUrl: 'u', directPath: '/d' })
+	})
+	assert.equal(audio.audioMessage.seconds, 9)
+	ok('given seconds are kept')
+}
 
 console.log('ALL PASS newsletter-media')
