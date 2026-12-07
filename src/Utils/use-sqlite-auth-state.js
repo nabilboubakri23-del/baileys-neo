@@ -14,6 +14,7 @@ import { dirname, join } from 'path';
 import { proto } from '../../WAProto/index.js';
 import { initAuthCreds } from './auth-utils.js';
 import { BufferJSON } from './generics.js';
+import { resolveAuthCipher } from './auth-encryption.js';
 
 const CREDS_KEY = '__creds__';
 const SCHEMA = `
@@ -84,7 +85,10 @@ const parseKeyFile = (file) => {
  *
  * @param {string} [dbPath='./session.db'] database file
  * @param {object} [options] a database object you already opened,
- *   or { database?, sessionId?: string, migrateFrom?: string }
+ *   or { database?, sessionId?: string, migrateFrom?: string, encryptionKey?: string | Uint8Array, requireEncryption?: boolean }
+ *
+ * Baileys-Neo (NABIL): with `encryptionKey`, every value is encrypted with AES-256-GCM and
+ * bound to its session, type and id; rows written in plaintext are encrypted on their next write.
  */
 export async function useSqliteAuthState(dbPath = './session.db', options = {}) {
     if (dbPath && typeof dbPath === 'object') {
@@ -96,6 +100,11 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
         options = { database: options };
     }
     const sessionId = String(options.sessionId ?? 'default');
+    const cipher = resolveAuthCipher(options);
+    const keyContext = (type, id) => `${sessionId}/${type}/${id}`;
+    const credsContext = `${sessionId}/creds`;
+    const seal = (json, context) => cipher ? cipher.encrypt(json, context) : json;
+    const unseal = (stored, context) => cipher ? cipher.decrypt(stored, context) : stored;
     const owned = !options.database;
     let db = options.database;
     if (owned) {
@@ -150,16 +159,17 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
                     if (!parsed)
                         continue;
                     const raw = readFileSync(join(options.migrateFrom, file), 'utf-8');
-                    acts.keySet.run(sessionId, parsed.type, parsed.id, raw);
+                    acts.keySet.run(sessionId, parsed.type, parsed.id, seal(raw, keyContext(parsed.type, parsed.id)));
                 }
-                acts.credsSet.run(sessionId, CREDS_KEY, readFileSync(credsFile, 'utf-8'));
+                acts.credsSet.run(sessionId, CREDS_KEY, seal(readFileSync(credsFile, 'utf-8'), credsContext));
             });
             row = acts.credsGet.get(sessionId, CREDS_KEY);
         }
     }
 
-    const creds = row ? JSON.parse(row.value, BufferJSON.reviver) : initAuthCreds();
-    let lastCreds = row?.value;
+    const credsJson = row ? unseal(row.value, credsContext) : undefined;
+    const creds = credsJson ? JSON.parse(credsJson, BufferJSON.reviver) : initAuthCreds();
+    let lastCreds = credsJson;
     return {
         state: {
             creds,
@@ -173,13 +183,15 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
                             const legacyId = id.replace(/:/g, '-');
                             r = acts.keyGet.get(sessionId, type, legacyId);
                             if (r) {
-                                acts.keySet.run(sessionId, type, id, r.value);
+                                const json = unseal(r.value, keyContext(type, legacyId));
+                                acts.keySet.run(sessionId, type, id, seal(json, keyContext(type, id)));
                                 acts.keyDel.run(sessionId, type, legacyId);
+                                r = { value: seal(json, keyContext(type, id)) };
                             }
                         }
                         if (!r)
                             continue;
-                        const value = JSON.parse(r.value, BufferJSON.reviver);
+                        const value = JSON.parse(unseal(r.value, keyContext(type, id)), BufferJSON.reviver);
                         data[id] = type === 'app-state-sync-key'
                             ? proto.Message.AppStateSyncKeyData.fromObject(value)
                             : value;
@@ -189,7 +201,7 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
                 /** async iterator over [id, value] of one key type (used by migrateAuthState) */
                 list: async function* (type) {
                     for (const r of acts.keyList.all(sessionId, type)) {
-                        const value = JSON.parse(r.value, BufferJSON.reviver);
+                        const value = JSON.parse(unseal(r.value, keyContext(type, r.id)), BufferJSON.reviver);
                         yield [r.id, type === 'app-state-sync-key' ? proto.Message.AppStateSyncKeyData.fromObject(value) : value];
                     }
                 },
@@ -206,7 +218,7 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
                             for (const id in items) {
                                 const value = items[id];
                                 if (value)
-                                    acts.keySet.run(sessionId, type, id, JSON.stringify(value, BufferJSON.replacer));
+                                    acts.keySet.run(sessionId, type, id, seal(JSON.stringify(value, BufferJSON.replacer), keyContext(type, id)));
                                 else
                                     acts.keyDel.run(sessionId, type, id);
                             }
@@ -219,7 +231,7 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
             const json = JSON.stringify(creds, BufferJSON.replacer);
             if (json === lastCreds)
                 return;
-            acts.credsSet.run(sessionId, CREDS_KEY, json);
+            acts.credsSet.run(sessionId, CREDS_KEY, seal(json, credsContext));
             lastCreds = json;
         },
         /** delete this session's creds and keys (other sessions in the same db are kept) */

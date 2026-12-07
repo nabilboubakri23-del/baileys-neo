@@ -1,0 +1,68 @@
+# Baileys-Neo continuous integration. Maintained by NABIL (NEO).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install FFmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+
+      - name: Install dependencies
+        run: npm ci
+
+      # node:sqlite ships with Node 22.13+; Node 20 uses the optional better-sqlite3 driver
+      - name: Install SQLite driver (Node 20)
+        if: matrix.node == 20
+        run: npm install --no-save better-sqlite3
+
+      - name: Test suites
+        run: npm test
+
+      - name: Type check
+        run: npm run test:types
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pack and import in a clean project
+        run: |
+          npm pack
+          mkdir -p /tmp/consumer && cd /tmp/consumer
+          npm init -y >/dev/null
+          npm pkg set type=module
+          npm install "$GITHUB_WORKSPACE"/baileys-neo-*.tgz
+          node -e "import('baileys-neo').then(m => { if (typeof m.default !== 'function' || typeof m.useMultiFileAuthState !== 'function') process.exit(1); console.log('import ok') })"

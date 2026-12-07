@@ -1,4 +1,5 @@
 import type { AuthenticationState } from '../Types/index.js';
+import type { AuthEncryptionOptions } from './auth-encryption.js';
 /**
  * Error thrown by {@link useMultiFileAuthState} when a JSON file on disk is
  * present but cannot be parsed — usually the result of a torn write from a
@@ -36,7 +37,7 @@ export declare class AuthFileCorruptError extends Error {
  * share an auth folder across multiple Baileys processes — use
  * `useSqliteAuthState` if you need that.
  */
-export declare const useMultiFileAuthState: (folder: string) => Promise<{
+export declare const useMultiFileAuthState: (folder: string, options?: AuthEncryptionOptions) => Promise<{
     state: AuthenticationState;
     saveCreds: () => Promise<void>;
 }>;

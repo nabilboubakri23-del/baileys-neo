@@ -28,11 +28,26 @@
  * replace, add or delete socket properties, and cannot emit socket events. Its listeners,
  * timers and message types are tracked and released when it is destroyed. An error in a
  * plugin is caught, logged and recorded on the plugin; it never reaches the socket.
+ *
+ * Security (Baileys-Neo, NABIL): isolation is NOT a sandbox. Plugins run in the same
+ * process with full Node.js access (fs, network, child_process). Only load code you trust.
+ * On top of that, sensitive socket members are permission-gated:
+ *   credentials  authState, signalRepository, logout, requestPairingCode, pre-key upload/rotation
+ *   transport    ws, sendNode, query, sendRawMessage, sendWAMBuffer, connect, disconnect, end, destroy
+ * A plugin declares what it needs (`permissions: ['transport']`), and the app can cap what is
+ * granted and which plugins may run with `pluginPolicy: { allow, permissions }`.
  */
 
 const NAME = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const HOOKS = ['initialize', 'onConnect', 'onDisconnect', 'destroy'];
-const FIELDS = new Set([...HOOKS, 'name', 'version', 'description', 'dependencies', 'timeoutMs']);
+const FIELDS = new Set([...HOOKS, 'name', 'version', 'description', 'dependencies', 'timeoutMs', 'permissions']);
+
+/** Socket members a plugin reaches only with the matching permission. */
+export const PLUGIN_PERMISSIONS = Object.freeze({
+    credentials: Object.freeze(['authState', 'signalRepository', 'logout', 'requestPairingCode', 'uploadPreKeys', 'uploadPreKeysToServerIfRequired', 'rotateSignedPreKey', 'digestKeyBundle']),
+    transport: Object.freeze(['ws', 'sendNode', 'query', 'sendRawMessage', 'sendWAMBuffer', 'connect', 'disconnect', 'end', 'destroy'])
+});
+const GATED = new Map(Object.entries(PLUGIN_PERMISSIONS).flatMap(([permission, keys]) => keys.map(key => [key, permission])));
 const MAX_ERRORS = 20;
 const DEFAULT_TIMEOUT_MS = 10000;
 const ALLOWED_EV = new Set(['on', 'off', 'process', 'isBuffering']);
@@ -59,9 +74,13 @@ export const definePlugin = plugin => {
         throw new TypeError(`Plugin "${name}": "dependencies" must be an array of plugin names`);
     }
     if (dependencies.includes(name)) throw new TypeError(`Plugin "${name}" cannot depend on itself`);
+    const permissions = plugin.permissions ?? [];
+    if (!Array.isArray(permissions) || !permissions.every(p => Object.hasOwn(PLUGIN_PERMISSIONS, p))) {
+        throw new TypeError(`Plugin "${name}": "permissions" must be an array of ${Object.keys(PLUGIN_PERMISSIONS).join(', ')}`);
+    }
     const timeoutMs = plugin.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new TypeError(`Plugin "${name}": "timeoutMs" must be a positive number`);
-    return Object.freeze({ ...plugin, dependencies: Object.freeze([...new Set(dependencies)]), timeoutMs });
+    return Object.freeze({ ...plugin, dependencies: Object.freeze([...new Set(dependencies)]), permissions: Object.freeze([...new Set(permissions)]), timeoutMs });
 };
 
 /**
@@ -133,8 +152,20 @@ const resolveOrder = definitions => {
  * Run plugins on one socket.
  * @param sock the socket (anything with `ev`; `getStatus`, `registerSocketEndHandler` and `messageCompat` are used when present)
  */
-export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger, onError } = {}) => {
+export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger, onError, policy = {} } = {}) => {
     if (!sock || !sock.ev || typeof sock.ev.on !== 'function') throw new TypeError('createPluginHost needs a socket with an event emitter (sock.ev)');
+    const allowed = policy.allow ? new Set(policy.allow) : undefined;
+    const grantable = policy.permissions ? new Set(policy.permissions) : undefined;
+    for (const p of grantable ?? []) {
+        if (!Object.hasOwn(PLUGIN_PERMISSIONS, p)) throw new TypeError(`pluginPolicy.permissions: unknown permission "${p}"`);
+    }
+    /** Why the policy refuses a plugin, or undefined when it may run. */
+    const policyRefusal = definition => {
+        if (allowed && !allowed.has(definition.name)) return `plugin "${definition.name}" is not in pluginPolicy.allow`;
+        const denied = definition.permissions.filter(p => grantable && !grantable.has(p));
+        if (denied.length) return `permission ${denied.map(p => `"${p}"`).join(', ')} is not granted by pluginPolicy.permissions`;
+        return undefined;
+    };
     const log = logger ?? sock.logger ?? { error() {}, warn() {}, info() {}, debug() {}, child() { return this; } };
     const records = new Map();
     let connected = typeof sock.getStatus === 'function' && sock.getStatus() === 'open';
@@ -230,6 +261,10 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
             get(target, key) {
                 if (key === 'ev') return ev;
                 if (key === 'plugins') return publicHost;
+                const permission = GATED.get(key);
+                if (permission && !entry.definition.permissions.includes(permission)) {
+                    throw new Error(`Plugin "${name}" needs the "${permission}" permission to use sock.${String(key)}`);
+                }
                 const value = Reflect.get(target, key);
                 return typeof value === 'function' ? value.bind(target) : value;
             },
@@ -256,6 +291,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
         const context = {
             name,
             version: entry.definition.version,
+            permissions: entry.definition.permissions,
             logger: entry.logger,
             sock: guardedSock,
             signal: entry.abort.signal,
@@ -330,6 +366,16 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
                 return entry;
             }
         }
+        const refusal = policyRefusal(definition);
+        if (refusal) {
+            const reason = new Error(refusal);
+            record(definition.name, 'initialize', reason);
+            fail(entry, reason);
+            return entry;
+        }
+        if (definition.permissions.length) {
+            entry.logger.warn?.({ plugin: definition.name, permissions: definition.permissions }, `plugin ${definition.name} granted ${definition.permissions.join(', ')}`);
+        }
         entry.status = 'initializing';
         try {
             await withTimeout(Promise.resolve().then(() => definition.initialize(entry.context.sock, entry.context)), definition.timeoutMs, 'initialize');
@@ -373,6 +419,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
         version: entry.definition.version,
         status: entry.status,
         dependencies: [...entry.definition.dependencies],
+        permissions: [...entry.definition.permissions],
         hasApi: entry.api !== undefined,
         readyAt: entry.readyAt,
         failure: entry.failure,

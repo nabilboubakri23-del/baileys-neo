@@ -1,0 +1,46 @@
+# Baileys-Neo live integration check against WhatsApp. Maintained by NABIL (NEO).
+# Manual only. Needs repository secrets from a dedicated test account:
+#   NEO_LIVE_SESSION  contents of an encrypted single-file auth state (useSingleFileAuthState)
+#   NEO_LIVE_KEY      its encryption key
+#   NEO_LIVE_JID      chat that receives the test messages
+name: Live WhatsApp check
+
+on:
+  workflow_dispatch:
+    inputs:
+      payments:
+        description: Also send payment invitation and invoice
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: live-whatsapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Restore session
+        env:
+          NEO_LIVE_SESSION_DATA: ${{ secrets.NEO_LIVE_SESSION }}
+        run: |
+          if [ -z "$NEO_LIVE_SESSION_DATA" ]; then echo "No live session configured"; exit 0; fi
+          umask 077
+          printf '%s' "$NEO_LIVE_SESSION_DATA" > "$RUNNER_TEMP/live-session.json"
+      - name: Run live check
+        env:
+          NEO_LIVE_SESSION: ${{ runner.temp }}/live-session.json
+          NEO_LIVE_KEY: ${{ secrets.NEO_LIVE_KEY }}
+          NEO_LIVE_JID: ${{ secrets.NEO_LIVE_JID }}
+          NEO_LIVE_PAYMENTS: ${{ inputs.payments && '1' || '' }}
+        run: |
+          if [ ! -f "$NEO_LIVE_SESSION" ]; then echo "SKIP: no session"; exit 0; fi
+          npm run test:live

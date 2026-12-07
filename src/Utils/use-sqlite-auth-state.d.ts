@@ -1,5 +1,6 @@
 // Baileys-Neo type definitions.
 import type { AuthenticationState } from '../Types/index.js';
+import type { AuthEncryptionOptions } from './auth-encryption.js';
 /** A prepared statement of the synchronous SQLite drivers Baileys-Neo supports. */
 export interface SqliteStatementLike {
     run(...params: unknown[]): unknown;
@@ -15,7 +16,7 @@ export interface SqliteDatabaseLike {
     prepare(sql: string): SqliteStatementLike;
     close(): unknown;
 }
-export interface SqliteAuthStateOptions {
+export interface SqliteAuthStateOptions extends AuthEncryptionOptions {
     /** Database file, when the options object is passed as the first argument. Default `'./session.db'`. */
     dbPath?: string;
     /** A database you already opened. Baileys-Neo will not close a database it did not open. */

@@ -18,6 +18,11 @@ import makeWASocket, {
     parseAdvancedMessage,
     inspectMessage,
     createFlowReplyRouter,
+    createAuthCipher,
+    useMultiFileAuthState,
+    generateAuthKey,
+    AuthDecryptError,
+    normalizeMessageAliases,
     isKeptInChat,
     parseFlowReply,
     parseKeepInChat,
@@ -362,3 +367,22 @@ async function commerceAndReplies(sock: ReturnType<typeof makeWASocket>, msg: WA
     await sock.sendMessage('x@s.whatsapp.net', { paymentInvite: { service: 'PAYPAL' } })
 }
 void commerceAndReplies
+
+// Encrypted auth states, plugin permissions and fork aliases (NABIL)
+async function securityAndAliases(sock: ReturnType<typeof makeWASocket>, msg: WAMessage) {
+    const key: string = generateAuthKey()
+    await useMultiFileAuthState('./s', { encryptionKey: key, requireEncryption: true })
+    const cipher = createAuthCipher(Buffer.alloc(32))
+    void cipher.decrypt(cipher.encrypt('{}', 'ctx'), 'ctx')
+    try { void 0 } catch (e) { if (e instanceof AuthDecryptError) void e.context }
+    void makeWASocket({ auth: {} as any, pluginPolicy: { allow: ['a'], permissions: ['transport'] } })
+    registerPlugin({ name: 'raw', permissions: ['transport'], initialize(_s, ctx) { void ctx.permissions } })
+    await sock.sendMessage('x@s.whatsapp.net', { keep: msg.key, type: 2 })
+    await sock.sendMessage('x@s.whatsapp.net', { paymentInviteServiceType: 3 })
+    await sock.sendMessage('x@s.whatsapp.net', { text: 'hi', ephemeral: true })
+    const ids: { phoneNumber?: string; lid?: string } = await sock.findUserId('1@lid')
+    void ids; void normalizeMessageAliases({ text: 'x' })
+    // @ts-expect-error: unknown plugin permission
+    registerPlugin({ name: 'bad', permissions: ['root'], initialize() {} })
+}
+void securityAndAliases

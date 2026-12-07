@@ -166,6 +166,8 @@ export type SocketConfig = {
     plugins?: import('../Utils/plugins.js').BaileysPlugin[];
     /** Baileys-Neo: also run plugins added with registerPlugin() (default true). */
     globalPlugins?: boolean;
+    /** Baileys-Neo (NABIL): which plugins may run and the most they may be granted. Plugins are not sandboxed. */
+    pluginPolicy?: import('../Utils/plugins.js').PluginPolicy;
 };
 export type ReconnectContext = {
     /** the error that closed the connection */

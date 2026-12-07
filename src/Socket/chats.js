@@ -301,6 +301,22 @@ export const makeChatsSocket = (config) => {
             ]
         });
     };
+    /**
+     * Baileys-Neo (NABIL): both ids of a user from either one, using the stored LID/PN mappings.
+     * Returns `{ phoneNumber, lid }`; the id that is not known yet is `undefined`.
+     */
+    const findUserId = async (id) => {
+        const jid = jidNormalizedUser(id);
+        if (isPnUser(jid) || isHostedPnUser(jid)) {
+            const lid = await signalRepository.lidMapping.getLIDForPN(jid);
+            return { phoneNumber: jid, lid: lid ? jidNormalizedUser(lid) : undefined };
+        }
+        if (isLidUser(jid) || isHostedLidUser(jid)) {
+            const pn = await signalRepository.lidMapping.getPNForLID(jid);
+            return { phoneNumber: pn ? jidNormalizedUser(pn) : undefined, lid: jid };
+        }
+        throw new Boom(`findUserId needs a phone number or LID user jid, got ${id}`, { statusCode: 400 });
+    };
     const updateProfileName = async (name) => {
         await chatModify({ pushNameSetting: name }, '');
     };
@@ -1148,6 +1164,7 @@ export const makeChatsSocket = (config) => {
         removeProfilePicture,
         updateProfileStatus,
         updateProfileName,
+        findUserId,
         updateBlockStatus,
         updateDisableLinkPreviewsPrivacy,
         updateCallPrivacy,
