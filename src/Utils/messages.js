@@ -907,9 +907,11 @@ const REUPLOAD_REQUIRED_STATUS = [410, 404];
  */
 export const downloadMediaMessage = async (message, type, options, ctx) => {
     const result = await downloadMsg().catch(async (error) => {
+        // HTTP failures carry their status on `status` (fetch-style) or on a Boom's `output.statusCode`
+        const status = typeof error?.status === 'number' ? error.status : error?.output?.statusCode;
         if (ctx &&
-            typeof error?.status === 'number' && // treat errors with status as HTTP failures requiring reupload
-            REUPLOAD_REQUIRED_STATUS.includes(error.status)) {
+            typeof status === 'number' &&
+            REUPLOAD_REQUIRED_STATUS.includes(status)) {
             ctx.logger.info({ key: message.key }, 'sending reupload media request...');
             // request reupload
             message = await ctx.reuploadRequest(message);
