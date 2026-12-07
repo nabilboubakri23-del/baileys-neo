@@ -1,111 +1,126 @@
+<h1 align="center">Baileys-Neo</h1>
+
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:25D366,100:128C7E&height=200&section=header&text=Baileys-Neo&fontSize=60&fontColor=fff&animation=fadeIn&fontAlignY=35"/>
+  <strong>A modern, fully typed WhatsApp Web API library for Node.js.</strong><br/>
+  Interactive messages, AI rich responses, a unified media engine, a plugin system and production-grade tooling, on the Baileys 7 core.
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.11.0 &mdash; by NABIL (NEO)
+  <a href="https://github.com/nabilboubakri23-del/baileys-neo/releases/latest"><img src="https://img.shields.io/github/v/release/nabilboubakri23-del/baileys-neo?style=flat-square&color=25D366&label=release" alt="Latest release"/></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D20-128C7E?style=flat-square&logo=node.js&logoColor=white" alt="Node.js 20+"/>
+  <img src="https://img.shields.io/badge/types-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"/>
+  <img src="https://img.shields.io/badge/module-ESM-075E54?style=flat-square" alt="ESM"/>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-25D366?style=flat-square" alt="License: GPL-3.0"/></a>
+  <a href="https://github.com/nabilboubakri23-del/baileys-neo/stargazers"><img src="https://img.shields.io/github/stars/nabilboubakri23-del/baileys-neo?style=flat-square&color=128C7E" alt="Stars"/></a>
 </p>
-
-<p align="center">
-  <a href="https://github.com/nabilboubakri23-del/baileys-neo/stargazers">
-    <img src="https://img.shields.io/github/stars/nabilboubakri23-del/baileys-neo?style=for-the-badge&color=25D366" alt="Stars"/>
-  </a>
-  <a href="https://github.com/nabilboubakri23-del/baileys-neo/forks">
-    <img src="https://img.shields.io/github/forks/nabilboubakri23-del/baileys-neo?style=for-the-badge&color=128C7E" alt="Forks"/>
-  </a>
-  <a href="https://github.com/nabilboubakri23-del/baileys-neo/issues">
-    <img src="https://img.shields.io/github/issues/nabilboubakri23-del/baileys-neo?style=for-the-badge&color=075E54" alt="Issues"/>
-  </a>
-  <a href="https://github.com/nabilboubakri23-del/baileys-neo/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/license-GPL--3.0-25D366?style=for-the-badge" alt="License"/>
-  </a>
-</p>
-
-> [!NOTE]
-> **v2.0.0** moves Baileys-Neo to the modern Baileys **7.1.1** core (new protocol bindings, reconnect policy, auth migration, newsletter media, message addons) while keeping every Baileys-Neo feature: interactive and button messages, carousels, albums, events, payments, AI rich responses, the chainable builders, SQLite and single-file auth states.
-
-# Disclaimer
-
-This project is not affiliated, associated, authorized, endorsed by, or in any way officially connected with WhatsApp or any of its subsidiaries or its affiliates.
-The official WhatsApp website can be found at whatsapp.com. "WhatsApp" as well as related names, marks, emblems and images are registered trademarks of their respective owners.
-
-The maintainers of this project do not in any way condone the use of this application in practices that violate the Terms of Service of WhatsApp. The maintainers of this application call upon the personal responsibility of its users to use this application in a fair way, as it is intended to be used.
-Use at your own discretion. Do not spam people with this. We discourage any stalkerware, bulk or automated messaging usage.
-
-> [!IMPORTANT]
-> Baileys-Neo is developed and maintained by **NABIL (NEO)**. See [License](#license) below.
 
 ---
 
+## Highlights
+
+| | |
+| --- | --- |
+| **Interactive messages** | Native flow buttons, lists, carousels, albums, events, polls, payments and products through `sendMessage`. |
+| **Message Compatibility Layer** | `sock.sendAdvancedMessage(jid, { type, ... })`: one validated shape for every message type, read back with `parseAdvancedMessage`. |
+| **Plugin Architecture** | `registerPlugin()` adds modules without touching the library, with a clear lifecycle, dependencies, isolation and automatic cleanup. |
+| **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses, plus the chainable `AIRich` builder. |
+| **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
+| **Socket Health Monitor** | Stalls, latency, ping failures and reconnect storms as one health status with events and snapshots. |
+| **Advanced Message Inspector** | Any message decoded into type, wrappers, sender LID/PN, context, native flow payloads and media metadata. |
+| **Auth and storage** | Multi-file, single-file and SQLite auth states, and an optional in-memory store. |
+| **Fully typed** | TypeScript definitions for the entire API, verified on every change. |
+
+## Contents
+
+- [Requirements](#requirements) · [Installation](#installation) · [Quick Start](#quick-start) · [TypeScript](#typescript)
+- **Authentication:** [Single File Auth State](#single-file-auth-state) · [SQLite Auth State](#sqlite-auth-state)
+- **Media:** [Image Processing](#image-processing) · [FFmpeg](#ffmpeg)
+- **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp)
+- **Core Modules:** [Message Compatibility Layer](#message-compatibility-layer) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
+- **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
+- **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
+- **Project:** [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
+
+---
+
+## Requirements
+
+- **Node.js 20 or newer** (checked on install).
+- An ES module project: `"type": "module"` in your `package.json`, or `.mjs` files.
+- Optional peer dependencies, installed only when you need them: `sharp`, `@napi-rs/image` or `jimp` for images, `audio-decode` for voice-note waveforms, `better-sqlite3` for the SQLite auth state, `link-preview-js` for link previews, and FFmpeg on the `PATH` for video thumbnails.
+
 ## Installation
 
+Install a tagged release straight from GitHub:
+
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo
+npm install github:nabilboubakri23-del/baileys-neo#v2.11.1
 ```
 
-Or clone for development:
+Or work on the library itself:
 
 ```bash
-git clone https://github.com/nabilboubakri23-del/baileys-neo
-cd baileys
+git clone https://github.com/nabilboubakri23-del/baileys-neo.git
+cd baileys-neo
 npm install
+npm test
 ```
-
-This fork is ESM-only. Ensure your `package.json` contains `"type": "module"`.
 
 ---
 
 ## Quick Start
 
 ```js
-import makeWASocket, {
-  useMultiFileAuthState,
-  DisconnectReason,
-  Browsers
-} from 'baileys-neo';
-import pino from 'pino';
+import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers } from 'baileys-neo'
+import pino from 'pino'
 
-const logger = pino({ level: 'silent' });
-
-async function startBot() {
-  const { state, saveCreds } = await useMultiFileAuthState('./session');
+async function start() {
+  const { state, saveCreds } = await useMultiFileAuthState('./session')
 
   const sock = makeWASocket({
     auth: state,
-    logger,
-    browser: Browsers.ubuntu('Chrome'),
-    syncFullHistory: false
-  });
+    logger: pino({ level: 'silent' }),
+    browser: Browsers.ubuntu('Chrome')
+  })
 
-  sock.ev.on('creds.update', saveCreds);
+  sock.ev.on('creds.update', saveCreds)
+
   sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
-    if (qr) console.log('QR:', qr);
+    if (qr) console.log('Scan this QR code:', qr)
+    if (connection === 'open') console.log('Connected')
     if (connection === 'close') {
-      const shouldReconnect =
-        lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-      if (shouldReconnect) startBot();
+      const loggedOut = lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut
+      if (!loggedOut) start()
     }
-    if (connection === 'open') console.log('Connected!');
-  });
+  })
 
   sock.ev.on('messages.upsert', async ({ messages }) => {
-    const msg = messages[0];
-    if (!msg?.message || msg.key.fromMe) return;
-    const text = msg.message.conversation || msg.message.extendedTextMessage?.text || '';
-    if (text === '.ping') {
-      await sock.sendMessage(msg.key.remoteJid, { text: 'Pong!' });
+    const msg = messages[0]
+    if (!msg?.message || msg.key.fromMe) return
+
+    const text = msg.message.conversation || msg.message.extendedTextMessage?.text || ''
+    if (text === '.menu') {
+      await sock.sendAdvancedMessage(msg.key.remoteJid, {
+        type: 'interactive',
+        title: 'Menu',
+        body: 'Choose an option',
+        buttons: [
+          { text: 'Ping', id: '.ping' },
+          { text: 'Website', url: 'https://example.com' }
+        ]
+      }, { quoted: msg })
     }
-  });
+  })
 }
 
-startBot();
+start()
 ```
 
 ---
 
 ## TypeScript
 
-Type definitions ship with the package (`"types": "src/index.d.ts"`), so there is nothing extra to install. They cover the whole Baileys API plus everything Baileys-Neo adds: the message options and interactive content of `sendMessage`, the `send*` rich message methods, the builders, the store, the auth states and the media helpers.
+Type definitions ship with the package (`"types": "src/index.d.ts"`); there is nothing extra to install. They cover the whole API: `sendMessage` content and options, the `send*` rich message methods, the builders, the core modules, the store and the auth states.
 
 ```ts
 import makeWASocket, { Button, makeInMemoryStore, useSqliteAuthState, type WAMessage } from 'baileys-neo'
@@ -120,7 +135,7 @@ const sent: WAMessage | undefined = await sock.sendMessage(jid, { text: 'Pick on
 await new Button(sock).setBody('Menu').addReply('Ping', '.ping', { icon: 'document' }).send(jid)
 ```
 
-Use `"module": "nodenext"` (or `"bundler"`) in your `tsconfig.json`, since Baileys-Neo is an ES module.
+Use `"module": "nodenext"` (or `"bundler"`) in your `tsconfig.json`.
 
 ---
 
@@ -361,6 +376,274 @@ await sock.sendMessage(jid, { disappearingMessagesInChat: 86400 });
 
 ---
 
+## Core Modules
+
+Five self-contained modules that sit on top of the socket. Each one is optional, tested on its own, and fully typed.
+
+### Message Compatibility Layer
+
+`sock.sendAdvancedMessage(jid, spec, options)` sends any message from one simple shape. The library validates the spec, builds the right payload (native flow, carousel, poll, vCard, AI rich response, ...) and always resolves to a `WAMessage`.
+
+```js
+await sock.sendAdvancedMessage(jid, {
+  type: 'interactive',
+  title: 'NEO BOT',
+  body: 'Choose an option',
+  footer: 'Baileys-Neo',
+  buttons: [
+    { text: 'Menu', id: '.menu' },
+    { text: 'Website', url: 'https://example.com' },
+    { text: 'Copy code', copy: 'NEO-2026' }
+  ]
+}, { quoted: msg })
+```
+
+| `type` | Main fields |
+| --- | --- |
+| `text` | `text` |
+| `image` `video` `audio` `voice` `document` `sticker` | `media` (URL, path, Buffer, `{ url }`, `{ stream }`), `caption`, `fileName`, `ptt`, `gif`, `viewOnce` |
+| `interactive` (`buttons`) | `title`, `subtitle`, `body`, `footer`, `buttons`, header `image` / `video` / `document` |
+| `list` | `title`, `body`, `footer`, `buttonText`, `sections: [{ title, rows: [{ id, title, description }] }]` |
+| `carousel` | `body`, `footer`, `cards: [{ title, body, footer, image, video, buttons }]` (1 to 10) |
+| `poll` | `name`, `options` (2 to 12), `selectableCount` |
+| `location` | `latitude`, `longitude`, `name`, `address` |
+| `contact` (`contacts`) | `name`, `phone`, `org`, or `contacts: [...]` |
+| `reaction` (`react`) | `key`, `emoji` (`''` removes it) |
+| `album` | `items: [{ type: 'image' \| 'video', media, caption }]` (2 to 30) |
+| `table` | `title`, `headers`, `rows`, `footer` (AI rich response) |
+| `code` | `code`, `language`, `title`, `footer` (AI rich response) |
+| `raw` | `content`: any `sendMessage` content |
+
+Every type except `table` and `code` also takes `mentions`, `contextInfo`, `externalAdReply` and `flags` (message flags such as `{ spoiler: true }`). Buttons use the shorthand of [Native flow buttons](#native-flow-buttons): `id`, `url`, `copy`, `call`, `sections`, plus `icon`.
+
+A bad spec is rejected with a 400 error that names the field (`list: duplicate row id ".ping"`, `poll: "options" needs 2 to 12 items, got 1`) before anything reaches WhatsApp.
+
+**Read messages in the same shape.** `parseAdvancedMessage(msg)` turns a received message back into a spec, and every button, list or template reply into `{ type: 'reply', id, text }`:
+
+```js
+import { parseAdvancedMessage } from 'baileys-neo'
+
+const parsed = parseAdvancedMessage(msg)
+if (parsed.type === 'reply' && parsed.id === '.menu') {
+  await sock.sendAdvancedMessage(msg.key.remoteJid, menuSpec, { quoted: msg })
+}
+```
+
+**Custom types.** Register your own type once and send it like the built-in ones. Return `sendMessage` content, or `{ rich: quoted => ... }` for an AI rich response:
+
+```js
+sock.messageCompat.registerType('greeting', (spec, { fail }) => {
+  if (!spec.name) fail('greeting: "name" is required')
+  return { text: `Welcome ${spec.name}!` }
+})
+
+await sock.sendAdvancedMessage(jid, { type: 'greeting', name: 'Nabil' })
+```
+
+In TypeScript, declare it for typed specs: `declare module 'baileys-neo' { interface AdvancedCustomTypes { greeting: { name: string } } }`. `sock.messageCompat.build(spec)` returns the payload without sending, which helps in tests.
+
+### Plugin Architecture
+
+Add modules to the library without editing its files. A plugin runs on every socket, behind a guarded view of it, with a clear lifecycle and automatic cleanup.
+
+```js
+import makeWASocket, { registerPlugin } from 'baileys-neo'
+
+registerPlugin({
+  name: 'neo-extension',
+  version: '1.0.0',
+  initialize(sock, ctx) {
+    ctx.on('messages.upsert', async ({ messages }) => {
+      const msg = messages[0]
+      if (msg.message?.conversation === '.ping') {
+        await sock.sendMessage(msg.key.remoteJid, { text: 'pong' }, { quoted: msg })
+      }
+    })
+    ctx.expose({ ping: () => 'pong' })
+  },
+  onConnect(sock, ctx) { ctx.logger.info('connected') },
+  onDisconnect(ctx, { error }) { ctx.logger.warn({ error }, 'disconnected') },
+  destroy(ctx) { /* close files, flush caches */ }
+})
+
+const sock = makeWASocket({ auth })   // every registered plugin starts here
+```
+
+**Lifecycle (per socket)**
+
+| Hook | When |
+| --- | --- |
+| `initialize(sock, ctx)` | once, when the socket is created or `sock.plugins.use()` adds the plugin |
+| `onConnect(sock, ctx)` | every time the connection opens (right away if it is already open) |
+| `onDisconnect(ctx, { error, date })` | every time the connection closes |
+| `destroy(ctx)` | once, when the plugin is removed or the socket is destroyed |
+
+Status moves `pending` → `initializing` → `ready` → `destroyed`, or to `failed` when `initialize` throws, takes longer than `timeoutMs` (default 10 s), or a dependency is missing, failed or part of a cycle. A failed plugin never stops the socket or the other plugins.
+
+**Isolation**
+
+- The plugin's `sock` can call every socket function but cannot replace, add or delete properties (`sock.sendMessage = ...` throws), and `sock.ev` only allows listening (`on`, `off`, `process`), never `emit`.
+- Listeners added with `ctx.on` / `sock.ev.on`, timers from `ctx.setTimeout` / `ctx.setInterval`, and message types from `ctx.registerMessageType` are released when the plugin is destroyed; `ctx.signal` is aborted.
+- An error in any hook or handler, sync or async, is caught, logged with the plugin name and kept in its `errors` (last 20).
+
+**Context**: `ctx.name`, `ctx.logger` (tagged with the plugin name), `ctx.storage` (private `Map`), `ctx.signal`, `ctx.on/off`, timers, `ctx.expose(api)`, `ctx.use(dependency)`, `ctx.registerMessageType(type, build)` for [`sendAdvancedMessage`](#message-compatibility-layer).
+
+**Dependencies**
+
+```js
+registerPlugin({
+  name: '@neo/commands',
+  dependencies: ['neo-db'],          // started after neo-db, failed if it is missing
+  initialize(sock, ctx) {
+    const db = ctx.use('neo-db')     // only declared dependencies are reachable
+  }
+})
+```
+
+**Managing plugins**
+
+```js
+await sock.plugins.ready              // [{ name, status, failure, errors, ... }]
+await sock.plugins.use(plugin)        // add to this socket now
+await sock.plugins.remove('name')     // refused while other plugins depend on it
+sock.plugins.api('neo-extension')     // the API it exposed
+sock.plugins.list()
+
+makeWASocket({ auth, plugins: [localPlugin], globalPlugins: false })
+unregisterPlugin('neo-extension')
+```
+
+A plugin passed in `plugins` replaces a global one with the same name. Sockets created later pick up `registerPlugin` changes; a running socket keeps its plugins until it is destroyed.
+
+### Unified Media Engine
+
+One layer for every kind of media: image, video, audio, sticker, document, albums and channel (newsletter) media. It sits on the library's own encryption and upload pipeline, so caching, thumbnails and channel uploads behave exactly as in `sendMessage`, and adds validation, ordered albums with bounded concurrency, downloads that recover expired media, rehosting and lifecycle hooks.
+
+```js
+import { createMediaEngineFromSocket } from 'baileys-neo'
+
+const media = createMediaEngineFromSocket(sock, {
+  concurrency: 3,                                  // parallel uploads, output keeps input order
+  limits: { video: 64 * 1024 * 1024 },             // optional per-type byte limits (413 when exceeded)
+  onEvent: ({ stage, type, target, durationMs }) => logger.debug({ stage, type, target, durationMs })
+})
+
+// Send: classic Baileys shape or the engine's { type, source } shape
+await media.send(jid, { type: 'image', source: { url: './photo.jpg' }, caption: 'Hello' })
+await media.send(jid, { document: { url: './report.pdf' }, fileName: 'report.pdf' })
+
+// Albums: 2 to 30 images/videos, validated before anything is uploaded
+await media.sendAlbum(jid, [
+  { image: { url: './one.jpg' }, caption: 'One' },
+  { type: 'video', source: { url: './two.mp4' } }
+])
+
+// Prepare without sending (a channel jid uses the unencrypted channel upload automatically)
+const { imageMessage } = await media.prepare({ image: { url: './cover.jpg' } }, { jid: '1203...@newsletter' })
+const { albumMessage, items } = await media.prepareAlbum([{ image: buf1 }, { image: buf2 }])
+
+// Download received media; expired media (404/410) is re-requested from the sender's device
+const buffer = await media.download(msg)
+const stream = await media.download(msg, { as: 'stream' })
+
+// Rehost: upload received media again as fresh media, e.g. forward a chat video to your channel
+const channelCopy = await media.rehost(msg, { jid: channelJid, overrides: { caption: 'New on the channel' } })
+await sock.relayMessage(channelJid, channelCopy, {})
+```
+
+| Method | What it does |
+| --- | --- |
+| `detect(content)` / `detectMessage(message)` | Media type of sendable content or of a received message (view-once and other wrappers included) |
+| `normalize(content)` / `validate(content)` | Convert to the classic shape; check type, source and size limits |
+| `prepare(content, { jid })` | Encrypt (or raw-upload for channels) and return the prepared `proto.Message` |
+| `prepareMany(items)` / `prepareAlbum(items)` | Several items in input order with bounded concurrency; albums also return `expectedImageCount`/`expectedVideoCount` |
+| `send(jid, content)` / `sendAlbum(jid, items)` | Validate, then send through `sock.sendMessage` |
+| `download(message, { as, reuploadOnExpired })` | Decrypted buffer or stream, recovering expired media through `sock.updateMediaMessage` |
+| `toContent(message)` / `rehost(message, options)` | Turn received media back into sendable content, or into a freshly uploaded message |
+| `reupload(message)` | Ask the sender's device to re-upload media |
+
+`createMediaEngine({ upload, reupload, send, defaults, limits, concurrency, maxAlbumItems, onEvent })` builds the same engine without a socket. Hooks receive `prepare:*`, `download:*` and `reupload:*` stages; a hook that throws is logged and never breaks delivery.
+
+### Socket Health Monitor
+
+`createSocketHealthMonitor(sock)` watches a socket from the outside, without changing how it connects, and turns what it sees into one status: `healthy`, `degraded`, `unhealthy`, `offline` or `stopped`.
+
+| Detects | How | Issue |
+| --- | --- | --- |
+| Disconnects | `connection.update` close, with reason, status code, who closed it and how long it lasted | `disconnect` event |
+| Transport stall | Connection reports open but no data arrives for `transportStallMs` (75 s) | `transport-stall` (critical) |
+| Event stall | No application events for `eventStallMs` (off by default, since quiet accounts are normal) | `event-stall` |
+| Latency | Ping round trip every `pingIntervalMs` (30 s): last, avg, p95, min, max | `high-latency` above `latencyWarnMs` (2 s) |
+| Failed probes | `pingFailureThreshold` (2) failed pings in a row | `ping-failure` |
+| Reconnect storm | More than `reconnectStormThreshold` (5) reconnects within `reconnectWindowMs` (5 min) | `reconnect-storm` (critical) |
+| Socket errors | Transport errors, unexpected disconnects and failed pings, kept in a bounded log (`maxErrors`, 50) | `error` event |
+
+```js
+import makeWASocket, { createSocketHealthMonitor } from 'baileys-neo'
+
+const sock = makeWASocket({ auth: state })
+const health = createSocketHealthMonitor(sock, { eventStallMs: 10 * 60_000 })
+
+health
+  .on('status', ({ previous, status, issues }) => logger.info({ previous, status, issues }, 'socket health'))
+  .on('issue', issue => alert(`WhatsApp socket: ${issue.type}`, issue.details))
+  .on('resolved', issue => logger.info(`${issue.type} cleared after ${issue.durationMs} ms`))
+  .on('disconnect', d => logger.warn(d, 'disconnected'))
+
+// Health endpoint
+app.get('/health', (req, res) => {
+  const snapshot = health.snapshot()   // plain JSON: status, latency, reconnects, issues, disconnects, errors
+  res.status(health.isHealthy() ? 200 : 503).json(snapshot)
+})
+
+await health.ping()   // one manual round trip in ms
+health.stop()         // detach every listener and timer
+```
+
+Issues raise once and resolve on their own (new data, a new event, a fast ping, the window passing). Monitor listeners that throw are contained, so monitoring never breaks the socket.
+
+### Advanced Message Inspector
+
+`inspectMessage(msg)` explains how any received (or generated) message is built, as a plain JSON-safe report. Use it to study other bots' messages, debug interactive payloads, or answer a `.protocol` command.
+
+| Section | What it shows |
+| --- | --- |
+| `type`, `category`, `path` | Real content type (`interactiveMessage`, `imageMessage`, ...), its category, and the full path to it |
+| `wrappers` | Every wrapper peeled on the way: ephemeral, view once (V2, extension), document with caption, edited, bot forwarded, group status, spoiler, ... |
+| `sender` | Chat kind, sender, `lid` / `pn` pair, `addressingMode`, device id, device guessed from the id, push name, bot flag |
+| `contextInfo` | Quote (id, participant, quoted type), mentions, forwarding score, disappearing timer, ad reply, newsletter forward, AI bot info |
+| `messageContextInfo` | Message secret, album/child association, bot metadata, device list version |
+| `interactive` | Interactive / carousel / buttons / list / template: header, body, footer, cards, rows |
+| `nativeFlow` | Every native flow button with its `buttonParamsJson` parsed, message params and version; or the tapped reply's params |
+| `response` | Native flow, buttons, list and template replies with the selected id |
+| `unifiedResponse` | AI rich responses: submessage types and the decoded `unifiedResponse` sections and primitive types |
+| `media` | Mimetype, size, duration, dimensions, ptt, view once, thumbnail, waveform, direct path, host, hashes |
+| `protocol` | Revoke, edit (with the edited content inspected), ephemeral settings |
+
+```js
+import { inspectMessage, formatInspection } from 'baileys-neo'
+
+sock.ev.on('messages.upsert', async ({ messages }) => {
+  for (const msg of messages) {
+    const text = msg.message?.conversation ?? msg.message?.extendedTextMessage?.text
+    if (text !== '.protocol') continue
+
+    // inspect the replied-to message, or the command itself
+    const quoted = msg.message?.extendedTextMessage?.contextInfo
+    const target = quoted?.quotedMessage
+      ? { key: { remoteJid: msg.key.remoteJid, id: quoted.stanzaId, participant: quoted.participant }, message: quoted.quotedMessage }
+      : msg
+
+    const report = inspectMessage(target)          // { raw: true } adds a JSON-safe dump
+    await sock.sendMessage(msg.key.remoteJid, { text: formatInspection(report) }, { quoted: msg })
+  }
+})
+```
+
+Malformed JSON in button params is reported as `{ invalidJson }` instead of throwing, protobuf `Long` values become numbers and bytes are summarized, so the report can always be logged or stored as JSON.
+
+---
+
 ## Advanced Messages
 
 These message types are auto-detected and processed by the internal `MessageBuilders` system when passed through `sendMessage()`.
@@ -534,268 +817,6 @@ await sock.sendMessage(jid, {
   }
 });
 ```
-
-### Unified Media Engine
-
-One layer for every kind of media: image, video, audio, sticker, document, albums and channel (newsletter) media. It sits on the library's own encryption and upload pipeline, so caching, thumbnails and channel uploads behave exactly as in `sendMessage`, and adds validation, ordered albums with bounded concurrency, downloads that recover expired media, rehosting and lifecycle hooks.
-
-```js
-import { createMediaEngineFromSocket } from 'baileys-neo'
-
-const media = createMediaEngineFromSocket(sock, {
-  concurrency: 3,                                  // parallel uploads, output keeps input order
-  limits: { video: 64 * 1024 * 1024 },             // optional per-type byte limits (413 when exceeded)
-  onEvent: ({ stage, type, target, durationMs }) => logger.debug({ stage, type, target, durationMs })
-})
-
-// Send: classic Baileys shape or the engine's { type, source } shape
-await media.send(jid, { type: 'image', source: { url: './photo.jpg' }, caption: 'Hello' })
-await media.send(jid, { document: { url: './report.pdf' }, fileName: 'report.pdf' })
-
-// Albums: 2 to 30 images/videos, validated before anything is uploaded
-await media.sendAlbum(jid, [
-  { image: { url: './one.jpg' }, caption: 'One' },
-  { type: 'video', source: { url: './two.mp4' } }
-])
-
-// Prepare without sending (a channel jid uses the unencrypted channel upload automatically)
-const { imageMessage } = await media.prepare({ image: { url: './cover.jpg' } }, { jid: '1203...@newsletter' })
-const { albumMessage, items } = await media.prepareAlbum([{ image: buf1 }, { image: buf2 }])
-
-// Download received media; expired media (404/410) is re-requested from the sender's device
-const buffer = await media.download(msg)
-const stream = await media.download(msg, { as: 'stream' })
-
-// Rehost: upload received media again as fresh media, e.g. forward a chat video to your channel
-const channelCopy = await media.rehost(msg, { jid: channelJid, overrides: { caption: 'New on the channel' } })
-await sock.relayMessage(channelJid, channelCopy, {})
-```
-
-| Method | What it does |
-| --- | --- |
-| `detect(content)` / `detectMessage(message)` | Media type of sendable content or of a received message (view-once and other wrappers included) |
-| `normalize(content)` / `validate(content)` | Convert to the classic shape; check type, source and size limits |
-| `prepare(content, { jid })` | Encrypt (or raw-upload for channels) and return the prepared `proto.Message` |
-| `prepareMany(items)` / `prepareAlbum(items)` | Several items in input order with bounded concurrency; albums also return `expectedImageCount`/`expectedVideoCount` |
-| `send(jid, content)` / `sendAlbum(jid, items)` | Validate, then send through `sock.sendMessage` |
-| `download(message, { as, reuploadOnExpired })` | Decrypted buffer or stream, recovering expired media through `sock.updateMediaMessage` |
-| `toContent(message)` / `rehost(message, options)` | Turn received media back into sendable content, or into a freshly uploaded message |
-| `reupload(message)` | Ask the sender's device to re-upload media |
-
-`createMediaEngine({ upload, reupload, send, defaults, limits, concurrency, maxAlbumItems, onEvent })` builds the same engine without a socket. Hooks receive `prepare:*`, `download:*` and `reupload:*` stages; a hook that throws is logged and never breaks delivery.
-
-### Socket Health Monitor
-
-`createSocketHealthMonitor(sock)` watches a socket from the outside, without changing how it connects, and turns what it sees into one status: `healthy`, `degraded`, `unhealthy`, `offline` or `stopped`.
-
-| Detects | How | Issue |
-| --- | --- | --- |
-| Disconnects | `connection.update` close, with reason, status code, who closed it and how long it lasted | `disconnect` event |
-| Transport stall | Connection reports open but no data arrives for `transportStallMs` (75 s) | `transport-stall` (critical) |
-| Event stall | No application events for `eventStallMs` (off by default, since quiet accounts are normal) | `event-stall` |
-| Latency | Ping round trip every `pingIntervalMs` (30 s): last, avg, p95, min, max | `high-latency` above `latencyWarnMs` (2 s) |
-| Failed probes | `pingFailureThreshold` (2) failed pings in a row | `ping-failure` |
-| Reconnect storm | More than `reconnectStormThreshold` (5) reconnects within `reconnectWindowMs` (5 min) | `reconnect-storm` (critical) |
-| Socket errors | Transport errors, unexpected disconnects and failed pings, kept in a bounded log (`maxErrors`, 50) | `error` event |
-
-```js
-import makeWASocket, { createSocketHealthMonitor } from 'baileys-neo'
-
-const sock = makeWASocket({ auth: state })
-const health = createSocketHealthMonitor(sock, { eventStallMs: 10 * 60_000 })
-
-health
-  .on('status', ({ previous, status, issues }) => logger.info({ previous, status, issues }, 'socket health'))
-  .on('issue', issue => alert(`WhatsApp socket: ${issue.type}`, issue.details))
-  .on('resolved', issue => logger.info(`${issue.type} cleared after ${issue.durationMs} ms`))
-  .on('disconnect', d => logger.warn(d, 'disconnected'))
-
-// Health endpoint
-app.get('/health', (req, res) => {
-  const snapshot = health.snapshot()   // plain JSON: status, latency, reconnects, issues, disconnects, errors
-  res.status(health.isHealthy() ? 200 : 503).json(snapshot)
-})
-
-await health.ping()   // one manual round trip in ms
-health.stop()         // detach every listener and timer
-```
-
-Issues raise once and resolve on their own (new data, a new event, a fast ping, the window passing). Monitor listeners that throw are contained, so monitoring never breaks the socket.
-
-### Advanced Message Inspector
-
-`inspectMessage(msg)` explains how any received (or generated) message is built, as a plain JSON-safe report. Use it to study other bots' messages, debug interactive payloads, or answer a `.protocol` command.
-
-| Section | What it shows |
-| --- | --- |
-| `type`, `category`, `path` | Real content type (`interactiveMessage`, `imageMessage`, ...), its category, and the full path to it |
-| `wrappers` | Every wrapper peeled on the way: ephemeral, view once (V2, extension), document with caption, edited, bot forwarded, group status, spoiler, ... |
-| `sender` | Chat kind, sender, `lid` / `pn` pair, `addressingMode`, device id, device guessed from the id, push name, bot flag |
-| `contextInfo` | Quote (id, participant, quoted type), mentions, forwarding score, disappearing timer, ad reply, newsletter forward, AI bot info |
-| `messageContextInfo` | Message secret, album/child association, bot metadata, device list version |
-| `interactive` | Interactive / carousel / buttons / list / template: header, body, footer, cards, rows |
-| `nativeFlow` | Every native flow button with its `buttonParamsJson` parsed, message params and version; or the tapped reply's params |
-| `response` | Native flow, buttons, list and template replies with the selected id |
-| `unifiedResponse` | AI rich responses: submessage types and the decoded `unifiedResponse` sections and primitive types |
-| `media` | Mimetype, size, duration, dimensions, ptt, view once, thumbnail, waveform, direct path, host, hashes |
-| `protocol` | Revoke, edit (with the edited content inspected), ephemeral settings |
-
-```js
-import { inspectMessage, formatInspection } from 'baileys-neo'
-
-sock.ev.on('messages.upsert', async ({ messages }) => {
-  for (const msg of messages) {
-    const text = msg.message?.conversation ?? msg.message?.extendedTextMessage?.text
-    if (text !== '.protocol') continue
-
-    // inspect the replied-to message, or the command itself
-    const quoted = msg.message?.extendedTextMessage?.contextInfo
-    const target = quoted?.quotedMessage
-      ? { key: { remoteJid: msg.key.remoteJid, id: quoted.stanzaId, participant: quoted.participant }, message: quoted.quotedMessage }
-      : msg
-
-    const report = inspectMessage(target)          // { raw: true } adds a JSON-safe dump
-    await sock.sendMessage(msg.key.remoteJid, { text: formatInspection(report) }, { quoted: msg })
-  }
-})
-```
-
-Malformed JSON in button params is reported as `{ invalidJson }` instead of throwing, protobuf `Long` values become numbers and bytes are summarised, so the report can always be logged or stored as JSON.
-
-### Message Compatibility Layer
-
-`sock.sendAdvancedMessage(jid, spec, options)` sends any message from one simple shape. The library validates the spec, builds the right payload (native flow, carousel, poll, vCard, AI rich response, ...) and always resolves to a `WAMessage`.
-
-```js
-await sock.sendAdvancedMessage(jid, {
-  type: 'interactive',
-  title: 'NEO BOT',
-  body: 'Choose an option',
-  footer: 'Baileys-Neo',
-  buttons: [
-    { text: 'Menu', id: '.menu' },
-    { text: 'Website', url: 'https://example.com' },
-    { text: 'Copy code', copy: 'NEO-2026' }
-  ]
-}, { quoted: msg })
-```
-
-| `type` | Main fields |
-| --- | --- |
-| `text` | `text` |
-| `image` `video` `audio` `voice` `document` `sticker` | `media` (URL, path, Buffer, `{ url }`, `{ stream }`), `caption`, `fileName`, `ptt`, `gif`, `viewOnce` |
-| `interactive` (`buttons`) | `title`, `subtitle`, `body`, `footer`, `buttons`, header `image` / `video` / `document` |
-| `list` | `title`, `body`, `footer`, `buttonText`, `sections: [{ title, rows: [{ id, title, description }] }]` |
-| `carousel` | `body`, `footer`, `cards: [{ title, body, footer, image, video, buttons }]` (1 to 10) |
-| `poll` | `name`, `options` (2 to 12), `selectableCount` |
-| `location` | `latitude`, `longitude`, `name`, `address` |
-| `contact` (`contacts`) | `name`, `phone`, `org`, or `contacts: [...]` |
-| `reaction` (`react`) | `key`, `emoji` (`''` removes it) |
-| `album` | `items: [{ type: 'image' \| 'video', media, caption }]` (2 to 30) |
-| `table` | `title`, `headers`, `rows`, `footer` (AI rich response) |
-| `code` | `code`, `language`, `title`, `footer` (AI rich response) |
-| `raw` | `content`: any `sendMessage` content |
-
-Every type except `table` and `code` also takes `mentions`, `contextInfo`, `externalAdReply` and `flags` (message flags such as `{ spoiler: true }`). Buttons use the shorthand of [Native flow buttons](#native-flow-buttons): `id`, `url`, `copy`, `call`, `sections`, plus `icon`.
-
-A bad spec is rejected with a 400 error that names the field (`list: duplicate row id ".ping"`, `poll: "options" needs 2 to 12 items, got 1`) before anything reaches WhatsApp.
-
-**Read messages in the same shape.** `parseAdvancedMessage(msg)` turns a received message back into a spec, and every button, list or template reply into `{ type: 'reply', id, text }`:
-
-```js
-import { parseAdvancedMessage } from 'baileys-neo'
-
-const parsed = parseAdvancedMessage(msg)
-if (parsed.type === 'reply' && parsed.id === '.menu') {
-  await sock.sendAdvancedMessage(msg.key.remoteJid, menuSpec, { quoted: msg })
-}
-```
-
-**Custom types.** Register your own type once and send it like the built-in ones. Return `sendMessage` content, or `{ rich: quoted => ... }` for an AI rich response:
-
-```js
-sock.messageCompat.registerType('greeting', (spec, { fail }) => {
-  if (!spec.name) fail('greeting: "name" is required')
-  return { text: `Welcome ${spec.name}!` }
-})
-
-await sock.sendAdvancedMessage(jid, { type: 'greeting', name: 'Nabil' })
-```
-
-In TypeScript, declare it for typed specs: `declare module 'baileys-neo' { interface AdvancedCustomTypes { greeting: { name: string } } }`. `sock.messageCompat.build(spec)` returns the payload without sending, which helps in tests.
-
-### Plugin Architecture
-
-Add modules to the library without editing its files. A plugin runs on every socket, behind a guarded view of it, with a clear lifecycle and automatic cleanup.
-
-```js
-import makeWASocket, { registerPlugin } from 'baileys-neo'
-
-registerPlugin({
-  name: 'neo-extension',
-  version: '1.0.0',
-  initialize(sock, ctx) {
-    ctx.on('messages.upsert', async ({ messages }) => {
-      const msg = messages[0]
-      if (msg.message?.conversation === '.ping') {
-        await sock.sendMessage(msg.key.remoteJid, { text: 'pong' }, { quoted: msg })
-      }
-    })
-    ctx.expose({ ping: () => 'pong' })
-  },
-  onConnect(sock, ctx) { ctx.logger.info('connected') },
-  onDisconnect(ctx, { error }) { ctx.logger.warn({ error }, 'disconnected') },
-  destroy(ctx) { /* close files, flush caches */ }
-})
-
-const sock = makeWASocket({ auth })   // every registered plugin starts here
-```
-
-**Lifecycle (per socket)**
-
-| Hook | When |
-| --- | --- |
-| `initialize(sock, ctx)` | once, when the socket is created or `sock.plugins.use()` adds the plugin |
-| `onConnect(sock, ctx)` | every time the connection opens (right away if it is already open) |
-| `onDisconnect(ctx, { error, date })` | every time the connection closes |
-| `destroy(ctx)` | once, when the plugin is removed or the socket is destroyed |
-
-Status moves `pending` → `initializing` → `ready` → `destroyed`, or to `failed` when `initialize` throws, takes longer than `timeoutMs` (default 10 s), or a dependency is missing, failed or part of a cycle. A failed plugin never stops the socket or the other plugins.
-
-**Isolation**
-
-- The plugin's `sock` can call every socket function but cannot replace, add or delete properties (`sock.sendMessage = ...` throws), and `sock.ev` only allows listening (`on`, `off`, `process`), never `emit`.
-- Listeners added with `ctx.on` / `sock.ev.on`, timers from `ctx.setTimeout` / `ctx.setInterval`, and message types from `ctx.registerMessageType` are released when the plugin is destroyed; `ctx.signal` is aborted.
-- An error in any hook or handler, sync or async, is caught, logged with the plugin name and kept in its `errors` (last 20).
-
-**Context**: `ctx.name`, `ctx.logger` (tagged with the plugin name), `ctx.storage` (private `Map`), `ctx.signal`, `ctx.on/off`, timers, `ctx.expose(api)`, `ctx.use(dependency)`, `ctx.registerMessageType(type, build)` for [`sendAdvancedMessage`](#message-compatibility-layer).
-
-**Dependencies**
-
-```js
-registerPlugin({
-  name: '@neo/commands',
-  dependencies: ['neo-db'],          // started after neo-db, failed if it is missing
-  initialize(sock, ctx) {
-    const db = ctx.use('neo-db')     // only declared dependencies are reachable
-  }
-})
-```
-
-**Managing plugins**
-
-```js
-await sock.plugins.ready              // [{ name, status, failure, errors, ... }]
-await sock.plugins.use(plugin)        // add to this socket now
-await sock.plugins.remove('name')     // refused while other plugins depend on it
-sock.plugins.api('neo-extension')     // the API it exposed
-sock.plugins.list()
-
-makeWASocket({ auth, plugins: [localPlugin], globalPlugins: false })
-unregisterPlugin('neo-extension')
-```
-
-A plugin passed in `plugins` replaces a global one with the same name. Sockets created later pick up `registerPlugin` changes; a running socket keeps its plugins until it is destroyed.
 
 ### Product Message
 
@@ -1093,7 +1114,7 @@ Users can be phone-number or LID JIDs; groups get a group mention. Group members
 
 ---
 
-## MessageBuilder v4.5 (Chainable API)
+## Message Builders (Chainable API)
 
 Class-based builder system for interactive messages (Button, ButtonV2, Carousel) and AI Rich Response (AIRich). Available as top-level exports.
 
@@ -1616,49 +1637,80 @@ await sock.communityRevokeInviteCode(communityId);
 
 ---
 
-## Socket Architecture
+---
 
-Each socket layer extends the previous via composition:
+## Architecture
+
+The socket is built in layers, each extending the previous one:
 
 ```
-makeSocket -> WebSocket + Noise protocol + pre-key management
-  makeChatsSocket -> App state sync + chat modifications + profile
-    makeGroupsSocket -> Group CRUD + participant management
-      makeNewsletterSocket -> Newsletter follow/unfollow/metadata
-        makeMessagesSendSocket -> Message sending + relay + MessageBuilders
-          makeMessagesRecvSocket -> Message receiving + decryption + retry
-            makeBusinessSocket -> Product catalog + business profile
-              makeCommunitiesSocket -> Community CRUD + sub-groups
-                makeWASocket <- Top-level export
+makeSocket              WebSocket, Noise protocol, pre-keys, connection lifecycle
+└─ makeChatsSocket      app state sync, chat modifications, profile
+   └─ makeGroupsSocket  groups and participants
+      └─ makeNewsletterSocket     channels
+         └─ makeMessagesSendSocket  sending, relay, message builders, sendAdvancedMessage
+            └─ makeMessagesRecvSocket  receiving, decryption, retries
+               └─ makeBusinessSocket   catalog and business profile
+                  └─ makeCommunitiesSocket  communities
+                     └─ makeWASocket        public entry point, plugin host
+```
+
+Repository layout:
+
+| Path | Contents |
+| --- | --- |
+| `src/Socket` | The socket layers above |
+| `src/Utils` | Messages, media, auth states, crypto helpers and the core modules |
+| `src/Builders` | Chainable `Button`, `ButtonV2`, `Carousel` and `AIRich` builders |
+| `src/Store` | Optional in-memory store |
+| `src/Types` | Type definitions |
+| `WAProto` | WhatsApp protocol buffers |
+| `test` | Test suites and the TypeScript consumer check |
+
+Every `.js` module has a matching `.d.ts`, and every runtime export is typed.
+
+---
+
+## Testing
+
+```bash
+npm test            # all test suites
+npm run test:types  # type check of the public API (test/types/consumer.ts)
+```
+
+The suites cover the auth states, image and FFmpeg backends, the media engine, the health monitor, the message inspector, the compatibility layer, the plugin system, message features, the store, channel media and repository hygiene (typings, metadata, clean logging). Message payloads are built through the real builders, round-tripped through protobuf and checked with the inspector.
+
+---
+
+## Versioning
+
+Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
+
+```bash
+npm install github:nabilboubakri23-del/baileys-neo#v2.11.1
 ```
 
 ---
 
-## What Baileys-Neo adds
+## Contributing
 
-On top of the Baileys 7.1.1 core:
+Issues and pull requests are welcome.
 
-- Interactive messages: buttons, `interactiveButtons`, lists, native flow, carousels, with the business (`biz`) nodes WhatsApp needs to render them.
-- Payments, products, albums, events, poll results and group stories through `sendMessage`.
-- AI rich response messages: tables, lists, code blocks, links, LaTeX, unified responses (`sendTable`, `sendCodeBlock`, `sendRichMessage`, ...).
-- Chainable builders: `Button`, `ButtonV2`, `Carousel`, `AIRich`, and `createExternalAdReply`.
-- Sticker packs, `newsletterFetchAllSubscribe`, member labels.
-- `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
-- Unified Media Engine (`createMediaEngineFromSocket`): one validated layer for image, video, audio, sticker, document, album and channel media, with ordered concurrent uploads, expired-media recovery, rehosting and lifecycle hooks.
-- Socket Health Monitor (`createSocketHealthMonitor`): disconnects, transport and event stalls, ping latency, reconnect storms and a bounded socket error log, as one health status with events and a JSON snapshot.
-- Plugin Architecture (`registerPlugin`, `sock.plugins`): add modules without editing the library, with a clear lifecycle, dependencies, a guarded socket and automatic cleanup.
-- Message Compatibility Layer (`sock.sendAdvancedMessage`, `parseAdvancedMessage`): one spec for interactive, list, carousel, poll, media, contact, album, table and code messages, validated, with custom types and replies read back in the same shape.
-- Advanced Message Inspector (`inspectMessage`, `formatInspection`): type, wrappers, sender LID/PN, context info, interactive and native flow payloads, AI unified responses, media metadata and protocol messages for any message.
-- Channel (newsletter) media: server-generated thumbnails and video transcoding like WA Web; voice notes and audio get duration, waveform and background.
-- `makeInMemoryStore` (optional, with per-chat message limits, atomic save and `stats()`).
-- Message options: `spoiler`, `groupStatus`, `isLottie`, `viewOnceV2`, `interactiveAsTemplate`, `ai`, `secureMetaServiceLabel`; button icons and shorthand buttons; status mentions for LID users.
-- FFmpeg through `spawn` with streamed output, time limits and cancel (`runFFmpeg`, `extractVideoThumb`).
-- `useSqliteAuthState` (several sessions per database) and `useSingleFileAuthState`, both with one-time import of a multi-file session folder.
-- No `biz_bot` node on private (1:1) messages, so DMs deliver normally.
-- TypeScript definitions for the whole API, Baileys-Neo additions included (`npm run test:types` checks them).
+1. Branch from `main`.
+2. Keep changes focused; add or update a test for every behaviour change.
+3. Update the matching `.d.ts` and `test/types/consumer.ts` for public API changes.
+4. Run `npm test` and `npm run test:types` before opening the pull request.
+
+---
+
+## Disclaimer
+
+This project is not affiliated, associated, authorized, endorsed by, or in any way officially connected with WhatsApp or any of its subsidiaries or affiliates. "WhatsApp" and related names, marks, emblems and images are registered trademarks of their respective owners.
+
+Use it responsibly and in line with WhatsApp's Terms of Service. Do not use it for spam, stalkerware, or bulk or unsolicited messaging.
 
 ---
 
 ## License
 
-Baileys-Neo is © 2026 NABIL (NEO) and released under GPL-3.0 (see `LICENSE`). It includes open-source components whose licenses require their notices to stay with the code; they are listed in `NOTICE.md`.
+Baileys-Neo is © 2026 NABIL (NEO) and released under the [GPL-3.0](LICENSE) license. Third-party notices are listed in [NOTICE.md](NOTICE.md).
