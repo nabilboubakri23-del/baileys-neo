@@ -18,7 +18,7 @@ import { dirname, join } from 'path';
 import { proto } from '../../WAProto/index.js';
 import { initAuthCreds } from './auth-utils.js';
 import { BufferJSON } from './generics.js';
-import { AuthDecryptError, resolveAuthCipher } from './auth-encryption.js';
+import { AuthDecryptError, isEncryptedAuthValue, resolveAuthCipher } from './auth-encryption.js';
 
 const DEFAULT_FLUSH_DELAY_MS = 3000;
 
@@ -39,7 +39,16 @@ const KEY_TYPES = [
 /** one shared lock and flush per file path, so two calls on the same file never write over each other */
 const shared = new Map();
 
-const readMultiFileFolder = async (folder) => {
+/** Baileys-Neo (NABIL): a migrated file may be encrypted by useMultiFileAuthState with the same key. */
+const openMigratedFile = (raw, file, cipher) => {
+    if (cipher)
+        return cipher.decrypt(raw, file);
+    if (isEncryptedAuthValue(raw))
+        throw new AuthDecryptError('migrateFrom holds encrypted files; pass the same encryptionKey', file);
+    return raw;
+};
+
+const readMultiFileFolder = async (folder, cipher) => {
     const out = { creds: null, keys: Object.create(null) };
     for (const file of readdirSync(folder)) {
         if (!file.endsWith('.json'))
@@ -47,7 +56,7 @@ const readMultiFileFolder = async (folder) => {
         const raw = await readFile(join(folder, file), 'utf-8').catch(() => null);
         if (raw === null)
             continue;
-        const value = JSON.parse(raw, BufferJSON.reviver);
+        const value = JSON.parse(openMigratedFile(raw, file, cipher), BufferJSON.reviver);
         if (file === 'creds.json') {
             out.creds = value;
             continue;
@@ -82,7 +91,7 @@ export const useSingleFileAuthState = async (fileName = './session.json', option
 
     const dir = dirname(fileName);
     if (dir && dir !== '.') {
-        await mkdir(dir, { recursive: true });
+        await mkdir(dir, { recursive: true, mode: 0o700 });
     }
     const tempFile = fileName + '.temp';
     let store = { creds: null, keys: Object.create(null) };
@@ -112,7 +121,7 @@ export const useSingleFileAuthState = async (fileName = './session.json', option
     });
 
     if (!store.creds && options.migrateFrom && existsSync(options.migrateFrom) && statSync(options.migrateFrom).isDirectory()) {
-        const old = await readMultiFileFolder(options.migrateFrom);
+        const old = await readMultiFileFolder(options.migrateFrom, cipher);
         if (old.creds) {
             store = old;
             ver++;
@@ -127,7 +136,8 @@ export const useSingleFileAuthState = async (fileName = './session.json', option
                 return;
             const v = ver;
             try {
-                const fh = await open(tempFile, 'w');
+                // Baileys-Neo (NABIL): the session file is readable by the owner only
+                const fh = await open(tempFile, 'w', 0o600);
                 try {
                     const json = JSON.stringify(store, BufferJSON.replacer);
                     await fh.writeFile(cipher ? cipher.encrypt(json, CONTEXT) : json);

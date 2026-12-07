@@ -1,0 +1,28 @@
+# Baileys-Neo protocol compatibility watch. Maintained by NABIL (NEO).
+# Weekly: payload shapes against the recorded snapshots, and the bundled WhatsApp Web version
+# against the one WhatsApp serves. A newer version is reported as a warning in the run summary.
+name: Protocol watch
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Payload shapes
+        run: node test/protocol-compat.test.mjs
+      - name: WhatsApp Web version drift
+        run: npm run protocol:drift

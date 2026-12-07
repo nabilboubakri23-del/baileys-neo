@@ -1,6 +1,6 @@
 {
   "name": "baileys-neo",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "description": "A modern, fully typed WhatsApp Web API library for Node.js: interactive messages, AI rich responses, a unified media engine, a plugin system and production-grade tooling.",
   "keywords": [
     "whatsapp",
@@ -47,9 +47,12 @@
   },
   "scripts": {
     "preinstall": "node ./engine-requirements.js",
-    "test": "node test/sqlite-auth-state.test.mjs && node test/single-file-auth-state.test.mjs && node test/media-image.test.mjs && node test/media-engine.test.mjs && node test/socket-health.test.mjs && node test/message-inspector.test.mjs && node test/message-compat.test.mjs && node test/plugins.test.mjs && node test/ffmpeg.test.mjs && node test/message-features.test.mjs && node test/commerce-replies.test.mjs && node test/security-compat.test.mjs && node test/in-memory-store.test.mjs && node test/newsletter-media.test.mjs && node test/library-fixes.test.mjs && node test/repo-hygiene.test.mjs",
+    "test": "node test/sqlite-auth-state.test.mjs && node test/single-file-auth-state.test.mjs && node test/media-image.test.mjs && node test/media-engine.test.mjs && node test/socket-health.test.mjs && node test/message-inspector.test.mjs && node test/message-compat.test.mjs && node test/plugins.test.mjs && node test/ffmpeg.test.mjs && node test/message-features.test.mjs && node test/commerce-replies.test.mjs && node test/security-compat.test.mjs && node test/protocol-compat.test.mjs && node test/in-memory-store.test.mjs && node test/newsletter-media.test.mjs && node test/library-fixes.test.mjs && node test/repo-hygiene.test.mjs",
     "test:types": "tsc -p test/types",
-    "test:live": "node test/live/whatsapp.live.mjs"
+    "test:live": "node test/live/whatsapp.live.mjs",
+    "protocol:update": "UPDATE_PROTOCOL_SNAPSHOTS=1 node test/protocol-compat.test.mjs",
+    "protocol:drift": "node scripts/protocol-drift.mjs",
+    "live:pair": "node scripts/pair-live-session.mjs"
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",

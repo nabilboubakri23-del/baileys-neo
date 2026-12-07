@@ -6,6 +6,7 @@ import { DisconnectReason, WAMessageStatus } from '../Types/index.js';
 import { messageAssociationTypes } from '../Types/MessageAssociation.js';
 import { aggregateMessageKeysNotFromMe, assertMediaContent, assertMeId, bindWaitForEvent, decryptMediaRetryData, downloadContentFromMessage, downloadMediaMessage, encodeNewsletterMessage, encodeSignedDeviceIdentity, encodeWAMessage, encryptMediaRetryRequest, extractDeviceJids, generateMessageIDV2, generateParticipantHashV2, generateWAMessage, generateWAMessageFromContent, getContentType, getStatusCodeForMediaRetry, getUrlFromDirectPath, getWAUploadToServer, MessageRetryManager, normalizeMessageAliases, normalizeMessageContent, parseAndInjectE2ESessions, promiseTimeout, runDetached, unixTimestampSeconds } from '../Utils/index.js';
 import { getUrlInfo } from '../Utils/link-preview.js';
+import { getKeepInChatEditAttribute } from '../Utils/keep-in-chat.js';
 import { applyMessageFlags } from '../Utils/message-flags.js';
 import { getMessageLabelNodes } from '../Utils/message-labels.js';
 import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
@@ -1571,6 +1572,11 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 }
                 else if (isEditMsg) {
                     additionalAttributes.edit = '1';
+                }
+                // Baileys-Neo (NABIL): releasing a keep on one's own message is a sender revoke on the wire
+                // (edit 7), as in WhatsApp Web's edit attribute and whatsmeow; a plain keep carries no edit
+                else if (getKeepInChatEditAttribute(fullMsg.message)) {
+                    additionalAttributes.edit = getKeepInChatEditAttribute(fullMsg.message);
                 }
                 else if (isPinMsg) {
                     additionalAttributes.edit = '2';

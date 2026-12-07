@@ -1,0 +1,203 @@
+{
+	"waWebVersion": "2.3000.1057620564",
+	"payloads": {
+		"text": {
+			"type": "extendedTextMessage",
+			"shape": [
+				"extendedTextMessage.text:string",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"mentions": {
+			"type": "extendedTextMessage",
+			"shape": [
+				"extendedTextMessage.contextInfo.mentionedJid[]:string",
+				"extendedTextMessage.contextInfo.nonJidMentions:number",
+				"extendedTextMessage.text:string",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"location": {
+			"type": "locationMessage",
+			"shape": [
+				"locationMessage.degreesLatitude:number",
+				"locationMessage.degreesLongitude:number",
+				"locationMessage.name:string",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"contact": {
+			"type": "contactMessage",
+			"shape": [
+				"contactMessage.vcard:string",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"reaction": {
+			"type": "reactionMessage",
+			"shape": [
+				"reactionMessage.key.fromMe:boolean",
+				"reactionMessage.key.id:string",
+				"reactionMessage.key.remoteJid:string",
+				"reactionMessage.senderTimestampMs:number",
+				"reactionMessage.text:string"
+			]
+		},
+		"poll": {
+			"type": "pollCreationMessageV3",
+			"shape": [
+				"messageContextInfo.messageSecret:bytes",
+				"pollCreationMessageV3.name:string",
+				"pollCreationMessageV3.options[].optionName:string",
+				"pollCreationMessageV3.selectableOptionsCount:number"
+			]
+		},
+		"edit": {
+			"type": "protocolMessage",
+			"shape": [
+				"messageContextInfo.messageSecret:bytes",
+				"protocolMessage.editedMessage.extendedTextMessage.text:string",
+				"protocolMessage.key.fromMe:boolean",
+				"protocolMessage.key.id:string",
+				"protocolMessage.key.remoteJid:string",
+				"protocolMessage.timestampMs:number",
+				"protocolMessage.type:number"
+			]
+		},
+		"delete": {
+			"type": "protocolMessage",
+			"shape": [
+				"messageContextInfo.messageSecret:bytes",
+				"protocolMessage.key.fromMe:boolean",
+				"protocolMessage.key.id:string",
+				"protocolMessage.key.remoteJid:string",
+				"protocolMessage.type:number"
+			]
+		},
+		"pin": {
+			"type": "pinInChatMessage",
+			"shape": [
+				"messageContextInfo.messageAddOnDurationInSecs:number",
+				"messageContextInfo.messageSecret:bytes",
+				"pinInChatMessage.key.fromMe:boolean",
+				"pinInChatMessage.key.id:string",
+				"pinInChatMessage.key.remoteJid:string",
+				"pinInChatMessage.senderTimestampMs:number",
+				"pinInChatMessage.type:number"
+			]
+		},
+		"document": {
+			"type": "documentMessage",
+			"shape": [
+				"documentMessage.directPath:string",
+				"documentMessage.fileEncSha256:bytes",
+				"documentMessage.fileLength:number",
+				"documentMessage.fileName:string",
+				"documentMessage.fileSha256:bytes",
+				"documentMessage.mediaKey:bytes",
+				"documentMessage.mediaKeyTimestamp:number",
+				"documentMessage.mimetype:string",
+				"documentMessage.url:string",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"ephemeral": {
+			"type": "extendedTextMessage",
+			"shape": [
+				"ephemeralMessage.message.extendedTextMessage.text:string",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"keepInChat": {
+			"type": "keepInChatMessage",
+			"shape": [
+				"keepInChatMessage.keepType:number",
+				"keepInChatMessage.key.fromMe:boolean",
+				"keepInChatMessage.key.id:string",
+				"keepInChatMessage.key.remoteJid:string",
+				"keepInChatMessage.timestampMs:number"
+			]
+		},
+		"keepInChatUndo": {
+			"type": "keepInChatMessage",
+			"shape": [
+				"keepInChatMessage.keepType:number",
+				"keepInChatMessage.key.fromMe:boolean",
+				"keepInChatMessage.key.id:string",
+				"keepInChatMessage.key.remoteJid:string",
+				"keepInChatMessage.timestampMs:number"
+			]
+		},
+		"paymentInvite": {
+			"type": "paymentInviteMessage",
+			"shape": [
+				"messageContextInfo.messageSecret:bytes",
+				"paymentInviteMessage.expiryTimestamp:number",
+				"paymentInviteMessage.inviteType:number",
+				"paymentInviteMessage.serviceType:number"
+			]
+		},
+		"invoice": {
+			"type": "invoiceMessage",
+			"shape": [
+				"invoiceMessage.attachmentDirectPath:string",
+				"invoiceMessage.attachmentFileEncSha256:bytes",
+				"invoiceMessage.attachmentFileSha256:bytes",
+				"invoiceMessage.attachmentMediaKey:bytes",
+				"invoiceMessage.attachmentMediaKeyTimestamp:number",
+				"invoiceMessage.attachmentMimetype:string",
+				"invoiceMessage.attachmentType:number",
+				"invoiceMessage.note:string",
+				"invoiceMessage.token:string",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"flowReplyNativeFlow": {
+			"type": "interactiveResponseMessage",
+			"shape": [
+				"interactiveResponseMessage.body.format:number",
+				"interactiveResponseMessage.body.text:string",
+				"interactiveResponseMessage.nativeFlowResponseMessage.name:string",
+				"interactiveResponseMessage.nativeFlowResponseMessage.paramsJson:string",
+				"interactiveResponseMessage.nativeFlowResponseMessage.version:number",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"flowReplyButtons": {
+			"type": "buttonsResponseMessage",
+			"shape": [
+				"buttonsResponseMessage.selectedButtonId:string",
+				"buttonsResponseMessage.selectedDisplayText:string",
+				"buttonsResponseMessage.type:number",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"flowReplyList": {
+			"type": "listResponseMessage",
+			"shape": [
+				"listResponseMessage.listType:number",
+				"listResponseMessage.singleSelectReply.selectedRowId:string",
+				"listResponseMessage.title:string",
+				"messageContextInfo.messageSecret:bytes"
+			]
+		},
+		"aliasKeep": {
+			"type": "keepInChatMessage",
+			"shape": [
+				"keepInChatMessage.keepType:number",
+				"keepInChatMessage.key.fromMe:boolean",
+				"keepInChatMessage.key.id:string",
+				"keepInChatMessage.key.remoteJid:string",
+				"keepInChatMessage.timestampMs:number"
+			]
+		},
+		"aliasPaymentInvite": {
+			"type": "paymentInviteMessage",
+			"shape": [
+				"messageContextInfo.messageSecret:bytes",
+				"paymentInviteMessage.inviteType:number",
+				"paymentInviteMessage.serviceType:number"
+			]
+		}
+	}
+}

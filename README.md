@@ -57,7 +57,7 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.13.0
+npm install github:nabilboubakri23-del/baileys-neo#v2.14.0
 ```
 
 Or work on the library itself:
@@ -1822,17 +1822,21 @@ Every `.js` module has a matching `.d.ts`, and every runtime export is typed.
 npm test            # all test suites
 npm run test:types  # type check of the public API (test/types/consumer.ts)
 npm run test:live   # live check against WhatsApp (opt-in, see below)
+npm run protocol:update  # record payload snapshots after a deliberate payload change
+npm run protocol:drift   # compare the bundled WhatsApp Web version with the current one
 ```
 
-Every push and pull request runs the suites and the type check on Node 20, 22 and 24, then packs the library and imports it in a clean project ([CI workflow](.github/workflows/ci.yml)).
+Every push and pull request runs the suites and the type check on Node 20, 22 and 24, audits runtime dependencies, then packs the library and imports it in a clean project ([CI workflow](.github/workflows/ci.yml)). Every week the [Protocol watch](.github/workflows/protocol.yml) checks payload shapes and WhatsApp Web version drift ([details](COMPATIBILITY.md#protocol-watch)).
 
-**Live check.** Payload tests prove a message is built correctly; the live check proves WhatsApp accepts it. It sends each feature from a dedicated, paired test account and waits for the server acknowledgement:
+**Live check.** Payload tests prove a message is built correctly; the live check proves WhatsApp accepts, delivers and hands it over. It sends each feature from a dedicated sender account and follows it through server acknowledgement, delivery receipt and, with a receiver account, arrival as the expected message type:
 
 ```bash
-NEO_LIVE_SESSION=./live-session.json NEO_LIVE_KEY=... NEO_LIVE_JID=2126xxxxxxxx@s.whatsapp.net npm run test:live
+NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair     # once per test account
+NEO_LIVE_SESSION=./sender.json NEO_LIVE_KEY=... \
+NEO_LIVE_RECEIVER_SESSION=./receiver.json NEO_LIVE_RECEIVER_KEY=... npm run test:live
 ```
 
-Optional: `NEO_LIVE_PAYMENTS=1` for payment messages, `NEO_LIVE_KEEP_JID` for a chat with disappearing messages. The **Live WhatsApp check** workflow runs it on demand from repository secrets. Results are recorded in [COMPATIBILITY.md](COMPATIBILITY.md).
+Optional: `NEO_LIVE_JID` for another target chat, `NEO_LIVE_PAYMENTS=1` for payment messages, `NEO_LIVE_KEEP_JID` for a chat with disappearing messages, `NEO_LIVE_REPORT` for a JSON report. The **Live WhatsApp check** workflow runs it on demand from repository secrets. Results are recorded in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 The suites cover the auth states, image and FFmpeg backends, the media engine, the health monitor, the message inspector, the compatibility layer, the plugin system, message features, the store, channel media and repository hygiene (typings, metadata, clean logging). Message payloads are built through the real builders, round-tripped through protobuf and checked with the inspector.
 
@@ -1843,7 +1847,7 @@ The suites cover the auth states, image and FFmpeg backends, the media engine, t
 Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.13.0
+npm install github:nabilboubakri23-del/baileys-neo#v2.14.0
 ```
 
 ---

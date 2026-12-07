@@ -89,3 +89,14 @@ export const keepInChatUpdate = (message, content = message.message) => {
 
 /** Whether a message has been kept in its chat (from `WebMessageInfo.keepInChat`). */
 export const isKeptInChat = (message) => message?.keepInChat?.keepType === KeepType.KEEP_FOR_ALL;
+
+/**
+ * Baileys-Neo (NABIL): the stanza `edit` attribute a keep needs. Releasing a keep on one's own
+ * message is a sender revoke ('7'), as WhatsApp Web and whatsmeow send it; a keep has none.
+ * @param {object} message the generated WhatsApp message
+ * @returns {'7' | undefined}
+ */
+export const getKeepInChatEditAttribute = (message) => {
+    const keep = message?.keepInChatMessage;
+    return keep?.keepType === KeepType.UNDO_KEEP_FOR_ALL && keep.key?.fromMe ? '7' : undefined;
+};

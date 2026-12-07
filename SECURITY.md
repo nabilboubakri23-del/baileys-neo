@@ -24,8 +24,8 @@ An auth state holds the credentials and Signal keys of a WhatsApp account. Anyon
 
   Records are encrypted with AES-256-GCM, a fresh IV per record, and bound to their own name, so they cannot be read, edited or swapped without the key. A passphrase of 12+ characters also works and is stretched with scrypt. A wrong key raises `AuthDecryptError` and never replaces the session.
 - **Keep the key apart from the data.** Never commit either. Add session folders and files to `.gitignore`.
-- **Restrict file permissions** on the session (`chmod 600`, or a dedicated service user).
-- **Migrate existing sessions** by opening them with `encryptionKey`: plaintext records are read and encrypted on their next write. Set `requireEncryption: true` once migration is complete to refuse plaintext.
+- **File permissions.** Session files and SQLite databases created by Baileys-Neo are owner-only (`0600`, folders `0700`) on Unix systems. Run the bot under a dedicated service user.
+- **Migrate existing sessions** by opening them with `encryptionKey`: plaintext records are read and encrypted on their next write. Set `requireEncryption: true` once migration is complete to refuse plaintext. `migrateFrom` reads an encrypted `useMultiFileAuthState` folder when given the same key; to change the key, copy the session with `migrateAuthState` between two stores opened with the old and the new key.
 
 ## Plugins are not a sandbox
 

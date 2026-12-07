@@ -9,12 +9,12 @@
  *
  * Driver order: bun:sqlite, node:sqlite (Node >= 22.13), better-sqlite3.
  */
-import { mkdirSync, existsSync, readdirSync, readFileSync, statSync } from 'fs';
+import { chmodSync, mkdirSync, existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join } from 'path';
 import { proto } from '../../WAProto/index.js';
 import { initAuthCreds } from './auth-utils.js';
 import { BufferJSON } from './generics.js';
-import { resolveAuthCipher } from './auth-encryption.js';
+import { AuthDecryptError, isEncryptedAuthValue, resolveAuthCipher } from './auth-encryption.js';
 
 const CREDS_KEY = '__creds__';
 const SCHEMA = `
@@ -105,15 +105,28 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
     const credsContext = `${sessionId}/creds`;
     const seal = (json, context) => cipher ? cipher.encrypt(json, context) : json;
     const unseal = (stored, context) => cipher ? cipher.decrypt(stored, context) : stored;
+    /** A useMultiFileAuthState file, encrypted with the same key or plaintext. */
+    const openMigratedFile = (raw, file) => {
+        if (!cipher && isEncryptedAuthValue(raw))
+            throw new AuthDecryptError('migrateFrom holds encrypted files; pass the same encryptionKey', file);
+        return unseal(raw, file);
+    };
     const owned = !options.database;
     let db = options.database;
     if (owned) {
         const dir = dirname(dbPath);
         if (dir && dir !== '.' && !existsSync(dir)) {
-            mkdirSync(dir, { recursive: true });
+            mkdirSync(dir, { recursive: true, mode: 0o700 });
         }
         const Database = await loadDriver();
         db = new Database(dbPath);
+        // Baileys-Neo (NABIL): the database is readable by the owner only (ignored where unsupported)
+        if (dbPath !== ':memory:') {
+            try {
+                chmodSync(dbPath, 0o600);
+            }
+            catch { }
+        }
     }
     db.exec(SCHEMA);
     const acts = {
@@ -159,9 +172,9 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
                     if (!parsed)
                         continue;
                     const raw = readFileSync(join(options.migrateFrom, file), 'utf-8');
-                    acts.keySet.run(sessionId, parsed.type, parsed.id, seal(raw, keyContext(parsed.type, parsed.id)));
+                    acts.keySet.run(sessionId, parsed.type, parsed.id, seal(openMigratedFile(raw, file), keyContext(parsed.type, parsed.id)));
                 }
-                acts.credsSet.run(sessionId, CREDS_KEY, seal(readFileSync(credsFile, 'utf-8'), credsContext));
+                acts.credsSet.run(sessionId, CREDS_KEY, seal(openMigratedFile(readFileSync(credsFile, 'utf-8'), 'creds.json'), credsContext));
             });
             row = acts.credsGet.get(sessionId, CREDS_KEY);
         }
