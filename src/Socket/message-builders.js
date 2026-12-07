@@ -10,8 +10,10 @@ import {
     prepareWAMessageMedia
 } from '../Utils/index.js';
 import { getUrlInfo } from '../Utils/link-preview.js';
+import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
 import {
     isJidGroup,
+    isLidUser,
     isPnUser,
     jidNormalizedUser,
     STORIES_JID
@@ -240,12 +242,8 @@ export class MessageBuilders {
         } = content;
 
         const bodyText = text || caption || '';
-        const buttons = interactiveButtons.map(btn => ({
-            name: btn.name,
-            buttonParamsJson: typeof btn.buttonParamsJson === 'string'
-                ? btn.buttonParamsJson
-                : JSON.stringify(btn.buttonParamsJson)
-        }));
+        // Baileys-Neo: raw or shorthand buttons, with custom icons
+        const buttons = toNativeFlowButtons(interactiveButtons);
 
         let headerContent = {};
         let mediaAttached = typeof hasMediaAttachment === 'boolean' ? hasMediaAttachment : false;
@@ -542,7 +540,14 @@ export class MessageBuilders {
         return await this.relayMessage(jid, finalMsg, { messageId: generateMessageID() });
     }
 
-    async sendStatusWhatsApp(content, jids = []) {
+    /**
+     * Post a status and mention users and groups in it.
+     * @param {object} content status content (text, image, video, audio)
+     * @param {string[]} jids users (PN or LID) and groups to mention
+     * @param {{ delayMs?: number }} [options] pause between mention notices (default 2000 ms)
+     */
+    async sendStatusWhatsApp(content, jids = [], options = {}) {
+        const { delayMs = 2000 } = options;
         const userJid = jidNormalizedUser(this.sock.authState.creds.me.id);
         const allUsers = new Set();
         allUsers.add(userJid);
@@ -550,12 +555,14 @@ export class MessageBuilders {
         for (const id of jids) {
             if (isJidGroup(id)) {
                 try {
-                    const metadata = await this.sock.groupMetadata(id);
+                    // Baileys-Neo: use the group metadata cache first
+                    const metadata = (this.config.cachedGroupMetadata && await this.config.cachedGroupMetadata(id))
+                        || await this.sock.groupMetadata(id);
                     metadata.participants.forEach(p => allUsers.add(jidNormalizedUser(p.id)));
                 } catch (error) {
                     this.config.logger.error(`Error getting metadata for group ${id}: ${error}`);
                 }
-            } else if (isPnUser(id)) {
+            } else if (isPnUser(id) || isLidUser(id)) {
                 allUsers.add(jidNormalizedUser(id));
             }
         }
@@ -630,7 +637,8 @@ export class MessageBuilders {
         for (const id of jids) {
             try {
                 const normalizedId = jidNormalizedUser(id);
-                const isPrivate = isPnUser(normalizedId);
+                // Baileys-Neo: LID users get a user mention, not a group mention
+                const isPrivate = !isJidGroup(normalizedId);
                 const type = isPrivate ? 'statusMentionMessage' : 'groupStatusMentionMessage';
 
                 const protocolMessage = {
@@ -660,7 +668,7 @@ export class MessageBuilders {
                     }]
                 });
 
-                await delay(2000);
+                if (delayMs > 0) await delay(delayMs);
             } catch (error) {
                 this.config.logger.error(`Error sending to ${id}: ${error}`);
             }

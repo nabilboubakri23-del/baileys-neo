@@ -10,6 +10,7 @@ import { sha256 } from './crypto.js';
 import { generateMessageIDV2, getKeyAuthor, unixTimestampSeconds } from './generics.js';
 import { downloadContentFromMessage, encryptedStream, generateThumbnail, getAudioDuration, getAudioWaveform, getRawMediaUploadData } from './messages-media.js';
 import { registerNewsletterMediaHandle } from './newsletter-media.js';
+import { applyMessageFlags } from './message-flags.js';
 import { shouldIncludeReportingToken } from './reporting-utils.js';
 const MIMETYPE_MAP = {
     image: 'image/jpeg',
@@ -566,6 +567,8 @@ export const generateWAMessageContent = async (message, options) => {
             key.contextInfo = message.contextInfo;
         }
     }
+    // Baileys-Neo: spoiler, groupStatus, isLottie, viewOnceV2(Extension), interactiveAsTemplate
+    m = applyMessageFlags(m, message);
     if (hasOptionalProperty(message, 'albumParentKey') && !!message.albumParentKey) {
         m.messageContextInfo = {
             ...m.messageContextInfo,
@@ -693,7 +696,10 @@ export const normalizeMessageContent = (content) => {
             message?.associatedChildMessage ||
             message?.pollCreationOptionImageMessage ||
             message?.groupStatusMessage ||
-            message?.groupStatusMessageV2);
+            message?.groupStatusMessageV2 ||
+            // Baileys-Neo: wrappers made by message flags
+            message?.lottieStickerMessage ||
+            message?.spoilerMessage);
     }
 };
 /**

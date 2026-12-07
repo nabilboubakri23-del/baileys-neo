@@ -3,6 +3,7 @@ import {
     generateWAMessageFromContent,
     prepareWAMessageMedia
 } from '../Utils/index.js';
+import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
 
 const BUILDER_VERSION = '4.5';
 
@@ -328,7 +329,8 @@ class Button extends BaseBuilder {
             },
             nativeFlowMessage: {
                 messageParamsJson: JSON.stringify(this._params),
-                buttons: this._buttons
+                // Baileys-Neo: `icon` in a button's options is normalized
+                buttons: toNativeFlowButtons(this._buttons)
             }
         };
     }

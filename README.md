@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.2.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.3.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -666,6 +666,58 @@ await sock.sendMessage(jid, {
 
 ---
 
+## Message Options
+
+Add these to any `sendMessage` content. They can be combined (e.g. `spoiler` + `groupStatus`).
+
+| Option | Effect |
+| --- | --- |
+| `spoiler: true` | Content is hidden behind a spoiler until tapped |
+| `groupStatus: true` | Posts the message as a group status (send it to the group JID) |
+| `isLottie: true` | Sends a sticker as a Lottie (animated vector) sticker |
+| `viewOnceV2: true` / `viewOnceV2Extension: true` | View once through the V2 wrappers (image, video, audio) |
+| `interactiveAsTemplate: true` | Sends an interactive message as a template message (`templateId` optional) |
+| `ai: true` | Shows the AI icon on the message. Private chats only, opt-in |
+| `secureMetaServiceLabel: true` | Adds the business node behind WhatsApp's secure service label |
+
+```js
+await sock.sendMessage(jid, { text: 'The ending is...', spoiler: true })
+await sock.sendMessage(groupJid, { image: { url: './poster.jpg' }, caption: 'Tonight 9 PM', groupStatus: true })
+await sock.sendMessage(jid, { image: { url: './secret.jpg' }, viewOnceV2: true })
+await sock.sendMessage(jid, { sticker: { url: './sticker.webp' }, isLottie: true })
+await sock.sendMessage(jid, { text: 'Answer from NEO AI', ai: true })
+await sock.sendMessage(jid, {
+    text: 'Pick one',
+    interactiveButtons: [{ text: 'Menu', id: '.menu', icon: 'document' }],
+    interactiveAsTemplate: true
+})
+```
+
+Invalid combinations (two view once modes, `isLottie` on a photo, `ai` in a group, flags on an edit) throw a clear error instead of sending a broken message.
+
+### Button Icons
+
+`interactiveButtons` accepts raw native flow buttons or a shorthand, each with an optional `icon`:
+
+```js
+await sock.sendMessage(jid, {
+    text: 'NEO BOT',
+    footer: 'by NABIL',
+    interactiveButtons: [
+        { text: 'Menu', id: '.menu', icon: 'document' },          // quick reply
+        { text: 'Website', url: 'https://example.com', icon: 'promotion' },
+        { text: 'Copy code', copy: 'NEO-2026' },
+        { text: 'Call', call: '+212600000000' },
+        { text: 'Commands', sections: [{ title: 'Main', rows: [{ title: 'Ping', id: '.ping' }] }], icon: 'review' },
+        { name: 'quick_reply', buttonParamsJson: { display_text: 'Raw', id: '.raw' } } // raw still works
+    ]
+})
+```
+
+Icons are sent upper-case. The `Button` builder takes the same field: `.addReply('Menu', '.menu', { icon: 'document' })`.
+
+---
+
 ## Status WhatsApp
 
 Send status updates with mentions:
@@ -684,6 +736,14 @@ await sock.messageBuilders.sendStatusWhatsApp(
   ['628xxx@s.whatsapp.net', '1234567890@g.us']
 );
 ```
+
+Shortcuts: `sock.sendStatusMentions(content, jids, { delayMs })`, or pass an array of chats to `sendMessage`:
+
+```js
+await sock.sendMessage(['212600000000@s.whatsapp.net', '123456789@lid', '1203630@g.us'], { text: 'New update!' }, { delayMs: 1500 })
+```
+
+Users can be phone-number or LID JIDs; groups get a group mention. Group members come from `cachedGroupMetadata` when it is set.
 
 ---
 
@@ -1231,6 +1291,7 @@ On top of the Baileys 7.1.1 core:
 - Chainable builders: `Button`, `ButtonV2`, `Carousel`, `AIRich`, and `createExternalAdReply`.
 - Sticker packs, `newsletterFetchAllSubscribe`, member labels.
 - `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
+- Message options: `spoiler`, `groupStatus`, `isLottie`, `viewOnceV2`, `interactiveAsTemplate`, `ai`, `secureMetaServiceLabel`; button icons and shorthand buttons; status mentions for LID users.
 - FFmpeg through `spawn` with streamed output, time limits and cancel (`runFFmpeg`, `extractVideoThumb`).
 - `useSqliteAuthState` (several sessions per database) and `useSingleFileAuthState`, both with one-time import of a multi-file session folder.
 - No `biz_bot` node on private (1:1) messages, so DMs deliver normally.

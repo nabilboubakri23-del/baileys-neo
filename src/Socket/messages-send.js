@@ -6,6 +6,8 @@ import { DisconnectReason, WAMessageStatus } from '../Types/index.js';
 import { messageAssociationTypes } from '../Types/MessageAssociation.js';
 import { aggregateMessageKeysNotFromMe, assertMediaContent, assertMeId, bindWaitForEvent, decryptMediaRetryData, downloadContentFromMessage, downloadMediaMessage, encodeNewsletterMessage, encodeSignedDeviceIdentity, encodeWAMessage, encryptMediaRetryRequest, extractDeviceJids, generateMessageIDV2, generateParticipantHashV2, generateWAMessage, generateWAMessageFromContent, getContentType, getStatusCodeForMediaRetry, getUrlFromDirectPath, getWAUploadToServer, MessageRetryManager, normalizeMessageContent, parseAndInjectE2ESessions, promiseTimeout, runDetached, unixTimestampSeconds } from '../Utils/index.js';
 import { getUrlInfo } from '../Utils/link-preview.js';
+import { applyMessageFlags } from '../Utils/message-flags.js';
+import { getMessageLabelNodes } from '../Utils/message-labels.js';
 import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
 import { captureUnifiedResponse, generateCodeBlockContent, generateCodeBlockContentV2, generateLatexContent, generateLatexImageContent, generateLatexInlineImageContent, generateLinkContent, generateLinkContentV2, generateListContent, generateRichMessageContent, generateTableContent, generateTableContentV2, generateUnifiedResponseContent } from '../Utils/rich-messages.js';
 import { isSameNewsletterUpload, newsletterMediaHandles } from '../Utils/newsletter-media.js';
@@ -28,7 +30,7 @@ const getButtonType = (message) => {
     if (msg?.buttonsMessage || msg?.listMessage)
         return msg.listMessage ? 'list' : 'buttons';
     const vm = msg?.viewOnceMessage?.message || msg?.viewOnceMessageV2?.message;
-    const im = vm?.interactiveMessage || msg?.interactiveMessage;
+    const im = vm?.interactiveMessage || msg?.interactiveMessage || msg?.templateMessage?.interactiveMessageTemplate;
     if (!im?.nativeFlowMessage)
         return null;
     const btnName = im.nativeFlowMessage?.buttons?.[0]?.name;
@@ -36,6 +38,8 @@ const getButtonType = (message) => {
         return NATIVE_FLOW_BUTTON_MAP[btnName];
     return 'interactive';
 };
+/** Baileys-Neo: ai / secureMetaServiceLabel nodes (see Utils/message-labels.js). */
+const getLabelNodes = (jid, content, message) => getMessageLabelNodes(jid, content, message, { hasBizNode: !!getButtonType(message) });
 const { AssociationType } = proto.MessageAssociation;
 const NEWSLETTER_MEDIA_TYPES = new Set([
     'audio',
@@ -650,6 +654,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             }
             if (mediaType) {
                 extraAttrs['mediatype'] = mediaType;
+            }
+            // Baileys-Neo: group status posts carry is_group_status like WA Web
+            if (message.groupStatusMessage || message.groupStatusMessageV2) {
+                binaryNodeContent.push({ tag: 'meta', attrs: { is_group_status: 'true' } });
             }
             if (normalizeMessageContent(message)?.pinInChatMessage || normalizeMessageContent(message)?.reactionMessage) {
                 extraAttrs['decrypt-fail'] = 'hide'; // todo: expand for reactions and other types
@@ -1308,6 +1316,8 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         assertSessions,
         relayMessage,
         messageBuilders,
+        // Baileys-Neo: status that mentions users and groups
+        sendStatusMentions: (content, jids, options) => messageBuilders.sendStatusWhatsApp(content, jids, options),
         sendReceipt,
         sendReceipts,
         readMessages,
@@ -1381,6 +1391,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         },
         sendMessage: async (jid, content, options = {}) => {
             const userJid = authState.creds.me.id;
+            // Baileys-Neo: an array of chats posts a status that mentions them
+            if (Array.isArray(jid)) {
+                return await messageBuilders.sendStatusWhatsApp(content, jid, options);
+            }
             // Baileys-Neo: interactive, carousel, product, payment, album, event, poll result, group story
             const { quoted } = options;
             const detectedType = messageBuilders.detectType(content);
@@ -1411,8 +1425,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                     case 'GROUP_STORY':
                         return await messageBuilders.handleGroupStory(content, jid, quoted, options);
                 }
+                processedContent = applyMessageFlags(processedContent, content);
                 const msg = await generateWAMessageFromContent(jid, processedContent, { quoted, userJid, upload: waUploadToServer });
-                await relayMessage(jid, msg.message, { messageId: msg.key.id });
+                const labelNodes = getLabelNodes(jid, content, msg.message);
+                await relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: labelNodes });
                 return msg;
             }
             if (typeof content === 'object' &&
@@ -1571,6 +1587,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                         }
                     });
                 }
+                additionalNodes.push(...getLabelNodes(jid, content, fullMsg.message));
                 await relayMessageInternal(jid, fullMsg.message, {
                     messageId: fullMsg.key.id,
                     useCachedGroupMetadata: options.useCachedGroupMetadata,

@@ -122,6 +122,16 @@ export const HISTORY_SYNC_PAUSED_TIMEOUT_MS = 120000;
 export const MIN_PREKEY_COUNT = 5;
 /** Baileys-Neo: minimum gap between pre-key uploads in ms (kept for compatibility) */
 export const MIN_UPLOAD_INTERVAL = 5000;
+/** Baileys-Neo: support payload that makes WhatsApp show the AI icon on a message ({ ai: true }). */
+export const BIZ_BOT_SUPPORT_PAYLOAD = JSON.stringify({
+    version: 1,
+    is_ai_message: true,
+    should_upload_client_logs: false,
+    should_show_system_message: false,
+    ticket_id: '7004947587700716',
+    citation_items: [],
+    ticket_locale: 'us'
+});
 export const INITIAL_PREKEY_COUNT = 812;
 export const UPLOAD_TIMEOUT = 30000; // 30 seconds
 export const TimeMs = {
