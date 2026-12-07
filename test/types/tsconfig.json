@@ -1,0 +1,15 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "lib": ["ES2022", "DOM"],
+        "types": ["node"],
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": false,
+        "noUnusedLocals": true,
+        "forceConsistentCasingInFileNames": true
+    },
+    "files": ["env.d.ts", "consumer.ts"]
+}

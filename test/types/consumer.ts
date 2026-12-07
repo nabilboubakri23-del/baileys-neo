@@ -1,0 +1,179 @@
+// Baileys-Neo type definitions: compile-only consumer check (`npm run test:types`).
+// Nothing here runs; it proves the public types accept the documented usage.
+import makeWASocket, {
+    AIRich,
+    BUILDER_VERSION,
+    Button,
+    ButtonV2,
+    Carousel,
+    createAdReply,
+    createExternalAdReply,
+    DisconnectReason,
+    extractVideoThumb,
+    getImageProcessingLibraryName,
+    IMAGE_PROCESSING_LIBRARIES,
+    makeInMemoryStore,
+    makeStickerPack,
+    proto,
+    runFFmpeg,
+    setImageProcessingLibrary,
+    toNativeFlowButtons,
+    useSingleFileAuthState,
+    useSqliteAuthState,
+    type AnyMessageContent,
+    type InteractiveButton,
+    type WAMessage,
+    type WASocket
+} from '../../src/index.js'
+
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
+const assertType = <T extends true>(_: T) => _
+
+export async function main(): Promise<void> {
+    // ---- auth states ----
+    const sqlite = await useSqliteAuthState('./session.db', { sessionId: 'bot-1', migrateFrom: './auth' })
+    const sessions: string[] = sqlite.listSessions()
+    sqlite.saveCreds()
+    await useSqliteAuthState({ dbPath: './other.db' })
+
+    const single = await useSingleFileAuthState('./session.json', { flushDelayMs: 1000 })
+    await single.flush()
+
+    // ---- store ----
+    const store = makeInMemoryStore({ maxMessagesPerChat: 200, storeHistory: false })
+
+    const sock: WASocket = makeWASocket({
+        auth: sqlite.state,
+        getMessage: store.getMessage
+    })
+    sock.ev.on('creds.update', sqlite.saveCreds)
+    sock.ev.on('connection.update', ({ lastDisconnect }) => {
+        const code = (lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output?.statusCode
+        if (code === DisconnectReason.loggedOut) sqlite.clear()
+    })
+    store.bind(sock.ev)
+
+    const jid = '212600000000@s.whatsapp.net'
+    const recent: WAMessage[] = await store.loadMessages(jid, 20)
+    const older = await store.loadMessages(jid, 20, { before: recent[0]?.key })
+    const content: proto.IMessage | undefined = await store.getMessage({ remoteJid: jid, id: 'ABC' })
+    const { chats, contacts, groups, messages } = store.stats()
+    const total: number = chats + contacts + groups + messages + older.length + sessions.length
+    store.writeToFile('./store.json')
+
+    // ---- sendMessage with Baileys-Neo options ----
+    const sent: WAMessage | undefined = await sock.sendMessage(jid, { text: 'The ending is...', spoiler: true })
+    await sock.sendMessage('1203630@g.us', { image: { url: './poster.jpg' }, caption: 'Tonight', groupStatus: true })
+    await sock.sendMessage(jid, { image: { url: './secret.jpg' }, viewOnceV2: true })
+    await sock.sendMessage(jid, { sticker: { url: './sticker.webp' }, isLottie: true })
+    await sock.sendMessage(jid, { text: 'Answer from NEO AI', ai: true, secureMetaServiceLabel: true }, { quoted: sent })
+
+    const buttons: InteractiveButton[] = [
+        { text: 'Menu', id: '.menu', icon: 'document' },
+        { text: 'Website', url: 'https://example.com', icon: 'promotion' },
+        { text: 'Copy code', copy: 'NEO-2026' },
+        { text: 'Call', call: '+212600000000' },
+        { text: 'Commands', sections: [{ title: 'Main', rows: [{ title: 'Ping', id: '.ping' }] }], icon: 'review' },
+        { name: 'quick_reply', buttonParamsJson: { display_text: 'Raw', id: '.raw' } }
+    ]
+    toNativeFlowButtons(buttons)
+    await sock.sendMessage(jid, { text: 'Pick one', footer: 'by NABIL', interactiveButtons: buttons, interactiveAsTemplate: true, templateId: 'menu' })
+
+    await sock.sendMessage(jid, {
+        interactiveMessage: {
+            title: 'Welcome!',
+            footer: 'Powered by Baileys-Neo',
+            header: 'Choose an option',
+            image: { url: 'https://example.com/banner.jpg' },
+            buttons: [{ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: 'Menu', id: '.menu' }) }]
+        }
+    })
+    await sock.sendMessage(jid, {
+        interactiveMessage: {
+            body: { text: 'Our products' },
+            carouselMessage: {
+                cards: [{ body: { text: 'A' }, header: { title: 'A', imageMessage: 'https://example.com/a.jpg' } }]
+            }
+        }
+    })
+    await sock.sendMessage(jid, { albumMessage: [{ image: { url: './1.jpg' }, caption: '1' }, { video: { url: './v.mp4' } }] })
+    await sock.sendMessage(jid, { eventMessage: { name: 'Meetup', startTime: Date.now() + 86_400_000 } })
+    await sock.sendMessage(jid, { pollResultMessage: { name: 'Lang?', pollVotes: [{ optionName: 'JS', optionVoteCount: 42 }] } })
+    await sock.sendMessage(jid, { requestPaymentMessage: { amount: 50_000, currency: 'MAD', note: 'Order #123' } })
+    await sock.sendMessage(jid, {
+        text: 'Promo',
+        contextInfo: { externalAdReply: createExternalAdReply({ title: '50% off', sourceUrl: 'https://example.com' }) }
+    })
+    const generic: AnyMessageContent = { text: 'typed as AnyMessageContent', viewOnceV2Extension: false }
+    await sock.sendMessage(jid, generic)
+
+    // group status resolves to the message id; an array of chats posts a status that mentions them
+    const storyId: string = await sock.sendMessage('1203630@g.us', { groupStatusMessage: { text: 'Group status update!' } })
+    const status: WAMessage = await sock.sendMessage([jid, '1203630@g.us'], { text: 'New update!' }, { delayMs: 1500 })
+    await sock.sendStatusMentions({ text: 'Hello Status!', backgroundColor: '#FF5733', font: 1 }, [jid], { delayMs: 0 })
+    await sock.messageBuilders.sendStatusWhatsApp({ image: { url: './photo.jpg' }, caption: 'My story' }, [jid])
+
+    // AI rich responses
+    const table = await sock.sendTable(jid, 'Prices', ['Item', 'Price'], [['Tea', 5]], sent, { footer: 'MAD' })
+    await sock.sendCodeBlock(jid, 'console.log("hi")', undefined, { language: 'javascript' })
+    await sock.sendLink(jid, 'Docs', ['https://example.com', { url: 'https://neo.dev', displayName: 'NEO' }])
+    const captured = sock.captureUnifiedResponse(table.message)
+    if (captured) await sock.sendUnifiedResponse(jid, sent, captured)
+    await sock.newsletterFetchAllSubscribe()
+
+    // ---- builders ----
+    const builderVersion: '4.5' = BUILDER_VERSION
+    const card = await new Button(sock)
+        .setTitle('Welcome')
+        .setSubtitle('Choose an option')
+        .setBody('Pick one below')
+        .setFooter('Baileys-Neo')
+        .setImage('https://example.com/banner.jpg')
+        .addReply('Menu', '.menu', { icon: 'document' })
+        .addUrl('Website', 'https://example.com')
+        .addCopy('Copy Code', 'NEO2026')
+        .toCard()
+    const menu: WAMessage = await new Button(sock)
+        .setBody('Bot Menu')
+        .addSelection('Menu')
+        .makeSection('Games')
+        .makeRow('', 'Quiz', 'Trivia game', '.quiz')
+        .send(jid)
+    await new ButtonV2(sock).setBody('Agree?').addButton('Yes', '.yes').addButton('No', '.no').send(jid, { quoted: menu })
+    const carousel = new Carousel(sock).setBody('Our Products').addCard([card, card])
+    const carouselMsg: WAMessage = carousel.build(jid)
+    await carousel.send(carouselMsg.key.remoteJid ?? jid)
+    const richId: string = await new AIRich(sock)
+        .addText('Hello [link](https://example.com)')
+        .addCode('console.log("hi")', 'javascript')
+        .addTable([['Name', 'Value'], ['A', '1']])
+        .addSuggest(['Follow up A', 'Follow up B'])
+        .addSection(AIRich.newLayout('Single', { text: 'tip', __typename: 'GenAIMetadataTextPrimitive' }))
+        .setFooter('Powered by Baileys-Neo')
+        .send(jid, { quoted: sent })
+
+    // ---- media helpers ----
+    setImageProcessingLibrary('@napi-rs/image')
+    setImageProcessingLibrary(null)
+    const library = await getImageProcessingLibraryName()
+    const known: readonly string[] = IMAGE_PROCESSING_LIBRARIES
+    const controller = new AbortController()
+    const mp3: Buffer = await runFFmpeg(['-i', 'pipe:0', '-vn', '-f', 'mp3', 'pipe:1'], {
+        input: Buffer.alloc(0),
+        timeoutMs: 60_000,
+        signal: controller.signal
+    })
+    const thumb: Buffer = await extractVideoThumb('./clip.mp4', '1.5', { width: 320 })
+
+    // ---- ads and sticker packs ----
+    const ad = createAdReply({ advertiserName: 'NEO', caption: 'Try it' })
+    const pack = makeStickerPack({ name: 'NEO pack', stickers: [Buffer.alloc(1), { sticker: { url: './s.webp' }, emojis: ['🔥'] }] })
+
+    assertType<Equal<typeof storyId, string>>(true)
+    console.log(total, content, status, richId, builderVersion, library, known, mp3, thumb, ad.advertiserName, pack.stickerPack.cover)
+}
+
+// @ts-expect-error: an unknown image library name is rejected
+setImageProcessingLibrary('imagemagick')
+// @ts-expect-error: the in-memory store rejects a non-numeric message limit
+makeInMemoryStore({ maxMessagesPerChat: '10' })

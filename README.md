@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.5.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.6.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -100,6 +100,27 @@ async function startBot() {
 
 startBot();
 ```
+
+---
+
+## TypeScript
+
+Type definitions ship with the package (`"types": "src/index.d.ts"`), so there is nothing extra to install. They cover the whole Baileys API plus everything Baileys-Neo adds: the message options and interactive content of `sendMessage`, the `send*` rich message methods, the builders, the store, the auth states and the media helpers.
+
+```ts
+import makeWASocket, { Button, makeInMemoryStore, useSqliteAuthState, type WAMessage } from 'baileys-neo'
+
+const { state, saveCreds } = await useSqliteAuthState('./session.db')
+const store = makeInMemoryStore({ maxMessagesPerChat: 500 })
+const sock = makeWASocket({ auth: state, getMessage: store.getMessage })
+sock.ev.on('creds.update', saveCreds)
+store.bind(sock.ev)
+
+const sent: WAMessage | undefined = await sock.sendMessage(jid, { text: 'Pick one', spoiler: true })
+await new Button(sock).setBody('Menu').addReply('Ping', '.ping', { icon: 'document' }).send(jid)
+```
+
+Use `"module": "nodenext"` (or `"bundler"`) in your `tsconfig.json`, since Baileys-Neo is an ES module.
 
 ---
 
@@ -1347,6 +1368,7 @@ On top of the Baileys 7.1.1 core:
 - FFmpeg through `spawn` with streamed output, time limits and cancel (`runFFmpeg`, `extractVideoThumb`).
 - `useSqliteAuthState` (several sessions per database) and `useSingleFileAuthState`, both with one-time import of a multi-file session folder.
 - No `biz_bot` node on private (1:1) messages, so DMs deliver normally.
+- TypeScript definitions for the whole API, Baileys-Neo additions included (`npm run test:types` checks them).
 
 ---
 
