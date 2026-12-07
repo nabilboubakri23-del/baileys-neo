@@ -350,6 +350,7 @@ export const createMessageCompat = (sock, { types: initialTypes = {} } = {}) => 
         send,
         build,
         registerType: register,
+        unregisterType: name => (Object.hasOwn(types, name) ? delete types[name] : false),
         hasType: name => !!(types[name] || BUILDERS[name] || ALIASES[name]),
         types: () => [...ADVANCED_MESSAGE_TYPES, ...Object.keys(types)]
     };

@@ -162,6 +162,10 @@ export type SocketConfig = {
     /** cached group metadata, use to prevent redundant requests to WA & speed up msg sending */
     cachedGroupMetadata: (jid: string) => Promise<GroupMetadata | undefined>;
     makeSignalRepository: (auth: SignalAuthState, logger: ILogger, pnToLIDFunc?: (jids: string[]) => Promise<LIDMapping[] | undefined>) => SignalRepositoryWithLIDStore;
+    /** Baileys-Neo: plugins for this socket (a name already registered globally is replaced). */
+    plugins?: import('../Utils/plugins.js').BaileysPlugin[];
+    /** Baileys-Neo: also run plugins added with registerPlugin() (default true). */
+    globalPlugins?: boolean;
 };
 export type ReconnectContext = {
     /** the error that closed the connection */
