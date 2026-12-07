@@ -1,0 +1,222 @@
+/*
+ * SQLite auth state for Baileys-Neo.
+ *
+ * Ported from itsliaaa/baileys (lib/Utils/use-sqlite-auth-state.js, MIT,
+ * Copyright (c) Lia Wynn) and extended for Baileys-Neo:
+ *   - several sessions in one database (sessionId), one row set per sub-bot
+ *   - one-time import of an existing useMultiFileAuthState folder (migrateFrom)
+ *   - clear() to wipe one session (logout / unlink) without touching the others
+ *   - creates the database folder if it does not exist
+ *
+ * Driver order: bun:sqlite, node:sqlite (Node >= 22.13), better-sqlite3.
+ */
+import { mkdirSync, existsSync, readdirSync, readFileSync, statSync } from 'fs';
+import { dirname, join } from 'path';
+import { proto } from '../../WAProto/index.js';
+import { initAuthCreds } from './auth-utils.js';
+import { BufferJSON } from './generics.js';
+
+const CREDS_KEY = '__creds__';
+const SCHEMA = `
+PRAGMA busy_timeout = 5000;
+PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
+CREATE TABLE IF NOT EXISTS neo_auth_creds (
+    session TEXT NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    PRIMARY KEY (session, key)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS neo_auth_keys (
+    session TEXT NOT NULL,
+    type TEXT NOT NULL,
+    id TEXT NOT NULL,
+    value TEXT NOT NULL,
+    PRIMARY KEY (session, type, id)
+) WITHOUT ROWID;
+`;
+
+const loadDriver = async () => {
+    if (process.versions.bun) {
+        return (await import('bun:sqlite')).Database;
+    }
+    try {
+        // node:sqlite prints an ExperimentalWarning on some Node versions; harmless
+        return (await import('node:sqlite')).DatabaseSync;
+    }
+    catch { }
+    try {
+        const mod = await import('better-sqlite3');
+        return mod.default ?? mod;
+    }
+    catch (cause) {
+        throw new Error('No SQLite driver found. Use Bun, Node >= 22.13, or install "better-sqlite3".', { cause });
+    }
+};
+
+const isDatabase = (v) => v && typeof v === 'object' && typeof v.prepare === 'function' && typeof v.exec === 'function';
+
+/** key types written by useMultiFileAuthState as `${type}-${id}.json` (longest first so prefixes do not clash) */
+const KEY_TYPES = [
+    'app-state-sync-version',
+    'app-state-sync-key',
+    'sender-key-memory',
+    'device-list',
+    'lid-mapping',
+    'identity-key',
+    'sender-key',
+    'pre-key',
+    'session',
+    'tctoken'
+];
+
+const parseKeyFile = (file) => {
+    const base = file.slice(0, -'.json'.length);
+    for (const type of KEY_TYPES) {
+        if (base.startsWith(type + '-')) {
+            return { type, id: base.slice(type.length + 1).replace(/__/g, '/') };
+        }
+    }
+    return null;
+};
+
+/**
+ * Store creds and Signal keys in SQLite.
+ *
+ * @param {string} [dbPath='./session.db'] database file
+ * @param {object} [options] a database object you already opened (itsliaaa style),
+ *   or { database?, sessionId?: string, migrateFrom?: string }
+ */
+export async function useSqliteAuthState(dbPath = './session.db', options = {}) {
+    if (isDatabase(options)) {
+        options = { database: options };
+    }
+    const sessionId = String(options.sessionId ?? 'default');
+    const owned = !options.database;
+    let db = options.database;
+    if (owned) {
+        const dir = dirname(dbPath);
+        if (dir && dir !== '.' && !existsSync(dir)) {
+            mkdirSync(dir, { recursive: true });
+        }
+        const Database = await loadDriver();
+        db = new Database(dbPath);
+    }
+    db.exec(SCHEMA);
+    const acts = {
+        credsGet: db.prepare('SELECT value FROM neo_auth_creds WHERE session = ? AND key = ?'),
+        credsSet: db.prepare('INSERT OR REPLACE INTO neo_auth_creds (session, key, value) VALUES (?, ?, ?)'),
+        keyGet: db.prepare('SELECT value FROM neo_auth_keys WHERE session = ? AND type = ? AND id = ?'),
+        keySet: db.prepare('INSERT OR REPLACE INTO neo_auth_keys (session, type, id, value) VALUES (?, ?, ?, ?)'),
+        keyDel: db.prepare('DELETE FROM neo_auth_keys WHERE session = ? AND type = ? AND id = ?'),
+        clearKeys: db.prepare('DELETE FROM neo_auth_keys WHERE session = ?'),
+        clearCreds: db.prepare('DELETE FROM neo_auth_creds WHERE session = ?'),
+        begin: db.prepare('BEGIN IMMEDIATE'),
+        commit: db.prepare('COMMIT'),
+        rollback: db.prepare('ROLLBACK')
+    };
+    const transaction = (fn) => {
+        acts.begin.run();
+        try {
+            fn();
+            acts.commit.run();
+        }
+        catch (err) {
+            try {
+                acts.rollback.run();
+            }
+            catch { }
+            throw err;
+        }
+    };
+
+    let row = acts.credsGet.get(sessionId, CREDS_KEY);
+    const migrated = !!options.migrateFrom;
+
+    // one-time import of a useMultiFileAuthState folder
+    if (!row && options.migrateFrom && existsSync(options.migrateFrom) && statSync(options.migrateFrom).isDirectory()) {
+        const credsFile = join(options.migrateFrom, 'creds.json');
+        if (existsSync(credsFile)) {
+            transaction(() => {
+                for (const file of readdirSync(options.migrateFrom)) {
+                    if (!file.endsWith('.json') || file === 'creds.json')
+                        continue;
+                    const parsed = parseKeyFile(file);
+                    if (!parsed)
+                        continue;
+                    const raw = readFileSync(join(options.migrateFrom, file), 'utf-8');
+                    acts.keySet.run(sessionId, parsed.type, parsed.id, raw);
+                }
+                acts.credsSet.run(sessionId, CREDS_KEY, readFileSync(credsFile, 'utf-8'));
+            });
+            row = acts.credsGet.get(sessionId, CREDS_KEY);
+        }
+    }
+
+    const creds = row ? JSON.parse(row.value, BufferJSON.reviver) : initAuthCreds();
+    let lastCreds = row?.value;
+    return {
+        state: {
+            creds,
+            keys: {
+                get: (type, ids) => {
+                    const data = {};
+                    for (const id of ids) {
+                        let r = acts.keyGet.get(sessionId, type, id);
+                        if (!r && migrated && id.includes(':')) {
+                            // useMultiFileAuthState wrote ':' as '-' in file names; adopt the old row under the real id
+                            const legacyId = id.replace(/:/g, '-');
+                            r = acts.keyGet.get(sessionId, type, legacyId);
+                            if (r) {
+                                acts.keySet.run(sessionId, type, id, r.value);
+                                acts.keyDel.run(sessionId, type, legacyId);
+                            }
+                        }
+                        if (!r)
+                            continue;
+                        const value = JSON.parse(r.value, BufferJSON.reviver);
+                        data[id] = type === 'app-state-sync-key'
+                            ? proto.Message.AppStateSyncKeyData.fromObject(value)
+                            : value;
+                    }
+                    return data;
+                },
+                set: (data) => {
+                    transaction(() => {
+                        for (const type in data) {
+                            const items = data[type];
+                            for (const id in items) {
+                                const value = items[id];
+                                if (value)
+                                    acts.keySet.run(sessionId, type, id, JSON.stringify(value, BufferJSON.replacer));
+                                else
+                                    acts.keyDel.run(sessionId, type, id);
+                            }
+                        }
+                    });
+                }
+            }
+        },
+        saveCreds: () => {
+            const json = JSON.stringify(creds, BufferJSON.replacer);
+            if (json === lastCreds)
+                return;
+            acts.credsSet.run(sessionId, CREDS_KEY, json);
+            lastCreds = json;
+        },
+        /** delete this session's creds and keys (other sessions in the same db are kept) */
+        clear: () => {
+            transaction(() => {
+                acts.clearKeys.run(sessionId);
+                acts.clearCreds.run(sessionId);
+            });
+            lastCreds = undefined;
+        },
+        /** list every session id stored in this database */
+        listSessions: () => db.prepare('SELECT DISTINCT session FROM neo_auth_creds').all().map((r) => r.session),
+        close: () => {
+            if (owned)
+                db.close();
+        }
+    };
+}

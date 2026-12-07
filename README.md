@@ -105,6 +105,33 @@ startBot();
 
 ---
 
+## SQLite Auth State
+
+Store the WhatsApp session (creds + Signal keys) in one SQLite file instead of hundreds of JSON files. Several bots (for example NEO RELAY sub-bots) can share one database, each under its own `sessionId`.
+
+```js
+import makeWASocket, { useSqliteAuthState } from 'baileys-neo';
+
+const auth = await useSqliteAuthState('./data/sessions.db', {
+  sessionId: 'main',          // one id per bot / sub-bot
+  migrateFrom: './session'    // optional: import an old useMultiFileAuthState folder once
+});
+
+const sock = makeWASocket({ auth: auth.state });
+sock.ev.on('creds.update', auth.saveCreds);
+
+// logout / unlink: wipe only this session, other sessions stay
+// auth.clear();
+// auth.listSessions();  // ['main', 'sub-212600000000', ...]
+// auth.close();
+```
+
+- Driver: Bun's `bun:sqlite`, Node >= 22.13 `node:sqlite` (built in), otherwise install `better-sqlite3`.
+- You can also pass an already open database object: `useSqliteAuthState(undefined, db)` or `{ database: db, sessionId }`.
+- Writes use WAL mode and one transaction per key batch.
+
+---
+
 ## Standard Messages
 
 Basic message types supported via `sock.sendMessage(jid, content, options)`.
@@ -1208,6 +1235,7 @@ Baileys-Neo is a fork of [raoltech/baileys](https://github.com/raoltech/baileys)
 ### What Baileys-Neo changes
 
 - Removes the `biz_bot` node (`<bot biz_bot="1"/>`) that the original fork appended to every private (1:1) message. Group, status and newsletter sends are unchanged. No other source file was modified. See the commit "Remove the biz_bot node from private (1:1) messages".
+- Adds `useSqliteAuthState` (`src/Utils/use-sqlite-auth-state.js`), ported from [itsliaaa/baileys](https://github.com/itsliaaa/baileys) (MIT, Copyright (c) Lia Wynn) and extended with multiple sessions per database, migration from a multi-file session folder, and `clear()` / `listSessions()`.
 - Package name, author and README branding (maintained by NABIL / NEO).
 
 ### License
