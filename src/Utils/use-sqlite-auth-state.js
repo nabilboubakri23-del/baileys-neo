@@ -50,7 +50,8 @@ const loadDriver = async () => {
         return mod.default ?? mod;
     }
     catch (cause) {
-        throw new Error('No SQLite driver found. Use Bun, Node >= 22.13, or install "better-sqlite3".', { cause });
+        // Baileys-Neo (NABIL): name the running version and the exact fix
+        throw new Error(`No SQLite driver found on Node ${process.versions.node}. node:sqlite needs Node >= 22.13; on older versions run "npm install better-sqlite3", or use Bun.`, { cause });
     }
 };
 
