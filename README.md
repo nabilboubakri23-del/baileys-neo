@@ -535,6 +535,27 @@ await sock.sendMessage(jid, {
 });
 ```
 
+### Unified Media Engine
+
+`createMediaEngine()` provides one typed facade over the existing media preparation and upload pipeline for images, video, audio, stickers and documents. It preserves the same encryption, media caching, thumbnail generation and newsletter-specific behavior used by message builders. `prepareMany()` prepares album entries sequentially to keep their order stable and avoid unbounded concurrent uploads; pass a newsletter `jid` in options to use the existing channel upload path. Device-assisted re-upload can be connected through the optional `reupload` callback.
+
+```js
+const media = createMediaEngine({
+  upload: sock.waUploadToServer,
+  reupload: sock.reuploadRequest
+});
+
+const preparedImage = await media.prepare({ image: { url: './photo.jpg' } }, { jid });
+const albumItems = await media.prepareMany([
+  { image: { url: './one.jpg' } },
+  { video: { url: './two.mp4' } }
+], { jid });
+
+console.log(media.detect({ sticker: { url: './sticker.webp' } })); // 'sticker'
+```
+
+`prepareMany()` returns prepared message payloads in input order; pass those payloads to the library's album/message builder as appropriate.
+
 ### Product Message
 
 ```js

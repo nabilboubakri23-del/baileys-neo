@@ -25,7 +25,7 @@
   ],
   "scripts": {
     "preinstall": "node ./engine-requirements.js",
-    "test": "node test/sqlite-auth-state.test.mjs && node test/single-file-auth-state.test.mjs && node test/media-image.test.mjs && node test/ffmpeg.test.mjs && node test/message-features.test.mjs && node test/in-memory-store.test.mjs && node test/newsletter-media.test.mjs && node test/library-fixes.test.mjs",
+    "test": "node test/sqlite-auth-state.test.mjs && node test/single-file-auth-state.test.mjs && node test/media-image.test.mjs && node test/media-engine.test.mjs && node test/ffmpeg.test.mjs && node test/message-features.test.mjs && node test/in-memory-store.test.mjs && node test/newsletter-media.test.mjs && node test/library-fixes.test.mjs",
     "test:types": "tsc -p test/types"
   },
   "dependencies": {
