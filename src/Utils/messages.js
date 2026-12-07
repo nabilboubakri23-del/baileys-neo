@@ -11,6 +11,7 @@ import { generateMessageIDV2, getKeyAuthor, unixTimestampSeconds } from './gener
 import { downloadContentFromMessage, encryptedStream, generateThumbnail, getAudioDuration, getAudioWaveform, getRawMediaUploadData } from './messages-media.js';
 import { registerNewsletterMediaHandle } from './newsletter-media.js';
 import { applyMessageFlags } from './message-flags.js';
+import { prepareStickerPackMessage } from './sticker-pack-message.js';
 import { shouldIncludeReportingToken } from './reporting-utils.js';
 const MIMETYPE_MAP = {
     image: 'image/jpeg',
@@ -523,6 +524,10 @@ export const generateWAMessageContent = async (message, options) => {
                 m.pollCreationMessage = pollCreationMessage;
             }
         }
+    }
+    else if (hasNonNullishProperty(message, 'stickerPack')) {
+        // Baileys-Neo: sticker packs (content from makeStickerPack)
+        m = await prepareStickerPackMessage(message.stickerPack, options);
     }
     else if (hasNonNullishProperty(message, 'album')) {
         m.albumMessage = {

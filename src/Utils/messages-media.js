@@ -329,10 +329,11 @@ export const getHttpStream = async (url, options = {}) => {
     // @ts-ignore Node18+ Readable.fromWeb exists
     return response.body instanceof Readable ? response.body : Readable.fromWeb(response.body);
 };
-export const encryptedStream = async (media, mediaType, { logger, saveOriginalFileIfRequired, opts } = {}) => {
+export const encryptedStream = async (media, mediaType, { logger, saveOriginalFileIfRequired, opts, mediaKey: givenMediaKey } = {}) => {
     const { stream, type } = await getStream(media, opts);
     logger?.debug('fetched media stream');
-    const mediaKey = Crypto.randomBytes(32);
+    // Baileys-Neo: a caller may reuse a media key (sticker pack thumbnail shares the pack's key)
+    const mediaKey = givenMediaKey || Crypto.randomBytes(32);
     const { cipherKey, iv, macKey } = await getMediaKeys(mediaKey, mediaType);
     const encFilePath = join(getTmpFilesDirectory(), mediaType + generateMessageIDV2() + '-enc');
     const encFileWriteStream = createWriteStream(encFilePath);
@@ -760,7 +761,13 @@ const NEWSLETTER_MEDIA_PATHS = {
     ptt: '/newsletter/newsletter-ptt',
     ptv: '/newsletter/newsletter-ptv',
     sticker: '/newsletter/newsletter-sticker',
+    'sticker-pack': '/newsletter/newsletter-sticker-pack', // Baileys-Neo
     video: '/newsletter/newsletter-video'
+};
+/** Baileys-Neo: upload paths for media types kept out of MEDIA_PATH_MAP (so MEDIA_KEYS stays the same) */
+const EXTRA_MEDIA_PATHS = {
+    'sticker-pack': '/mms/sticker-pack',
+    'thumbnail-sticker-pack': '/mms/thumbnail-sticker-pack'
 };
 /** Baileys-Neo: newsletter media types the server also transcodes */
 const NEWSLETTER_TRANSCODE_TYPES = new Set(['video', 'gif', 'ptv']);
@@ -770,7 +777,7 @@ export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, opt
         let uploadInfo = await refreshMediaConn(false);
         let urls;
         const hosts = [...customUploadHosts, ...uploadInfo.hosts];
-        const mediaPath = (newsletter ? NEWSLETTER_MEDIA_PATHS[mediaType] : undefined) ?? MEDIA_PATH_MAP[mediaType];
+        const mediaPath = (newsletter ? NEWSLETTER_MEDIA_PATHS[mediaType] : undefined) ?? MEDIA_PATH_MAP[mediaType] ?? EXTRA_MEDIA_PATHS[mediaType];
         fileEncSha256B64 = encodeBase64EncodedStringForUpload(fileEncSha256B64);
         // Prepare common headers
         const customHeaders = (() => {

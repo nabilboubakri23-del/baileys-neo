@@ -114,7 +114,10 @@ export const MEDIA_HKDF_KEY_MAPPING = {
     'product-catalog-image': '',
     'payment-bg-image': 'Payment Background',
     ptv: 'Video',
-    'biz-cover-photo': 'Image'
+    'biz-cover-photo': 'Image',
+    // Baileys-Neo: sticker packs
+    'sticker-pack': 'Sticker Pack',
+    'thumbnail-sticker-pack': 'Sticker Pack Thumbnail'
 };
 export const MEDIA_KEYS = Object.keys(MEDIA_PATH_MAP);
 /** 120s timeout for history sync stall detection, same as WA Web's handleChunkProgress / restartPausedTimer (g = 120) */

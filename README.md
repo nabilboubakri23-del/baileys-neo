@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.6.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.6.1 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -576,6 +576,26 @@ await sock.sendMessage(jid, {
   }
 });
 ```
+
+Short names work too: `{ amount, currency, from, expiry, note }`.
+
+### Sticker Pack
+
+```js
+import { makeStickerPack } from 'baileys-neo'
+
+await sock.sendMessage(jid, makeStickerPack({
+  name: 'NEO Pack',
+  publisher: 'NABIL',
+  stickers: [
+    fs.readFileSync('./1.webp'),
+    { sticker: { url: './2.png' }, emojis: ['🔥'] }
+  ],
+  cover: fs.readFileSync('./cover.png') // first sticker when omitted
+}))
+```
+
+Up to 60 stickers, 1 MB each. WebP is sent as is (animated WebP detected); other images are converted with sharp or @napi-rs/image. Works in chats and channels.
 
 ### Group Status Message
 

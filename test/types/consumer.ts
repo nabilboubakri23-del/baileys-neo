@@ -14,6 +14,9 @@ import makeWASocket, {
     IMAGE_PROCESSING_LIBRARIES,
     makeInMemoryStore,
     makeStickerPack,
+    prepareStickerPackMessage,
+    isWebP,
+    isAnimatedWebP,
     proto,
     runFFmpeg,
     setImageProcessingLibrary,
@@ -177,3 +180,20 @@ export async function main(): Promise<void> {
 setImageProcessingLibrary('imagemagick')
 // @ts-expect-error: the in-memory store rejects a non-numeric message limit
 makeInMemoryStore({ maxMessagesPerChat: '10' })
+
+// Library fixes (v2.6.1): proto-shaped interactive, payment proto names, sticker packs
+async function libraryFixes(sock: ReturnType<typeof makeWASocket>, jid: string) {
+    await sock.sendMessage(jid, {
+        interactiveMessage: {
+            header: { title: 'Promo', hasMediaAttachment: false },
+            body: { text: 'Click below' },
+            nativeFlowMessage: { buttons: [{ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: 'View', id: '.view' }) }] }
+        }
+    })
+    await sock.sendMessage(jid, { requestPaymentMessage: { amount1000: 50000, currencyCodeIso4217: 'USD', requestFrom: jid } })
+    await sock.sendMessage(jid, makeStickerPack({ name: 'NEO', stickers: [Buffer.alloc(1)] }))
+    const { stickerPackMessage } = await prepareStickerPackMessage({ name: 'x', publisher: '', description: '', stickers: [], cover: Buffer.alloc(1) }, { upload: async () => ({ mediaUrl: '', directPath: '' }) })
+    const animated: boolean = isAnimatedWebP(Buffer.alloc(1)) && isWebP(Buffer.alloc(1))
+    return [stickerPackMessage, animated]
+}
+void libraryFixes

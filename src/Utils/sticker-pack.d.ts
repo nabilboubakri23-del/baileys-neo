@@ -10,10 +10,11 @@ export type StickerPackEntry = StickerPackFile | {
     data?: StickerPackFile;
     emojis?: string[];
     accessibilityLabel?: string;
+    isLottie?: boolean;
 };
 export type StickerPackOptions = {
     name: string;
-    /** Default `'Ourin AI'` */
+    /** Default `''` */
     publisher?: string;
     description?: string;
     packId?: string;
@@ -26,6 +27,7 @@ export type StickerPackSticker = {
     sticker: StickerPackFile;
     emojis: string[];
     accessibilityLabel: string;
+    isLottie?: boolean;
 };
 export type StickerPackContent = {
     stickerPack: {

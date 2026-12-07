@@ -33,7 +33,8 @@ export class MessageBuilders {
         if (content.interactiveButtons) return 'INTERACTIVE_BUTTONS';
         if (content.interactiveMessage?.carouselMessage) return 'CAROUSEL';
         if (content.interactiveMessage) return 'INTERACTIVE';
-        if (content.albumMessage || content.album) return 'ALBUM';
+        // Baileys-Neo album helper takes an array; upstream's { album: { expectedImageCount } } passes through
+        if (Array.isArray(content.albumMessage) || Array.isArray(content.album)) return 'ALBUM';
         if (content.eventMessage) return 'EVENT';
         if (content.pollResultMessage) return 'POLL_RESULT';
         if (content.groupStatusMessage) return 'GROUP_STORY';
@@ -66,12 +67,16 @@ export class MessageBuilders {
                 }
             };
         }
+        // Baileys-Neo: short names (amount, currency, from, expiry, note) or the proto names
+        if (!Object.keys(notes).length && data.noteMessage) {
+            notes = data.noteMessage;
+        }
         return {
             requestPaymentMessage: proto.Message.RequestPaymentMessage.fromObject({
-                expiryTimestamp: data.expiry || 0,
-                amount1000: data.amount || 0,
-                currencyCodeIso4217: data.currency || 'IDR',
-                requestFrom: data.from || '0@s.whatsapp.net',
+                expiryTimestamp: data.expiry ?? data.expiryTimestamp ?? 0,
+                amount1000: data.amount ?? data.amount1000 ?? 0,
+                currencyCodeIso4217: data.currency ?? data.currencyCodeIso4217 ?? 'IDR',
+                requestFrom: data.from ?? data.requestFrom ?? '0@s.whatsapp.net',
                 noteMessage: notes,
                 background: data.background ?? {
                     id: 'DEFAULT',
@@ -132,13 +137,19 @@ export class MessageBuilders {
         };
     }
 
-    async handleInteractive(content, _jid, _quoted) {
+    async handleInteractive(content, jid, _quoted) {
         const {
             title, footer, thumbnail, image, video, document,
             mimetype, fileName, jpegThumbnail,
-            contextInfo, externalAdReply,
-            buttons = [], nativeFlowMessage, header
+            externalAdReply,
+            buttons = [], nativeFlowMessage, header, body
         } = content.interactiveMessage;
+        // Baileys-Neo: accept the proto shape too ({ header: {...}, body: { text }, footer: { text } })
+        // and a top-level contextInfo, as the README examples show.
+        const contextInfo = content.interactiveMessage.contextInfo || content.contextInfo;
+        const bodyText = title ?? (typeof body === 'string' ? body : body?.text) ?? '';
+        const footerText = typeof footer === 'string' ? footer : footer?.text || '';
+        const headerFields = header && typeof header === 'object' ? header : { title: header || '' };
 
         let media = null;
         let _mediaType = null;
@@ -146,20 +157,20 @@ export class MessageBuilders {
         if (thumbnail) {
             media = await prepareWAMessageMedia(
                 { image: { url: thumbnail } },
-                { upload: this.waUploadToServer }
+                { upload: this.waUploadToServer, jid }
             );
             _mediaType = 'image';
         } else if (image) {
             const src = typeof image === 'object' && image.url
                 ? { image: { url: image.url } }
                 : { image };
-            media = await prepareWAMessageMedia(src, { upload: this.waUploadToServer });
+            media = await prepareWAMessageMedia(src, { upload: this.waUploadToServer, jid });
             _mediaType = 'image';
         } else if (video) {
             const src = typeof video === 'object' && video.url
                 ? { video: { url: video.url } }
                 : { video };
-            media = await prepareWAMessageMedia(src, { upload: this.waUploadToServer });
+            media = await prepareWAMessageMedia(src, { upload: this.waUploadToServer, jid });
             _mediaType = 'video';
         } else if (document) {
             const docPayload = { document };
@@ -168,41 +179,32 @@ export class MessageBuilders {
                     ? { url: jpegThumbnail.url }
                     : jpegThumbnail;
             }
-            media = await prepareWAMessageMedia(docPayload, { upload: this.waUploadToServer });
+            media = await prepareWAMessageMedia(docPayload, { upload: this.waUploadToServer, jid });
             if (fileName) media.documentMessage.fileName = fileName;
             if (mimetype) media.documentMessage.mimetype = mimetype;
             _mediaType = 'document';
         }
 
         const interactiveMessage = {
-            body: { text: title || '' },
-            footer: { text: footer || '' }
+            body: { text: bodyText },
+            footer: { text: footerText }
         };
 
-        if (buttons && buttons.length > 0) {
-            interactiveMessage.nativeFlowMessage = { buttons };
-            if (nativeFlowMessage) {
-                interactiveMessage.nativeFlowMessage = {
-                    ...interactiveMessage.nativeFlowMessage,
-                    ...nativeFlowMessage
-                };
-            }
-        } else if (nativeFlowMessage) {
-            interactiveMessage.nativeFlowMessage = nativeFlowMessage;
+        // Baileys-Neo: raw (string or object params) or shorthand buttons, with icons
+        const flowButtons = buttons?.length ? buttons : nativeFlowMessage?.buttons;
+        if (flowButtons?.length || nativeFlowMessage) {
+            interactiveMessage.nativeFlowMessage = {
+                ...(nativeFlowMessage || {}),
+                buttons: toNativeFlowButtons(flowButtons || [])
+            };
         }
 
-        if (media) {
-            interactiveMessage.header = {
-                title: header || '',
-                hasMediaAttachment: true,
-                ...media
-            };
-        } else {
-            interactiveMessage.header = {
-                title: header || '',
-                hasMediaAttachment: false
-            };
-        }
+        interactiveMessage.header = {
+            title: '',
+            ...headerFields,
+            ...(media || {}),
+            hasMediaAttachment: media ? true : !!headerFields.hasMediaAttachment
+        };
 
         const finalContextInfo = {};
         if (contextInfo) {

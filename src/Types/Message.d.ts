@@ -1,3 +1,4 @@
+import type { StickerPackContent } from '../Utils/sticker-pack.js';
 import { proto } from 'protococktail';
 import type { Readable } from 'stream';
 import type { URL } from 'url';
@@ -465,9 +466,11 @@ export type NeoExternalAdReply = Omit<proto.ContextInfo.IExternalAdReplyInfo, 't
 export type NeoNativeFlowInteractiveMessage = {
     /** Body text */
     title?: string;
-    footer?: string;
-    /** Header title */
-    header?: string;
+    /** Body as the proto shape (`{ text }`) or a string; `title` wins when both are set */
+    body?: NeoText | string;
+    footer?: string | NeoText;
+    /** Header title, or the proto header (`{ title, subtitle, hasMediaAttachment }`) */
+    header?: string | proto.Message.InteractiveMessage.IHeader;
     /** Image URL for the header */
     thumbnail?: string;
     image?: WAMediaUpload;
@@ -523,6 +526,16 @@ export type NeoPaymentRequest = {
         stickerMessage: proto.Message.IStickerMessage;
     };
     background?: proto.IPaymentBackground;
+    /** Proto name of `amount` */
+    amount1000?: number;
+    /** Proto name of `currency` */
+    currencyCodeIso4217?: string;
+    /** Proto name of `from` */
+    requestFrom?: string;
+    /** Proto name of `expiry` */
+    expiryTimestamp?: number;
+    /** Proto note (used when `note` and `sticker` are not set) */
+    noteMessage?: proto.IMessage;
 };
 /** Product message (`productMessage`) with native flow buttons. */
 export type NeoProductMessage = {
@@ -588,7 +601,7 @@ export type NeoMessageContent = InteractiveButtonsMessageContent | {
     eventMessage: NeoEventMessage;
 } | {
     pollResultMessage: NeoPollResultMessage;
-} | NeoGroupStatusContent;
+} | NeoGroupStatusContent | StickerPackContent;
 /** Content for a status that mentions users and groups (`sendStatusMentions`). */
 export type StatusMentionContent = AnyMessageContent & {
     /** Text status font (0-8; random when omitted) */

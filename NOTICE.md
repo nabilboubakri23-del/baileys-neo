@@ -6,7 +6,7 @@ Baileys-Neo includes code from the following open-source projects. Their license
 
 - Baileys — Copyright (c) 2026 Rajeh Taher/WhiskeySockets. MIT License.
 - raoltech/baileys — Copyright (C) 2026 raoltech. GPL-3.0.
-- itsliaaa/baileys (auth state ideas, @napi-rs/image backend detection, spawn-based FFmpeg, message options and button shorthand, ESM in-memory store, newsletter server thumbnail and transcode flags) — Copyright (c) Lia Wynn. MIT License.
+- itsliaaa/baileys (auth state ideas, @napi-rs/image backend detection, spawn-based FFmpeg, message options and button shorthand, ESM in-memory store, newsletter server thumbnail and transcode flags, sticker pack upload flow) — Copyright (c) Lia Wynn. MIT License.
 
 MIT License text (applies to the MIT components above):
 

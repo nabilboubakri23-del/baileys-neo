@@ -23,7 +23,7 @@ const normalizeSticker = (entry, index) => {
 
 export const makeStickerPack = ({
     name,
-    publisher = 'Ourin AI',
+    publisher = '',
     description = '',
     packId,
     stickers = [],
