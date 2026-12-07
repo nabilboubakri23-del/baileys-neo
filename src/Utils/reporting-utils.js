@@ -79,7 +79,8 @@ const WIRE = {
 export const shouldIncludeReportingToken = (message) => !message.reactionMessage &&
     !message.encReactionMessage &&
     !message.encEventResponseMessage &&
-    !message.pollUpdateMessage;
+    !message.pollUpdateMessage &&
+    !message.keepInChatMessage;
 const generateMsgSecretKey = (modificationType, origMsgId, origMsgSender, modificationSender, origMsgSecret) => {
     const useCaseSecret = Buffer.concat([
         Buffer.from(origMsgId, 'utf8'),

@@ -660,7 +660,8 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             if (message.groupStatusMessage || message.groupStatusMessageV2) {
                 binaryNodeContent.push({ tag: 'meta', attrs: { is_group_status: 'true' } });
             }
-            if (normalizeMessageContent(message)?.pinInChatMessage || normalizeMessageContent(message)?.reactionMessage) {
+            // Baileys-Neo (NABIL): keep-in-chat is hidden on clients that fail to decrypt it, like pins
+            if (normalizeMessageContent(message)?.pinInChatMessage || normalizeMessageContent(message)?.reactionMessage || normalizeMessageContent(message)?.keepInChatMessage) {
                 extraAttrs['decrypt-fail'] = 'hide'; // todo: expand for reactions and other types
             }
             if (isGroupOrStatus && !isRetryResend) {

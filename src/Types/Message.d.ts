@@ -1,4 +1,6 @@
 import type { StickerPackContent } from '../Utils/sticker-pack.js';
+import type { InvoiceContent, PaymentInviteContent } from '../Utils/payment-messages.js';
+import type { FlowReplySpec } from '../Utils/flow-replies.js';
 import { proto } from 'protococktail';
 import type { Readable } from 'stream';
 import type { URL } from 'url';
@@ -601,7 +603,22 @@ export type NeoMessageContent = InteractiveButtonsMessageContent | {
     eventMessage: NeoEventMessage;
 } | {
     pollResultMessage: NeoPollResultMessage;
-} | NeoGroupStatusContent | StickerPackContent;
+} | NeoGroupStatusContent | StickerPackContent | NeoCommerceAndReplyContent;
+/**
+ * Baileys-Neo (NABIL): keep in chat, payment invitation, invoice and interactive replies.
+ */
+export type NeoCommerceAndReplyContent = {
+    /** Keep the message with this key in a chat with disappearing messages. */
+    keepInChat: WAMessageKey;
+    /** Release a kept message instead. */
+    undo?: boolean;
+} | {
+    paymentInvite: PaymentInviteContent;
+} | {
+    invoice: InvoiceContent;
+} | {
+    flowReply: FlowReplySpec;
+};
 /** Content for a status that mentions users and groups (`sendStatusMentions`). */
 export type StatusMentionContent = AnyMessageContent & {
     /** Text status font (0-8; random when omitted) */

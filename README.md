@@ -26,6 +26,7 @@
 | **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses, plus the chainable `AIRich` builder. |
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
 | **Socket Health Monitor** | Stalls, latency, ping failures and reconnect storms as one health status with events and snapshots. |
+| **Commerce and replies** | Keep in Chat, payment invitations, invoices with attachments, and one parser and router for every interactive reply. |
 | **Advanced Message Inspector** | Any message decoded into type, wrappers, sender LID/PN, context, native flow payloads and media metadata. |
 | **Auth and storage** | Multi-file, single-file and SQLite auth states, and an optional in-memory store. |
 | **Fully typed** | TypeScript definitions for the entire API, verified on every change. |
@@ -35,7 +36,7 @@
 - [Requirements](#requirements) · [Installation](#installation) · [Quick Start](#quick-start) · [TypeScript](#typescript)
 - **Authentication:** [Single File Auth State](#single-file-auth-state) · [SQLite Auth State](#sqlite-auth-state)
 - **Media:** [Image Processing](#image-processing) · [FFmpeg](#ffmpeg)
-- **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp)
+- **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp) · [Keep in Chat](#keep-in-chat) · [Payment Invitation](#payment-invitation) · [Invoice](#invoice) · [Flow Reply Helpers](#flow-reply-helpers)
 - **Core Modules:** [Message Compatibility Layer](#message-compatibility-layer) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
@@ -54,7 +55,7 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.11.1
+npm install github:nabilboubakri23-del/baileys-neo#v2.12.0
 ```
 
 Or work on the library itself:
@@ -373,6 +374,27 @@ await sock.sendMessage(jid, {
 ```js
 await sock.sendMessage(jid, { disappearingMessagesInChat: 86400 });
 ```
+
+### Keep in Chat
+Keep a message in a chat with disappearing messages so it survives the timer, or release it.
+```js
+await sock.sendMessage(jid, { keepInChat: msg.key });              // keep
+await sock.sendMessage(jid, { keepInChat: msg.key, undo: true });  // release
+```
+
+Keeps from other participants arrive as `messages.update` on the target message:
+
+```js
+import { isKeptInChat } from 'baileys-neo'
+
+sock.ev.on('messages.update', updates => {
+  for (const { key, update } of updates) {
+    if (update.keepInChat) console.log(key.id, isKeptInChat(update) ? 'kept' : 'released')
+  }
+})
+```
+
+`parseKeepInChat(message)` reads a raw keep, and `buildKeepInChatMessage(key, { undo })` returns the payload.
 
 ---
 
@@ -861,6 +883,67 @@ await sock.sendMessage(jid, {
 ```
 
 Short names work too: `{ amount, currency, from, expiry, note }`.
+
+### Payment Invitation
+
+Invites a contact to set up WhatsApp payments.
+
+```js
+await sock.sendMessage(jid, {
+  paymentInvite: {
+    service: 'UPI',        // UPI | PIX | FBPAY | NOVI (default UPI)
+    expiry: 86400,         // seconds from now, or expiryTimestamp (unix seconds)
+    inviteType: 'DEFAULT', // DEFAULT | MAPPER
+    referralId: 'NEO-01'   // optional
+  }
+});
+```
+
+### Invoice
+
+A note and a token, with an optional image or PDF that is uploaded before sending.
+
+```js
+await sock.sendMessage(jid, {
+  invoice: {
+    note: 'Order #123',
+    token: 'INV-123',
+    attachment: fs.readFileSync('./invoice.pdf'), // Buffer, stream or { url }
+    attachmentType: 'pdf'                         // image | pdf (inferred from mimetype)
+  }
+});
+```
+
+Read received payment messages with `parsePaymentMessage(msg.message)`, and download an invoice attachment with `getInvoiceAttachment(invoiceMessage)` and `downloadContentFromMessage`.
+
+> **Compatibility.** WhatsApp renders payment invitations and invoices only on accounts where its payments service is active: UPI in India and PIX in Brazil. Other clients receive them and show an unsupported-message placeholder. `getPaymentSupport('UPI')` returns the known regions and status of each service. Test on the target accounts before production use.
+
+### Flow Reply Helpers
+
+One reader for every interactive reply: classic buttons, list rows, template buttons, native flow buttons (`quick_reply`, `single_select`, CTA) and WhatsApp Flow submissions.
+
+```js
+import { parseFlowReply, createFlowReplyRouter } from 'baileys-neo'
+
+const reply = parseFlowReply(msg)
+// { kind: 'native_flow', name: 'quick_reply', id: '.menu', text: 'Menu', params: { id: '.menu' }, quoted: { id: '3EB0...' } }
+// Flow submissions add: flow: { token: 'signup', fields: { name: 'Nabil', plan: 'pro' } }
+
+const router = createFlowReplyRouter()
+  .on('.menu', reply => sendMenu(reply))         // exact id
+  .on(/^buy:/, reply => buy(reply.id))           // pattern
+  .onFlow('signup', reply => save(reply.flow.fields))
+  .onKind('list', reply => pick(reply.id))
+  .otherwise(reply => console.log('unhandled', reply))
+
+sock.ev.on('messages.upsert', ({ messages }) => messages.forEach(m => router.handle(m)))
+```
+
+`isFlowReply(msg)` and `getFlowReplyId(msg)` are shortcuts. `buildFlowReply(spec)` and `sendMessage(jid, { flowReply: spec })` produce any reply kind, for tests, simulators and bot-to-bot flows:
+
+```js
+await sock.sendMessage(jid, { flowReply: { kind: 'list', id: 'row-2', text: 'Option 2' } }, { quoted });
+```
 
 ### Sticker Pack
 
@@ -1687,7 +1770,7 @@ The suites cover the auth states, image and FFmpeg backends, the media engine, t
 Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.11.1
+npm install github:nabilboubakri23-del/baileys-neo#v2.12.0
 ```
 
 ---
