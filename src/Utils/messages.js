@@ -13,6 +13,9 @@ import { registerNewsletterMediaHandle } from './newsletter-media.js';
 import { applyMessageFlags } from './message-flags.js';
 import { prepareStickerPackMessage } from './sticker-pack-message.js';
 import { shouldIncludeReportingToken } from './reporting-utils.js';
+import { buildKeepInChatMessage } from './keep-in-chat.js';
+import { buildInvoiceMessage, buildPaymentInviteMessage, InvoiceAttachmentType, resolveInvoiceAttachmentType } from './payment-messages.js';
+import { buildFlowReply } from './flow-replies.js';
 const MIMETYPE_MAP = {
     image: 'image/jpeg',
     video: 'video/mp4',
@@ -410,6 +413,29 @@ export const generateWAMessageContent = async (message, options) => {
                 }
             }
         }
+    }
+    // Baileys-Neo (NABIL): keep in chat, payment invitation, invoice and interactive replies
+    else if (hasNonNullishProperty(message, 'keepInChat')) {
+        m = buildKeepInChatMessage(message.keepInChat, { undo: !!message.undo });
+    }
+    else if (hasNonNullishProperty(message, 'paymentInvite')) {
+        m = buildPaymentInviteMessage(message.paymentInvite);
+    }
+    else if (hasNonNullishProperty(message, 'invoice')) {
+        const { attachment, attachmentType, mimetype, ...invoice } = message.invoice;
+        let media;
+        let kind;
+        if (attachment) {
+            kind = resolveInvoiceAttachmentType(attachmentType, mimetype);
+            const prepared = kind === InvoiceAttachmentType.PDF
+                ? await prepareWAMessageMedia({ document: attachment, mimetype: mimetype || 'application/pdf' }, options)
+                : await prepareWAMessageMedia({ image: attachment, ...(mimetype ? { mimetype } : {}) }, options);
+            media = prepared.documentMessage || prepared.imageMessage;
+        }
+        m = buildInvoiceMessage(invoice, media, kind);
+    }
+    else if (hasNonNullishProperty(message, 'flowReply')) {
+        m = buildFlowReply(message.flowReply);
     }
     else if (hasNonNullishProperty(message, 'pin')) {
         m.pinInChatMessage = {};

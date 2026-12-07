@@ -17,6 +17,13 @@ import makeWASocket, {
     definePlugin,
     parseAdvancedMessage,
     inspectMessage,
+    createFlowReplyRouter,
+    isKeptInChat,
+    parseFlowReply,
+    parseKeepInChat,
+    parsePaymentMessage,
+    type FlowReply,
+    type ParsedPaymentMessage,
     DisconnectReason,
     extractVideoThumb,
     getImageProcessingLibraryName,
@@ -337,3 +344,21 @@ async function plugins(sock: ReturnType<typeof makeWASocket>) {
 }
 void plugins
 void makeWASocket({ auth: {} as any, plugins: [counter], globalPlugins: false })
+
+// Keep in Chat, Payment Invitation, Invoice and Flow Reply Helpers (NABIL)
+async function commerceAndReplies(sock: ReturnType<typeof makeWASocket>, msg: WAMessage) {
+    await sock.sendMessage('x@s.whatsapp.net', { keepInChat: msg.key })
+    await sock.sendMessage('x@s.whatsapp.net', { keepInChat: msg.key, undo: true })
+    await sock.sendMessage('x@s.whatsapp.net', { paymentInvite: { service: 'UPI', expiry: 86400 } })
+    await sock.sendMessage('x@s.whatsapp.net', { invoice: { note: 'Order #1', token: 'INV-1', attachment: Buffer.from(''), attachmentType: 'pdf' } })
+    await sock.sendMessage('x@s.whatsapp.net', { flowReply: { name: 'quick_reply', id: '.menu', text: 'Menu' } })
+    const reply: FlowReply | undefined = parseFlowReply(msg)
+    void reply?.flow?.fields
+    const kept: boolean = isKeptInChat(msg)
+    const payment: ParsedPaymentMessage | undefined = parsePaymentMessage(msg.message)
+    void kept; void payment; void parseKeepInChat(msg.message)?.kept
+    await createFlowReplyRouter().on(/^buy:/, r => r.id).onFlow('signup', r => r.flow).handle(msg)
+    // @ts-expect-error: unknown payment service
+    await sock.sendMessage('x@s.whatsapp.net', { paymentInvite: { service: 'PAYPAL' } })
+}
+void commerceAndReplies

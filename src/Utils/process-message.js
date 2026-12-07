@@ -7,6 +7,7 @@ import { getKeyAuthor, toNumber } from './generics.js';
 import { downloadAndProcessHistorySyncNotification } from './history.js';
 import { makeLockManager } from './lock-manager.js';
 import { decryptMessageAddon, getMessageAddonKind, makeAddonParentLookup } from './message-addon.js';
+import { keepInChatUpdate } from './keep-in-chat.js';
 import { messageSecretCrypto } from './message-secret-crypto.js';
 import { buildMergedTcTokenIndexWrite, resolveTcTokenJid } from './tc-token-utils.js';
 /**
@@ -101,6 +102,10 @@ export const cleanMessage = (message, meId, meLid) => {
     if (content?.pollUpdateMessage) {
         normaliseKey(content.pollUpdateMessage.pollCreationMessageKey);
     }
+    // Baileys-Neo (NABIL): keep-in-chat targets are mapped to this user's perspective too
+    if (content?.keepInChatMessage?.key) {
+        normaliseKey(content.keepInChatMessage.key);
+    }
     // the other message-secret addons carry their parent key from the sender's perspective too
     const addonTargetKey = content?.encReactionMessage?.targetMessageKey ||
         content?.encCommentMessage?.targetMessageKey ||
@@ -139,7 +144,8 @@ export const isRealMessage = (message) => {
         hasSomeContent &&
         !normalizedContent?.protocolMessage &&
         !normalizedContent?.reactionMessage &&
-        !normalizedContent?.pollUpdateMessage);
+        !normalizedContent?.pollUpdateMessage &&
+        !normalizedContent?.keepInChatMessage);
 };
 export const shouldIncrementChatUnread = (message) => !message.key.fromMe && !message.messageStubType;
 /**
@@ -538,6 +544,13 @@ const processMessage = async (message, { shouldProcessHistoryMsg, placeholderRes
                     key: content.reactionMessage?.key
                 }
             ]);
+        }
+        else if (content?.keepInChatMessage) {
+            // Baileys-Neo (NABIL): a keep (or un-keep) updates the target message
+            const update = keepInChatUpdate(message, content);
+            if (update) {
+                ev.emit('messages.update', [update]);
+            }
         }
         else if (getMessageAddonKind(content)) {
             await processMessageAddon(message, { ev, creds, signalRepository, getMessage, logger, upsertType });

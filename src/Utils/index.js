@@ -38,3 +38,6 @@ export * from './socket-health.js';
 export * from './message-inspector.js';
 export * from './message-compat.js';
 export * from './plugins.js';
+export * from './keep-in-chat.js';
+export * from './payment-messages.js';
+export * from './flow-replies.js';
