@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.7.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.8.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -583,6 +583,44 @@ await sock.relayMessage(channelJid, channelCopy, {})
 | `reupload(message)` | Ask the sender's device to re-upload media |
 
 `createMediaEngine({ upload, reupload, send, defaults, limits, concurrency, maxAlbumItems, onEvent })` builds the same engine without a socket. Hooks receive `prepare:*`, `download:*` and `reupload:*` stages; a hook that throws is logged and never breaks delivery.
+
+### Socket Health Monitor
+
+`createSocketHealthMonitor(sock)` watches a socket from the outside, without changing how it connects, and turns what it sees into one status: `healthy`, `degraded`, `unhealthy`, `offline` or `stopped`.
+
+| Detects | How | Issue |
+| --- | --- | --- |
+| Disconnects | `connection.update` close, with reason, status code, who closed it and how long it lasted | `disconnect` event |
+| Transport stall | Connection reports open but no data arrives for `transportStallMs` (75 s) | `transport-stall` (critical) |
+| Event stall | No application events for `eventStallMs` (off by default, since quiet accounts are normal) | `event-stall` |
+| Latency | Ping round trip every `pingIntervalMs` (30 s): last, avg, p95, min, max | `high-latency` above `latencyWarnMs` (2 s) |
+| Failed probes | `pingFailureThreshold` (2) failed pings in a row | `ping-failure` |
+| Reconnect storm | More than `reconnectStormThreshold` (5) reconnects within `reconnectWindowMs` (5 min) | `reconnect-storm` (critical) |
+| Socket errors | Transport errors, unexpected disconnects and failed pings, kept in a bounded log (`maxErrors`, 50) | `error` event |
+
+```js
+import makeWASocket, { createSocketHealthMonitor } from 'baileys-neo'
+
+const sock = makeWASocket({ auth: state })
+const health = createSocketHealthMonitor(sock, { eventStallMs: 10 * 60_000 })
+
+health
+  .on('status', ({ previous, status, issues }) => logger.info({ previous, status, issues }, 'socket health'))
+  .on('issue', issue => alert(`WhatsApp socket: ${issue.type}`, issue.details))
+  .on('resolved', issue => logger.info(`${issue.type} cleared after ${issue.durationMs} ms`))
+  .on('disconnect', d => logger.warn(d, 'disconnected'))
+
+// Health endpoint
+app.get('/health', (req, res) => {
+  const snapshot = health.snapshot()   // plain JSON: status, latency, reconnects, issues, disconnects, errors
+  res.status(health.isHealthy() ? 200 : 503).json(snapshot)
+})
+
+await health.ping()   // one manual round trip in ms
+health.stop()         // detach every listener and timer
+```
+
+Issues raise once and resolve on their own (new data, a new event, a fast ping, the window passing). Monitor listeners that throw are contained, so monitoring never breaks the socket.
 
 ### Product Message
 
@@ -1432,6 +1470,7 @@ On top of the Baileys 7.1.1 core:
 - Sticker packs, `newsletterFetchAllSubscribe`, member labels.
 - `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
 - Unified Media Engine (`createMediaEngineFromSocket`): one validated layer for image, video, audio, sticker, document, album and channel media, with ordered concurrent uploads, expired-media recovery, rehosting and lifecycle hooks.
+- Socket Health Monitor (`createSocketHealthMonitor`): disconnects, transport and event stalls, ping latency, reconnect storms and a bounded socket error log, as one health status with events and a JSON snapshot.
 - Channel (newsletter) media: server-generated thumbnails and video transcoding like WA Web; voice notes and audio get duration, waveform and background.
 - `makeInMemoryStore` (optional, with per-chat message limits, atomic save and `stats()`).
 - Message options: `spoiler`, `groupStatus`, `isLottie`, `viewOnceV2`, `interactiveAsTemplate`, `ai`, `secureMetaServiceLabel`; button icons and shorthand buttons; status mentions for LID users.
