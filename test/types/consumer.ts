@@ -13,6 +13,8 @@ import makeWASocket, {
     createSocketHealthMonitor,
     formatInspection,
     buildAdvancedMessage,
+    registerPlugin,
+    definePlugin,
     parseAdvancedMessage,
     inspectMessage,
     DisconnectReason,
@@ -36,6 +38,8 @@ import makeWASocket, {
     type SocketHealthSnapshot,
     type MessageInspection,
     type AdvancedMessageSpec,
+    type BaileysPlugin,
+    type PluginInfo,
     type WAMessage,
     type WASocket
 } from '../../src/index.js'
@@ -301,3 +305,35 @@ declare module '../../src/Utils/message-compat.js' {
         greeting: { name: string }
     }
 }
+
+// Plugin Architecture (v2.11.0)
+registerPlugin({
+    name: 'neo-extension',
+    initialize(sock, ctx) {
+        ctx.on('messages.upsert', ({ messages }) => { void messages[0]?.key })
+        ctx.setInterval(() => ctx.logger.info('tick'), 60_000)
+        ctx.expose({ hello: () => 'world' })
+        void sock.sendMessage
+    },
+    onDisconnect(ctx, { error }) { void error?.message }
+})
+const counter: BaileysPlugin = definePlugin({
+    name: '@neo/counter',
+    dependencies: ['neo-extension'],
+    initialize(_sock, ctx) {
+        const base = ctx.use<{ hello: () => string }>('neo-extension')
+        ctx.expose({ greet: () => base.hello() })
+    }
+})
+async function plugins(sock: ReturnType<typeof makeWASocket>) {
+    const infos: PluginInfo[] = await sock.plugins.ready
+    void infos[0]?.status
+    const info = await sock.plugins.use(counter)
+    if (info.status === 'failed') void info.failure
+    sock.plugins.api<{ greet: () => string }>('@neo/counter')?.greet()
+    await sock.plugins.remove('@neo/counter')
+    // @ts-expect-error: initialize is required
+    registerPlugin({ name: 'empty' })
+}
+void plugins
+void makeWASocket({ auth: {} as any, plugins: [counter], globalPlugins: false })

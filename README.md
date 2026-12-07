@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.10.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.11.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -723,6 +723,79 @@ await sock.sendAdvancedMessage(jid, { type: 'greeting', name: 'Nabil' })
 ```
 
 In TypeScript, declare it for typed specs: `declare module 'baileys-neo' { interface AdvancedCustomTypes { greeting: { name: string } } }`. `sock.messageCompat.build(spec)` returns the payload without sending, which helps in tests.
+
+### Plugin Architecture
+
+Add modules to the library without editing its files. A plugin runs on every socket, behind a guarded view of it, with a clear lifecycle and automatic cleanup.
+
+```js
+import makeWASocket, { registerPlugin } from 'baileys-neo'
+
+registerPlugin({
+  name: 'neo-extension',
+  version: '1.0.0',
+  initialize(sock, ctx) {
+    ctx.on('messages.upsert', async ({ messages }) => {
+      const msg = messages[0]
+      if (msg.message?.conversation === '.ping') {
+        await sock.sendMessage(msg.key.remoteJid, { text: 'pong' }, { quoted: msg })
+      }
+    })
+    ctx.expose({ ping: () => 'pong' })
+  },
+  onConnect(sock, ctx) { ctx.logger.info('connected') },
+  onDisconnect(ctx, { error }) { ctx.logger.warn({ error }, 'disconnected') },
+  destroy(ctx) { /* close files, flush caches */ }
+})
+
+const sock = makeWASocket({ auth })   // every registered plugin starts here
+```
+
+**Lifecycle (per socket)**
+
+| Hook | When |
+| --- | --- |
+| `initialize(sock, ctx)` | once, when the socket is created or `sock.plugins.use()` adds the plugin |
+| `onConnect(sock, ctx)` | every time the connection opens (right away if it is already open) |
+| `onDisconnect(ctx, { error, date })` | every time the connection closes |
+| `destroy(ctx)` | once, when the plugin is removed or the socket is destroyed |
+
+Status moves `pending` → `initializing` → `ready` → `destroyed`, or to `failed` when `initialize` throws, takes longer than `timeoutMs` (default 10 s), or a dependency is missing, failed or part of a cycle. A failed plugin never stops the socket or the other plugins.
+
+**Isolation**
+
+- The plugin's `sock` can call every socket function but cannot replace, add or delete properties (`sock.sendMessage = ...` throws), and `sock.ev` only allows listening (`on`, `off`, `process`), never `emit`.
+- Listeners added with `ctx.on` / `sock.ev.on`, timers from `ctx.setTimeout` / `ctx.setInterval`, and message types from `ctx.registerMessageType` are released when the plugin is destroyed; `ctx.signal` is aborted.
+- An error in any hook or handler, sync or async, is caught, logged with the plugin name and kept in its `errors` (last 20).
+
+**Context**: `ctx.name`, `ctx.logger` (tagged with the plugin name), `ctx.storage` (private `Map`), `ctx.signal`, `ctx.on/off`, timers, `ctx.expose(api)`, `ctx.use(dependency)`, `ctx.registerMessageType(type, build)` for [`sendAdvancedMessage`](#message-compatibility-layer).
+
+**Dependencies**
+
+```js
+registerPlugin({
+  name: '@neo/commands',
+  dependencies: ['neo-db'],          // started after neo-db, failed if it is missing
+  initialize(sock, ctx) {
+    const db = ctx.use('neo-db')     // only declared dependencies are reachable
+  }
+})
+```
+
+**Managing plugins**
+
+```js
+await sock.plugins.ready              // [{ name, status, failure, errors, ... }]
+await sock.plugins.use(plugin)        // add to this socket now
+await sock.plugins.remove('name')     // refused while other plugins depend on it
+sock.plugins.api('neo-extension')     // the API it exposed
+sock.plugins.list()
+
+makeWASocket({ auth, plugins: [localPlugin], globalPlugins: false })
+unregisterPlugin('neo-extension')
+```
+
+A plugin passed in `plugins` replaces a global one with the same name. Sockets created later pick up `registerPlugin` changes; a running socket keeps its plugins until it is destroyed.
 
 ### Product Message
 
@@ -1573,6 +1646,7 @@ On top of the Baileys 7.1.1 core:
 - `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
 - Unified Media Engine (`createMediaEngineFromSocket`): one validated layer for image, video, audio, sticker, document, album and channel media, with ordered concurrent uploads, expired-media recovery, rehosting and lifecycle hooks.
 - Socket Health Monitor (`createSocketHealthMonitor`): disconnects, transport and event stalls, ping latency, reconnect storms and a bounded socket error log, as one health status with events and a JSON snapshot.
+- Plugin Architecture (`registerPlugin`, `sock.plugins`): add modules without editing the library, with a clear lifecycle, dependencies, a guarded socket and automatic cleanup.
 - Message Compatibility Layer (`sock.sendAdvancedMessage`, `parseAdvancedMessage`): one spec for interactive, list, carousel, poll, media, contact, album, table and code messages, validated, with custom types and replies read back in the same shape.
 - Advanced Message Inspector (`inspectMessage`, `formatInspection`): type, wrappers, sender LID/PN, context info, interactive and native flow payloads, AI unified responses, media metadata and protocol messages for any message.
 - Channel (newsletter) media: server-generated thumbnails and video transcoding like WA Web; voice notes and audio get duration, waveform and background.

@@ -1,4 +1,5 @@
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
+import { createPluginHost } from '../Utils/plugins.js';
 import { makeCommunitiesSocket } from './communities.js';
 // export the last socket layer
 const makeWASocket = (config) => {
@@ -10,7 +11,7 @@ const makeWASocket = (config) => {
     // the socket layers copy each other with `...sock`, which turns getters into the
     // value they had when the socket was created; define the live ones on the final object
     const { creds } = sock.authState;
-    return Object.defineProperties(sock, {
+    Object.defineProperties(sock, {
         user: {
             get: () => creds.me,
             enumerable: true,
@@ -22,5 +23,12 @@ const makeWASocket = (config) => {
             configurable: true
         }
     });
+    // Baileys-Neo: plugins run last, on the finished socket, behind a guarded view of it
+    const plugins = createPluginHost(sock, {
+        plugins: newConfig.plugins ?? [],
+        useGlobal: newConfig.globalPlugins !== false,
+        logger: newConfig.logger
+    });
+    return Object.defineProperty(sock, 'plugins', { value: plugins, enumerable: true });
 };
 export default makeWASocket;

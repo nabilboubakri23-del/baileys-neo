@@ -272,5 +272,7 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
 } & import("./messages-send.js").NeoMessagesSendExtensions & {
     /** Where the socket is in its life: see `SocketStatus`. */
     readonly status: SocketStatus;
+    /** Plugins running on this socket: use, remove, list, api. */
+    readonly plugins: import('../Utils/plugins.js').PluginHost;
 };
 export default makeWASocket;
