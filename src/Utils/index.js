@@ -3,6 +3,7 @@ export * from './decode-wa-message.js';
 export * from './messages.js';
 export * from './messages-media.js';
 export * from './media-image.js';
+export * from './ffmpeg.js';
 export * from './validate-connection.js';
 export * from './crypto.js';
 export * from './signal.js';

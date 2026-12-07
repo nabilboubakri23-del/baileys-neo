@@ -1,7 +1,7 @@
 {
   "name": "baileys-neo",
   "type": "module",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Baileys-Neo by NABIL: WhatsApp Web API library on the Baileys 7.1.1 base, with interactive and button messages, carousels, AI rich responses, message builders, SQLite and single-file auth states.",
   "keywords": [
     "whatsapp",
@@ -24,7 +24,7 @@
   ],
   "scripts": {
     "preinstall": "node ./engine-requirements.js",
-    "test": "node test/sqlite-auth-state.test.mjs && node test/single-file-auth-state.test.mjs && node test/media-image.test.mjs"
+    "test": "node test/sqlite-auth-state.test.mjs && node test/single-file-auth-state.test.mjs && node test/media-image.test.mjs && node test/ffmpeg.test.mjs"
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",

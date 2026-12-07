@@ -1,5 +1,4 @@
 import { Boom } from '@hapi/boom';
-import { execFile } from 'child_process';
 import * as Crypto from 'crypto';
 import { once } from 'events';
 import { createReadStream, createWriteStream, promises as fs, WriteStream } from 'fs';
@@ -12,6 +11,7 @@ import { DEFAULT_ORIGIN, MEDIA_HKDF_KEY_MAPPING, MEDIA_PATH_MAP } from '../Defau
 import { getBinaryNodeChild, getBinaryNodeChildBuffer, jidNormalizedUser } from '../WABinary/index.js';
 import { aesDecryptGCM, aesEncryptGCM, hkdf } from './crypto.js';
 import { generateMessageIDV2 } from './generics.js';
+import { extractVideoThumb } from './ffmpeg.js';
 import { getImageProcessingLibrary } from './media-image.js';
 const getTmpFilesDirectory = () => tmpdir();
 export const hkdfInfoKey = (type) => {
@@ -72,31 +72,6 @@ export async function getMediaKeys(buffer, mediaType) {
         macKey: expandedMediaKey.slice(48, 80)
     };
 }
-/** Extracts video thumb using FFMPEG */
-const extractVideoThumb = async (path, destPath, time, size) => new Promise((resolve, reject) => {
-    const args = [
-        '-ss',
-        time,
-        '-i',
-        path,
-        '-y',
-        '-vf',
-        `scale=${size.width}:-1`,
-        '-vframes',
-        '1',
-        '-f',
-        'image2',
-        destPath
-    ];
-    execFile('ffmpeg', args, err => {
-        if (err) {
-            reject(err);
-        }
-        else {
-            resolve();
-        }
-    });
-});
 export const extractImageThumb = async (bufferOrFilePath, width = 32) => {
     // TODO: Move entirely to sharp, removing jimp as it supports readable streams
     // This will have positive speed and performance impacts as well as minimizing RAM usage.
@@ -301,12 +276,10 @@ export async function generateThumbnail(file, mediaType, options) {
         }
     }
     else if (mediaType === 'video') {
-        const imgFilename = join(getTmpFilesDirectory(), generateMessageIDV2() + '.jpg');
         try {
-            await extractVideoThumb(file, imgFilename, '00:00:00', { width: 32, height: 32 });
-            const buff = await fs.readFile(imgFilename);
+            // Baileys-Neo: frame is piped from FFmpeg (spawn), no temporary file
+            const buff = await extractVideoThumb(file, '00:00:00', { width: 32 });
             thumbnail = buff.toString('base64');
-            await fs.unlink(imgFilename);
         }
         catch (err) {
             options.logger?.debug('could not generate video thumb: ' + err);

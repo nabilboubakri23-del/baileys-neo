@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.1.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.2.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -184,6 +184,30 @@ BAILEYS_IMAGE_LIBRARY=@napi-rs/image node index.js
 ```
 
 Forcing a library that is not installed throws a clear error instead of silently falling back.
+
+---
+
+## FFmpeg
+
+Video thumbnails are made by FFmpeg through `spawn`: the frame is read straight from FFmpeg's output (no temporary file), each run has a time limit, and a stuck process is killed instead of hanging the bot.
+
+```js
+import { runFFmpeg, extractVideoThumb } from 'baileys-neo'
+
+// one JPEG frame at 1.5 s, 320 px wide
+const jpeg = await extractVideoThumb('./clip.mp4', '1.5', { width: 320 })
+
+// any FFmpeg job; stdout comes back as a Buffer
+const controller = new AbortController()
+const mp3 = await runFFmpeg(['-i', 'pipe:0', '-vn', '-f', 'mp3', 'pipe:1'], {
+    input: videoBuffer,       // Buffer or Readable piped to stdin
+    timeoutMs: 60_000,        // default 30 s, 0 = no limit
+    signal: controller.signal // cancel at any time
+})
+```
+
+- Set `FFMPEG_PATH` (or the `ffmpegPath` option) when the binary is not on `PATH`.
+- Errors carry the exit code and the end of FFmpeg's log; a missing binary says so.
 
 ---
 
@@ -1207,6 +1231,7 @@ On top of the Baileys 7.1.1 core:
 - Chainable builders: `Button`, `ButtonV2`, `Carousel`, `AIRich`, and `createExternalAdReply`.
 - Sticker packs, `newsletterFetchAllSubscribe`, member labels.
 - `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
+- FFmpeg through `spawn` with streamed output, time limits and cancel (`runFFmpeg`, `extractVideoThumb`).
 - `useSqliteAuthState` (several sessions per database) and `useSingleFileAuthState`, both with one-time import of a multi-file session folder.
 - No `biz_bot` node on private (1:1) messages, so DMs deliver normally.
 
