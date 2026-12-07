@@ -1,6 +1,7 @@
 // Baileys-Neo type definitions.
 import type { AuthenticationState } from '../Types/index.js';
-export interface SingleFileAuthStateOptions {
+import type { AuthEncryptionOptions } from './auth-encryption.js';
+export interface SingleFileAuthStateOptions extends AuthEncryptionOptions {
     /** Debounce delay before pending key changes are written, in ms. Default `3000`. */
     flushDelayMs?: number;
     /** One-time import of an existing `useMultiFileAuthState` folder when the file has no session. */

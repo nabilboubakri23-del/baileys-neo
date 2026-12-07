@@ -1,6 +1,7 @@
 import type { StickerPackContent } from '../Utils/sticker-pack.js';
 import type { InvoiceContent, PaymentInviteContent } from '../Utils/payment-messages.js';
 import type { FlowReplySpec } from '../Utils/flow-replies.js';
+import type { MessageAliasContent } from '../Utils/message-aliases.js';
 import { proto } from 'protococktail';
 import type { Readable } from 'stream';
 import type { URL } from 'url';
@@ -355,6 +356,8 @@ export type MinimalMessage = Pick<WAMessage, 'key' | 'messageTimestamp'>;
  * (e.g. `spoiler` + `groupStatus`). Invalid combinations throw instead of sending.
  */
 export type NeoMessageOptions = {
+    /** Baileys-Neo (NABIL): wrap the message in `ephemeralMessage` */
+    ephemeral?: boolean;
     /** Hide the content behind a spoiler until tapped */
     spoiler?: boolean;
     /** Post the message as a group status (send it to the group JID) */
@@ -618,7 +621,7 @@ export type NeoCommerceAndReplyContent = {
     invoice: InvoiceContent;
 } | {
     flowReply: FlowReplySpec;
-};
+} | MessageAliasContent;
 /** Content for a status that mentions users and groups (`sendStatusMentions`). */
 export type StatusMentionContent = AnyMessageContent & {
     /** Text status font (0-8; random when omitted) */

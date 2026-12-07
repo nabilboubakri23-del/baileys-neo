@@ -4,7 +4,7 @@ import { proto } from 'protococktail';
 import { DEFAULT_CACHE_TTLS, WA_DEFAULT_EPHEMERAL } from '../Defaults/index.js';
 import { DisconnectReason, WAMessageStatus } from '../Types/index.js';
 import { messageAssociationTypes } from '../Types/MessageAssociation.js';
-import { aggregateMessageKeysNotFromMe, assertMediaContent, assertMeId, bindWaitForEvent, decryptMediaRetryData, downloadContentFromMessage, downloadMediaMessage, encodeNewsletterMessage, encodeSignedDeviceIdentity, encodeWAMessage, encryptMediaRetryRequest, extractDeviceJids, generateMessageIDV2, generateParticipantHashV2, generateWAMessage, generateWAMessageFromContent, getContentType, getStatusCodeForMediaRetry, getUrlFromDirectPath, getWAUploadToServer, MessageRetryManager, normalizeMessageContent, parseAndInjectE2ESessions, promiseTimeout, runDetached, unixTimestampSeconds } from '../Utils/index.js';
+import { aggregateMessageKeysNotFromMe, assertMediaContent, assertMeId, bindWaitForEvent, decryptMediaRetryData, downloadContentFromMessage, downloadMediaMessage, encodeNewsletterMessage, encodeSignedDeviceIdentity, encodeWAMessage, encryptMediaRetryRequest, extractDeviceJids, generateMessageIDV2, generateParticipantHashV2, generateWAMessage, generateWAMessageFromContent, getContentType, getStatusCodeForMediaRetry, getUrlFromDirectPath, getWAUploadToServer, MessageRetryManager, normalizeMessageAliases, normalizeMessageContent, parseAndInjectE2ESessions, promiseTimeout, runDetached, unixTimestampSeconds } from '../Utils/index.js';
 import { getUrlInfo } from '../Utils/link-preview.js';
 import { applyMessageFlags } from '../Utils/message-flags.js';
 import { getMessageLabelNodes } from '../Utils/message-labels.js';
@@ -1397,6 +1397,8 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             if (Array.isArray(jid)) {
                 return await messageBuilders.sendStatusWhatsApp(content, jid, options);
             }
+            // Baileys-Neo (NABIL): content names used by other forks
+            content = normalizeMessageAliases(content);
             // Baileys-Neo: interactive, carousel, product, payment, album, event, poll result, group story
             const { quoted } = options;
             const detectedType = messageBuilders.detectType(content);

@@ -27,7 +27,8 @@ const makeWASocket = (config) => {
     const plugins = createPluginHost(sock, {
         plugins: newConfig.plugins ?? [],
         useGlobal: newConfig.globalPlugins !== false,
-        logger: newConfig.logger
+        logger: newConfig.logger,
+        policy: newConfig.pluginPolicy
     });
     return Object.defineProperty(sock, 'plugins', { value: plugins, enumerable: true });
 };

@@ -42,6 +42,10 @@ export type FlowReplySpec = {
     index?: number;
     cardIndex?: number;
     params?: Record<string, unknown>;
+    /** Params as a JSON string (proto field name); merged under `params`. */
+    paramsJson?: string;
+    /** Body format (proto `InteractiveResponseMessage.Body.Format`). */
+    format?: number;
     flowToken?: string;
     version?: number;
 };

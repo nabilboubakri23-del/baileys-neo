@@ -16,6 +16,7 @@ import { shouldIncludeReportingToken } from './reporting-utils.js';
 import { buildKeepInChatMessage } from './keep-in-chat.js';
 import { buildInvoiceMessage, buildPaymentInviteMessage, InvoiceAttachmentType, resolveInvoiceAttachmentType } from './payment-messages.js';
 import { buildFlowReply } from './flow-replies.js';
+import { normalizeMessageAliases } from './message-aliases.js';
 const MIMETYPE_MAP = {
     image: 'image/jpeg',
     video: 'video/mp4',
@@ -324,6 +325,8 @@ function hasOptionalProperty(obj, key) {
 }
 export const generateWAMessageContent = async (message, options) => {
     var _a, _b;
+    // Baileys-Neo (NABIL): content names used by other forks
+    message = normalizeMessageAliases(message);
     let m = {};
     if (hasNonNullishProperty(message, 'text')) {
         const extContent = { text: message.text };
@@ -585,6 +588,10 @@ export const generateWAMessageContent = async (message, options) => {
     }
     if (hasOptionalProperty(message, 'viewOnce') && !!message.viewOnce) {
         m = { viewOnceMessage: { message: m } };
+    }
+    // Baileys-Neo (NABIL): wrap in ephemeralMessage on request
+    if (hasOptionalProperty(message, 'ephemeral') && !!message.ephemeral) {
+        m = { ephemeralMessage: { message: m } };
     }
     if ((hasOptionalProperty(message, 'mentions') && message.mentions?.length) ||
         (hasOptionalProperty(message, 'mentionAll') && message.mentionAll)) {

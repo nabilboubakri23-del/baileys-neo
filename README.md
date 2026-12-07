@@ -7,6 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/nabilboubakri23-del/baileys-neo/releases/latest"><img src="https://img.shields.io/github/v/release/nabilboubakri23-del/baileys-neo?style=flat-square&color=25D366&label=release" alt="Latest release"/></a>
+  <a href="https://github.com/nabilboubakri23-del/baileys-neo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nabilboubakri23-del/baileys-neo/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"/></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20-128C7E?style=flat-square&logo=node.js&logoColor=white" alt="Node.js 20+"/>
   <img src="https://img.shields.io/badge/types-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"/>
   <img src="https://img.shields.io/badge/module-ESM-075E54?style=flat-square" alt="ESM"/>
@@ -26,6 +27,7 @@
 | **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses, plus the chainable `AIRich` builder. |
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
 | **Socket Health Monitor** | Stalls, latency, ping failures and reconnect storms as one health status with events and snapshots. |
+| **Security** | Encrypted auth states (AES-256-GCM), permission-gated plugins with an allow-list policy, and a documented [security policy](SECURITY.md). |
 | **Commerce and replies** | Keep in Chat, payment invitations, invoices with attachments, and one parser and router for every interactive reply. |
 | **Advanced Message Inspector** | Any message decoded into type, wrappers, sender LID/PN, context, native flow payloads and media metadata. |
 | **Auth and storage** | Multi-file, single-file and SQLite auth states, and an optional in-memory store. |
@@ -34,13 +36,13 @@
 ## Contents
 
 - [Requirements](#requirements) · [Installation](#installation) · [Quick Start](#quick-start) · [TypeScript](#typescript)
-- **Authentication:** [Single File Auth State](#single-file-auth-state) · [SQLite Auth State](#sqlite-auth-state)
+- **Authentication:** [Single File Auth State](#single-file-auth-state) · [Encrypted Auth State](#encrypted-auth-state) · [SQLite Auth State](#sqlite-auth-state)
 - **Media:** [Image Processing](#image-processing) · [FFmpeg](#ffmpeg)
 - **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp) · [Keep in Chat](#keep-in-chat) · [Payment Invitation](#payment-invitation) · [Invoice](#invoice) · [Flow Reply Helpers](#flow-reply-helpers)
 - **Core Modules:** [Message Compatibility Layer](#message-compatibility-layer) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
-- **Project:** [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
+- **Project:** [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
 
 ---
 
@@ -55,7 +57,7 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.12.0
+npm install github:nabilboubakri23-del/baileys-neo#v2.13.0
 ```
 
 Or work on the library itself:
@@ -163,6 +165,31 @@ sock.ev.on('creds.update', auth.saveCreds);
 - Writes are atomic (temp file, fsync, rename), so a crash never leaves half a file.
 - A damaged file is renamed to `session.json.corrupt` and a fresh session starts.
 - For many bots or large sessions, prefer `useSqliteAuthState`.
+
+---
+
+## Encrypted Auth State
+
+Session files give full control of the account. Every built-in auth state encrypts its records at rest when given a key:
+
+```js
+import { generateAuthKey, useMultiFileAuthState, useSingleFileAuthState, useSqliteAuthState } from 'baileys-neo'
+
+// once: generateAuthKey() -> keep the value in a secret manager or an environment variable
+const key = process.env.NEO_AUTH_KEY
+
+await useMultiFileAuthState('./session', { encryptionKey: key })
+await useSingleFileAuthState('./data/session.json', { encryptionKey: key })
+await useSqliteAuthState('./session.db', { encryptionKey: key })
+```
+
+- AES-256-GCM with a fresh IV per record; each record is bound to its own name, so files and rows cannot be edited or swapped.
+- `encryptionKey` is 32 random bytes (Buffer, base64 or hex) or a passphrase of 12+ characters (stretched with scrypt).
+- A wrong key throws `AuthDecryptError`; the session is never moved aside or replaced by a fresh one.
+- Existing plaintext sessions keep working and are encrypted record by record as they are written. Set `requireEncryption: true` to refuse plaintext once migrated.
+- `createAuthCipher(key)` returns the cipher for custom stores.
+
+See [SECURITY.md](SECURITY.md) for key handling.
 
 ---
 
@@ -536,6 +563,31 @@ unregisterPlugin('neo-extension')
 ```
 
 A plugin passed in `plugins` replaces a global one with the same name. Sockets created later pick up `registerPlugin` changes; a running socket keeps its plugins until it is destroyed.
+
+**Permissions and policy**
+
+> Plugins are **not sandboxed**: they run in your process with full Node.js access. Only load plugins you trust.
+
+Sensitive socket members need a declared permission:
+
+| Permission | Socket members |
+| --- | --- |
+| `credentials` | `authState`, `signalRepository`, `logout`, `requestPairingCode`, pre-key upload and rotation |
+| `transport` | `ws`, `sendNode`, `query`, `sendRawMessage`, `sendWAMBuffer`, `connect`, `disconnect`, `end`, `destroy` |
+
+```js
+registerPlugin({ name: 'raw-tools', permissions: ['transport'], initialize(sock) { sock.query(...) } })
+
+makeWASocket({
+  auth,
+  pluginPolicy: {
+    allow: ['raw-tools', '@neo/commands'], // only these plugins may run
+    permissions: ['transport']             // the most any plugin may be granted
+  }
+})
+```
+
+A plugin that reads a member without its permission gets a clear error; one refused by the policy fails to start with the reason in `sock.plugins.get(name).failure`.
 
 ### Unified Media Engine
 
@@ -1129,6 +1181,7 @@ Add these to any `sendMessage` content. They can be combined (e.g. `spoiler` + `
 | `interactiveAsTemplate: true` | Sends an interactive message as a template message (`templateId` optional) |
 | `ai: true` | Shows the AI icon on the message. Private chats only, opt-in |
 | `secureMetaServiceLabel: true` | Adds the business node behind WhatsApp's secure service label |
+| `ephemeral: true` | Wraps the message in `ephemeralMessage` |
 
 ```js
 await sock.sendMessage(jid, { text: 'The ending is...', spoiler: true })
@@ -1144,6 +1197,15 @@ await sock.sendMessage(jid, {
 ```
 
 Invalid combinations (two view once modes, `isLottie` on a photo, `ai` in a group, flags on an edit) throw a clear error instead of sending a broken message.
+
+**Content names from other forks.** Code written for other Baileys forks keeps working: `{ keep, type }`, `{ paymentInviteServiceType }`, `{ image | document, invoiceNote }`, `{ text, requestPaymentFrom }` and `flowReply` with `paramsJson` are translated to the Baileys-Neo shape. See [COMPATIBILITY.md](COMPATIBILITY.md#parity-with-other-forks).
+
+**Find both ids of a user**
+
+```js
+await sock.findUserId('2126xxxxxxxx@s.whatsapp.net') // { phoneNumber, lid }
+await sock.findUserId('1234567890@lid')               // same shape; unknown id is undefined
+```
 
 ### Button Icons
 
@@ -1759,7 +1821,18 @@ Every `.js` module has a matching `.d.ts`, and every runtime export is typed.
 ```bash
 npm test            # all test suites
 npm run test:types  # type check of the public API (test/types/consumer.ts)
+npm run test:live   # live check against WhatsApp (opt-in, see below)
 ```
+
+Every push and pull request runs the suites and the type check on Node 20, 22 and 24, then packs the library and imports it in a clean project ([CI workflow](.github/workflows/ci.yml)).
+
+**Live check.** Payload tests prove a message is built correctly; the live check proves WhatsApp accepts it. It sends each feature from a dedicated, paired test account and waits for the server acknowledgement:
+
+```bash
+NEO_LIVE_SESSION=./live-session.json NEO_LIVE_KEY=... NEO_LIVE_JID=2126xxxxxxxx@s.whatsapp.net npm run test:live
+```
+
+Optional: `NEO_LIVE_PAYMENTS=1` for payment messages, `NEO_LIVE_KEEP_JID` for a chat with disappearing messages. The **Live WhatsApp check** workflow runs it on demand from repository secrets. Results are recorded in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 The suites cover the auth states, image and FFmpeg backends, the media engine, the health monitor, the message inspector, the compatibility layer, the plugin system, message features, the store, channel media and repository hygiene (typings, metadata, clean logging). Message payloads are built through the real builders, round-tripped through protobuf and checked with the inspector.
 
@@ -1770,7 +1843,7 @@ The suites cover the auth states, image and FFmpeg backends, the media engine, t
 Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.12.0
+npm install github:nabilboubakri23-del/baileys-neo#v2.13.0
 ```
 
 ---

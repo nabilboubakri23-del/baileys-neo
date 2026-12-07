@@ -155,7 +155,8 @@ export const buildFlowReply = (spec = {}) => {
             };
         default: {
             const name = spec.name ?? 'quick_reply';
-            const params = { ...(spec.params ?? {}) };
+            // `paramsJson` (the proto field name) is accepted for compatibility with other forks
+            const params = { ...(typeof spec.paramsJson === 'string' ? parseJson(spec.paramsJson) : {}), ...(spec.params ?? {}) };
             if (spec.id !== undefined && params.id === undefined) {
                 params.id = String(spec.id);
             }
@@ -164,7 +165,7 @@ export const buildFlowReply = (spec = {}) => {
             }
             return {
                 interactiveResponseMessage: {
-                    body: { text: spec.text ?? '', format: proto.Message.InteractiveResponseMessage.Body.Format.DEFAULT },
+                    body: { text: spec.text ?? '', format: spec.format ?? proto.Message.InteractiveResponseMessage.Body.Format.DEFAULT },
                     nativeFlowResponseMessage: {
                         name,
                         paramsJson: JSON.stringify(params),

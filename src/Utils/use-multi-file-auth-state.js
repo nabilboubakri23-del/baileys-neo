@@ -4,6 +4,7 @@ import { join } from 'path';
 import { proto } from 'protococktail';
 import { initAuthCreds } from './auth-utils.js';
 import { BufferJSON } from './generics.js';
+import { resolveAuthCipher } from './auth-encryption.js';
 /**
  * Error thrown by {@link useMultiFileAuthState} when a JSON file on disk is
  * present but cannot be parsed — usually the result of a torn write from a
@@ -71,8 +72,16 @@ const fixFileName = (file) => file?.replace(/\//g, '__')?.replace(/\\/g, '__')?.
  * Cross-process safety: the per-path `Mutex` is per-process only. Do NOT
  * share an auth folder across multiple Baileys processes — use
  * `useSqliteAuthState` if you need that.
+ *
+ * Baileys-Neo (NABIL): pass `{ encryptionKey }` to encrypt every file at rest with
+ * AES-256-GCM (see `auth-encryption.js`). Plaintext files are still read and are
+ * encrypted on their next write unless `requireEncryption` is set.
+ *
+ * @param {string} folder
+ * @param {{ encryptionKey?: string | Uint8Array, requireEncryption?: boolean }} [options]
  */
-export const useMultiFileAuthState = async (folder) => {
+export const useMultiFileAuthState = async (folder, options = {}) => {
+    const cipher = resolveAuthCipher(options);
     /**
      * Read + JSON-parse a file with explicit outcome variants. Distinguishing
      * `missing` (ENOENT — fall through to backup) from `corrupt` (parse
@@ -94,7 +103,7 @@ export const useMultiFileAuthState = async (folder) => {
         }
         return undefined;
     };
-    const tryReadAndParse = async (path) => {
+    const tryReadAndParse = async (path, context) => {
         let raw;
         try {
             raw = await readFile(path, { encoding: 'utf-8' });
@@ -103,6 +112,11 @@ export const useMultiFileAuthState = async (folder) => {
             if (errorCode(error) === 'ENOENT')
                 return { kind: 'missing' };
             throw error;
+        }
+        // A wrong key or edited record is not corruption: it throws AuthDecryptError
+        // instead of falling back to the backup or to a fresh session.
+        if (cipher) {
+            raw = cipher.decrypt(raw, context);
         }
         try {
             return { kind: 'ok', value: JSON.parse(raw, BufferJSON.reviver) };
@@ -128,7 +142,8 @@ export const useMultiFileAuthState = async (folder) => {
         const bakPath = `${filePath}.bak`;
         const release = await acquireFileLock(filePath);
         try {
-            await writeFile(tmpPath, JSON.stringify(data, BufferJSON.replacer));
+            const json = JSON.stringify(data, BufferJSON.replacer);
+            await writeFile(tmpPath, cipher ? cipher.encrypt(json, fixFileName(file)) : json);
             // Rotate the previous file to .bak. If it doesn't exist, that's fine.
             await rename(filePath, bakPath).catch((err) => {
                 if (errorCode(err) !== 'ENOENT')
@@ -159,13 +174,13 @@ export const useMultiFileAuthState = async (folder) => {
         const bakPath = `${filePath}.bak`;
         const release = await acquireFileLock(filePath);
         try {
-            const primary = await tryReadAndParse(filePath);
+            const primary = await tryReadAndParse(filePath, fixFileName(file));
             if (primary.kind === 'ok')
                 return primary.value;
             if (primary.kind === 'missing') {
                 // Main file missing — see if a .bak survived an interrupted
                 // write so we can recover.
-                const backup = await tryReadAndParse(bakPath);
+                const backup = await tryReadAndParse(bakPath, fixFileName(file));
                 if (backup.kind === 'ok')
                     return backup.value;
                 if (backup.kind === 'missing')
@@ -178,7 +193,7 @@ export const useMultiFileAuthState = async (folder) => {
                 throw new AuthFileCorruptError(bakPath, backup.cause);
             }
             // `primary.kind === 'corrupt'` — try the backup before surfacing.
-            const backup = await tryReadAndParse(bakPath);
+            const backup = await tryReadAndParse(bakPath, fixFileName(file));
             if (backup.kind === 'ok')
                 return backup.value;
             // Forward the actual parse exception as the cause so operators

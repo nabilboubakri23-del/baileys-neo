@@ -9,6 +9,7 @@
  *   - one-time import of an existing useMultiFileAuthState folder (migrateFrom)
  *   - clear() to wipe the session, close() to flush and stop the timer
  *   - creates the parent folder if it does not exist
+ *   - Baileys-Neo (NABIL): optional AES-256-GCM encryption at rest ({ encryptionKey })
  */
 import { Mutex } from 'async-mutex';
 import { existsSync, readdirSync, statSync } from 'fs';
@@ -17,6 +18,7 @@ import { dirname, join } from 'path';
 import { proto } from '../../WAProto/index.js';
 import { initAuthCreds } from './auth-utils.js';
 import { BufferJSON } from './generics.js';
+import { AuthDecryptError, resolveAuthCipher } from './auth-encryption.js';
 
 const DEFAULT_FLUSH_DELAY_MS = 3000;
 
@@ -64,9 +66,11 @@ const readMultiFileFolder = async (folder) => {
  * Store creds and Signal keys in one JSON file.
  *
  * @param {string} [fileName='./session.json'] the session file
- * @param {object} [options] { flushDelayMs?: number, migrateFrom?: string }
+ * @param {object} [options] { flushDelayMs?: number, migrateFrom?: string, encryptionKey?: string | Uint8Array, requireEncryption?: boolean }
  */
 export const useSingleFileAuthState = async (fileName = './session.json', options = {}) => {
+    const cipher = resolveAuthCipher(options);
+    const CONTEXT = 'baileys-neo/single-file';
     const flushDelayMs = options.flushDelayMs ?? DEFAULT_FLUSH_DELAY_MS;
     let entry = shared.get(fileName);
     if (!entry) {
@@ -88,11 +92,16 @@ export const useSingleFileAuthState = async (fileName = './session.json', option
 
     await mutex.runExclusive(async () => {
         try {
-            const parsed = JSON.parse(await readFile(fileName, 'utf-8'), BufferJSON.reviver);
+            const raw = await readFile(fileName, 'utf-8');
+            const parsed = JSON.parse(cipher ? cipher.decrypt(raw, CONTEXT) : raw, BufferJSON.reviver);
             store.creds = parsed.creds ?? null;
             store.keys = Object.assign(Object.create(null), parsed.keys);
         }
         catch (err) {
+            // a wrong key must never move a valid session aside
+            if (err instanceof AuthDecryptError) {
+                throw err;
+            }
             if (err.code === 'EISDIR') {
                 throw new Error(`found something that is not a file at ${fileName}, either delete it or specify a different location`);
             }
@@ -120,7 +129,8 @@ export const useSingleFileAuthState = async (fileName = './session.json', option
             try {
                 const fh = await open(tempFile, 'w');
                 try {
-                    await fh.writeFile(JSON.stringify(store, BufferJSON.replacer));
+                    const json = JSON.stringify(store, BufferJSON.replacer);
+                    await fh.writeFile(cipher ? cipher.encrypt(json, CONTEXT) : json);
                     await fh.datasync();
                 }
                 finally {

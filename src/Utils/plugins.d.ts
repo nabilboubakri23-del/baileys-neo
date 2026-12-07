@@ -2,6 +2,23 @@ import type { BaileysEventMap } from '../Types/index.js';
 import type { ILogger } from './logger.js';
 import type { AdvancedTypeBuilder } from './message-compat.js';
 
+/**
+ * Baileys-Neo (NABIL): permission-gated socket members. Plugins are not sandboxed;
+ * permissions narrow what a trusted plugin touches by accident, they do not contain hostile code.
+ *   credentials: authState, signalRepository, logout, requestPairingCode, pre-key upload and rotation
+ *   transport:   ws, sendNode, query, sendRawMessage, sendWAMBuffer, connect, disconnect, end, destroy
+ */
+export type PluginPermission = 'credentials' | 'transport';
+export declare const PLUGIN_PERMISSIONS: Readonly<Record<PluginPermission, readonly string[]>>;
+
+/** What the app lets plugins do. */
+export interface PluginPolicy {
+    /** Only these plugin names may run. */
+    allow?: string[];
+    /** The most a plugin may be granted; a plugin asking for more fails to start. */
+    permissions?: PluginPermission[];
+}
+
 export type PluginStatus = 'pending' | 'initializing' | 'ready' | 'failed' | 'destroyed';
 export type PluginStage = 'initialize' | 'onConnect' | 'onDisconnect' | 'destroy' | 'setTimeout' | 'setInterval' | 'event process' | `event ${string}`;
 
@@ -11,6 +28,8 @@ export type PluginSocket<TSock = any> = Readonly<TSock>;
 export interface PluginContext<TSock = any> {
     readonly name: string;
     readonly version?: string;
+    /** Permissions this plugin was granted. */
+    readonly permissions: readonly PluginPermission[];
     /** Child logger tagged with the plugin name. */
     readonly logger: ILogger;
     /** Guarded socket (the same object `initialize` receives). */
@@ -48,6 +67,8 @@ export interface BaileysPlugin<TSock = any> {
     dependencies?: string[];
     /** Time limit for each hook, in ms (default 10000). */
     timeoutMs?: number;
+    /** Sensitive socket members this plugin needs (default none). */
+    permissions?: PluginPermission[];
     /** Once per socket, when the plugin starts. */
     initialize(sock: PluginSocket<TSock>, ctx: PluginContext<TSock>): void | Promise<void>;
     /** Every time the connection opens (also right away when it is already open). */
@@ -69,6 +90,7 @@ export interface PluginInfo {
     version?: string;
     status: PluginStatus;
     dependencies: string[];
+    permissions: PluginPermission[];
     hasApi: boolean;
     readyAt?: number;
     /** Why the plugin failed to start. */
@@ -99,6 +121,8 @@ export interface PluginHostOptions {
     logger?: ILogger;
     /** Called for every error a plugin raises. */
     onError?: (error: unknown, where: { plugin: string; stage: PluginStage }) => void;
+    /** Which plugins may run and what they may be granted. */
+    policy?: PluginPolicy;
 }
 
 export declare const definePlugin: <TSock = any>(plugin: BaileysPlugin<TSock>) => Readonly<BaileysPlugin<TSock>>;
