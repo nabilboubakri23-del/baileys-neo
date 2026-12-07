@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.8.0 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.9.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -621,6 +621,46 @@ health.stop()         // detach every listener and timer
 ```
 
 Issues raise once and resolve on their own (new data, a new event, a fast ping, the window passing). Monitor listeners that throw are contained, so monitoring never breaks the socket.
+
+### Advanced Message Inspector
+
+`inspectMessage(msg)` explains how any received (or generated) message is built, as a plain JSON-safe report. Use it to study other bots' messages, debug interactive payloads, or answer a `.protocol` command.
+
+| Section | What it shows |
+| --- | --- |
+| `type`, `category`, `path` | Real content type (`interactiveMessage`, `imageMessage`, ...), its category, and the full path to it |
+| `wrappers` | Every wrapper peeled on the way: ephemeral, view once (V2, extension), document with caption, edited, bot forwarded, group status, spoiler, ... |
+| `sender` | Chat kind, sender, `lid` / `pn` pair, `addressingMode`, device id, device guessed from the id, push name, bot flag |
+| `contextInfo` | Quote (id, participant, quoted type), mentions, forwarding score, disappearing timer, ad reply, newsletter forward, AI bot info |
+| `messageContextInfo` | Message secret, album/child association, bot metadata, device list version |
+| `interactive` | Interactive / carousel / buttons / list / template: header, body, footer, cards, rows |
+| `nativeFlow` | Every native flow button with its `buttonParamsJson` parsed, message params and version; or the tapped reply's params |
+| `response` | Native flow, buttons, list and template replies with the selected id |
+| `unifiedResponse` | AI rich responses: submessage types and the decoded `unifiedResponse` sections and primitive types |
+| `media` | Mimetype, size, duration, dimensions, ptt, view once, thumbnail, waveform, direct path, host, hashes |
+| `protocol` | Revoke, edit (with the edited content inspected), ephemeral settings |
+
+```js
+import { inspectMessage, formatInspection } from 'baileys-neo'
+
+sock.ev.on('messages.upsert', async ({ messages }) => {
+  for (const msg of messages) {
+    const text = msg.message?.conversation ?? msg.message?.extendedTextMessage?.text
+    if (text !== '.protocol') continue
+
+    // inspect the replied-to message, or the command itself
+    const quoted = msg.message?.extendedTextMessage?.contextInfo
+    const target = quoted?.quotedMessage
+      ? { key: { remoteJid: msg.key.remoteJid, id: quoted.stanzaId, participant: quoted.participant }, message: quoted.quotedMessage }
+      : msg
+
+    const report = inspectMessage(target)          // { raw: true } adds a JSON-safe dump
+    await sock.sendMessage(msg.key.remoteJid, { text: formatInspection(report) }, { quoted: msg })
+  }
+})
+```
+
+Malformed JSON in button params is reported as `{ invalidJson }` instead of throwing, protobuf `Long` values become numbers and bytes are summarised, so the report can always be logged or stored as JSON.
 
 ### Product Message
 
@@ -1471,6 +1511,7 @@ On top of the Baileys 7.1.1 core:
 - `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
 - Unified Media Engine (`createMediaEngineFromSocket`): one validated layer for image, video, audio, sticker, document, album and channel media, with ordered concurrent uploads, expired-media recovery, rehosting and lifecycle hooks.
 - Socket Health Monitor (`createSocketHealthMonitor`): disconnects, transport and event stalls, ping latency, reconnect storms and a bounded socket error log, as one health status with events and a JSON snapshot.
+- Advanced Message Inspector (`inspectMessage`, `formatInspection`): type, wrappers, sender LID/PN, context info, interactive and native flow payloads, AI unified responses, media metadata and protocol messages for any message.
 - Channel (newsletter) media: server-generated thumbnails and video transcoding like WA Web; voice notes and audio get duration, waveform and background.
 - `makeInMemoryStore` (optional, with per-chat message limits, atomic save and `stats()`).
 - Message options: `spoiler`, `groupStatus`, `isLottie`, `viewOnceV2`, `interactiveAsTemplate`, `ai`, `secureMetaServiceLabel`; button icons and shorthand buttons; status mentions for LID users.
