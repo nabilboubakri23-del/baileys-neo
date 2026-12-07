@@ -1,8 +1,7 @@
 /*
  * SQLite auth state for Baileys-Neo.
  *
- * Ported from itsliaaa/baileys (lib/Utils/use-sqlite-auth-state.js, MIT,
- * Copyright (c) Lia Wynn) and extended for Baileys-Neo by NABIL (NEO):
+ * Features:
  *   - several sessions in one database (sessionId), one row set per sub-bot
  *   - one-time import of an existing useMultiFileAuthState folder (migrateFrom)
  *   - clear() to wipe one session (logout / unlink) without touching the others
@@ -84,7 +83,7 @@ const parseKeyFile = (file) => {
  * Store creds and Signal keys in SQLite.
  *
  * @param {string} [dbPath='./session.db'] database file
- * @param {object} [options] a database object you already opened (itsliaaa style),
+ * @param {object} [options] a database object you already opened,
  *   or { database?, sessionId?: string, migrateFrom?: string }
  */
 export async function useSqliteAuthState(dbPath = './session.db', options = {}) {

@@ -762,7 +762,7 @@ class AIRich extends BaseBuilder {
         if (!(typeof imageUrl === 'string' || (Array.isArray(imageUrl) && imageUrl.every((v) => typeof v === 'string')))) {
             throw new TypeError('imageUrl must be a string or array of strings');
         }
-        const sourceUrl = 'https://github.com/raoltech/baileys';
+        const sourceUrl = 'https://github.com/nabilboubakri23-del/baileys-neo';
         const imageUrls = Array.isArray(imageUrl)
             ? imageUrl.map((url) => ({ imagePreviewUrl: url, imageHighResUrl: url, sourceUrl }))
             : [{ imagePreviewUrl: imageUrl, imageHighResUrl: imageUrl, sourceUrl }];
@@ -791,7 +791,7 @@ class AIRich extends BaseBuilder {
         if (!(typeof videoUrl === 'string' || (Array.isArray(videoUrl) && videoUrl.every((v) => typeof v === 'string')))) {
             throw new TypeError('videoUrl must be a string or array of strings');
         }
-        const sourceUrl = 'https://github.com/raoltech/baileys';
+        const sourceUrl = 'https://github.com/nabilboubakri23-del/baileys-neo';
         const videoUrls = (Array.isArray(videoUrl) ? videoUrl : [videoUrl]).map((item) => {
             const [url, duration = 0] = item.split('|');
             return {

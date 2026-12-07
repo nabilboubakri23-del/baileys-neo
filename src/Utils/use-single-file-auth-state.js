@@ -1,8 +1,7 @@
 /*
  * Single file auth state for Baileys-Neo.
  *
- * Ported from itsliaaa/baileys (lib/Utils/use-single-file-auth-state.js, MIT,
- * Copyright (c) Lia Wynn) and reworked for Baileys-Neo by NABIL (NEO):
+ * Features:
  *   - keys are stored per type ({ creds, keys: { [type]: { [id]: value } } })
  *     so a type and an id can never run together into one ambiguous key
  *   - atomic writes (temp file + fsync + rename) with a debounced flush

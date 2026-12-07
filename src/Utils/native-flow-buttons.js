@@ -13,8 +13,6 @@ import { Boom } from '@hapi/boom';
  *
  * `icon` is sent upper-case in buttonParamsJson (e.g. 'DOCUMENT', 'PROMOTION', 'REVIEW').
  * Raw buttons keep their params; only their icon is normalized.
- *
- * Baileys-Neo. Shorthand and icon field from itsliaaa/baileys (MIT).
  */
 
 const normalizeIcon = (icon) => (typeof icon === 'string' && icon.trim() ? icon.trim().toUpperCase() : undefined);

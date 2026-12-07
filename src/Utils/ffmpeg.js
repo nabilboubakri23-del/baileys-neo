@@ -8,8 +8,6 @@ import { spawn } from 'child_process';
  * fixed limit and writes thumbnails through a temporary file. With spawn the
  * output is streamed from stdout, stderr is capped, and every run has a
  * timeout and can be cancelled, so large media cannot hang the bot.
- *
- * Idea from itsliaaa/baileys (MIT).
  */
 
 /** Default time limit for one FFmpeg run. */

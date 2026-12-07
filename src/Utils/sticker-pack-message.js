@@ -4,8 +4,6 @@
  *
  * Content shape is what makeStickerPack() returns:
  *   { stickerPack: { name, publisher, description, packId?, stickers: [{ sticker, emojis, accessibilityLabel, isLottie? }], cover } }
- *
- * Baileys-Neo. Based on the sticker pack flow in itsliaaa/baileys (MIT) and WhiskeySockets/Baileys PR #1561.
  */
 import { Boom } from '@hapi/boom';
 import { promises as fs } from 'fs';
