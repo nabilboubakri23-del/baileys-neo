@@ -28,6 +28,7 @@ assert(d.state.keys.get('lid-mapping',['999'])['999']==='111','migrated lid-mapp
 assert(d.state.keys.get('sender-key',['g@g.us::u::0'])['g@g.us::u::0'].toString()==='s','migrated colon id adopted'); assert(!d.state.keys.get('sender-key',['g@g.us--u--0'])['g@g.us--u--0'],'legacy row removed')
 d.close()
 // 4 an already opened db object
-const {DatabaseSync}=await import('node:sqlite'); const raw=new DatabaseSync(':memory:')
+// Baileys-Neo (NABIL): node:sqlite on Node 22.13+, better-sqlite3 on Node 20
+const DatabaseSync=await import('node:sqlite').then(m=>m.DatabaseSync).catch(async()=>{const m=await import('better-sqlite3'); return m.default??m}); const raw=new DatabaseSync(':memory:')
 const e=await useSqliteAuthState(undefined, raw); e.saveCreds(); assert(e.listSessions().join()==='default','external db object'); e.close(); raw.close()
 console.log('ALL PASS')
