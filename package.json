@@ -1,31 +1,53 @@
 {
   "name": "baileys-neo",
-  "type": "module",
-  "version": "2.11.0",
-  "description": "Baileys-Neo by NABIL: WhatsApp Web API library on the Baileys 7.1.1 base, with interactive and button messages, carousels, AI rich responses, message builders, SQLite and single-file auth states.",
+  "version": "2.11.1",
+  "description": "A modern, fully typed WhatsApp Web API library for Node.js: interactive messages, AI rich responses, a unified media engine, a plugin system and production-grade tooling.",
   "keywords": [
     "whatsapp",
-    "baileys",
+    "whatsapp-api",
     "whatsapp-web",
     "whatsapp-bot",
-    "ai-rich-message",
-    "interactive-message",
-    "neo",
-    "baileys-neo"
+    "whatsapp-library",
+    "baileys",
+    "baileys-neo",
+    "interactive-messages",
+    "native-flow",
+    "ai-rich-response",
+    "websocket",
+    "typescript",
+    "nodejs",
+    "esm",
+    "plugin-system",
+    "chatbot"
   ],
-  "author": "NABIL (NEO)",
+  "homepage": "https://github.com/nabilboubakri23-del/baileys-neo#readme",
+  "bugs": {
+    "url": "https://github.com/nabilboubakri23-del/baileys-neo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nabilboubakri23-del/baileys-neo.git"
+  },
+  "license": "GPL-3.0",
+  "author": {
+    "name": "NABIL (NEO)",
+    "url": "https://github.com/nabilboubakri23-del"
+  },
+  "type": "module",
   "main": "src/index.js",
   "types": "src/index.d.ts",
-  "license": "GPL-3.0",
   "files": [
     "src/**/*",
     "WAProto/**/*",
     "engine-requirements.js",
     "NOTICE.md"
   ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "preinstall": "node ./engine-requirements.js",
-    "test": "node test/sqlite-auth-state.test.mjs && node test/single-file-auth-state.test.mjs && node test/media-image.test.mjs && node test/media-engine.test.mjs && node test/socket-health.test.mjs && node test/message-inspector.test.mjs && node test/message-compat.test.mjs && node test/plugins.test.mjs && node test/ffmpeg.test.mjs && node test/message-features.test.mjs && node test/in-memory-store.test.mjs && node test/newsletter-media.test.mjs && node test/library-fixes.test.mjs",
+    "test": "node test/sqlite-auth-state.test.mjs && node test/single-file-auth-state.test.mjs && node test/media-image.test.mjs && node test/media-engine.test.mjs && node test/socket-health.test.mjs && node test/message-inspector.test.mjs && node test/message-compat.test.mjs && node test/plugins.test.mjs && node test/ffmpeg.test.mjs && node test/message-features.test.mjs && node test/in-memory-store.test.mjs && node test/newsletter-media.test.mjs && node test/library-fixes.test.mjs && node test/repo-hygiene.test.mjs",
     "test:types": "tsc -p test/types"
   },
   "dependencies": {
@@ -68,9 +90,6 @@
     "sharp": {
       "optional": true
     }
-  },
-  "engines": {
-    "node": ">=20.0.0"
   },
   "devDependencies": {
     "@napi-rs/image": "^1.16.0",

@@ -10,8 +10,6 @@ import { Boom } from '@hapi/boom';
  * Automatic order: sharp > @napi-rs/image > jimp (first one installed wins).
  * Force a backend with setImageProcessingLibrary('sharp' | '@napi-rs/image' | 'jimp')
  * or the BAILEYS_IMAGE_LIBRARY environment variable.
- *
- * Backend detection adapted from itsliaaa/baileys (MIT).
  */
 
 /** Supported backends, in automatic selection order. */

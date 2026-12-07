@@ -1,14 +1,20 @@
 # Notices
 
-Baileys-Neo — Copyright (C) 2026 NABIL (NEO). Licensed under GPL-3.0.
+Baileys-Neo
+Copyright (C) 2026 NABIL (NEO)
+Licensed under the GNU General Public License v3.0 (see LICENSE).
 
-Baileys-Neo includes code from the following open-source projects. Their licenses require these notices to be kept with the code.
+This product includes software from the following open-source projects:
 
-- Baileys — Copyright (c) 2026 Rajeh Taher/WhiskeySockets. MIT License.
-- raoltech/baileys — Copyright (C) 2026 raoltech. GPL-3.0.
-- itsliaaa/baileys (auth state ideas, @napi-rs/image backend detection, spawn-based FFmpeg, message options and button shorthand, ESM in-memory store, newsletter server thumbnail and transcode flags, sticker pack upload flow) — Copyright (c) Lia Wynn. MIT License.
+| Project | Copyright | License |
+| --- | --- | --- |
+| [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) | Copyright (c) 2026 Rajeh Taher/WhiskeySockets | MIT |
+| [raoltech/baileys](https://github.com/raoltech/baileys) | Copyright (C) 2026 raoltech | GPL-3.0 |
+| [itsliaaa/baileys](https://github.com/itsliaaa/baileys) | Copyright (c) Lia Wynn | MIT |
 
-MIT License text (applies to the MIT components above):
+## MIT License
+
+The following applies to the MIT-licensed projects listed above.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 

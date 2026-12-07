@@ -1,11 +1,11 @@
 import { proto } from 'protococktail';
 import { WAMessageStubType } from '../Types/index.js';
 import { generateMessageID, generateMessageIDV2, unixTimestampSeconds } from '../Utils/index.js';
-import logger from '../Utils/logger.js';
 import { getBinaryNodeChild, getBinaryNodeChildren, getBinaryNodeChildString, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
 import { makeBusinessSocket } from './business.js';
 export const makeCommunitiesSocket = (config) => {
     const sock = makeBusinessSocket(config);
+    const { logger } = config;
     const { authState, ev, query, upsertMessage } = sock;
     const communityQuery = async (jid, type, content) => query({
         tag: 'iq',
@@ -56,16 +56,16 @@ export const makeCommunitiesSocket = (config) => {
         return data;
     };
     async function parseGroupResult(node) {
-        logger.info({ node }, 'parseGroupResult');
+        logger.trace({ node }, 'parseGroupResult');
         const groupNode = getBinaryNodeChild(node, 'group');
         if (groupNode) {
             try {
-                logger.info({ groupNode }, 'groupNode');
+                logger.trace({ groupNode }, 'groupNode');
                 const metadata = await sock.groupMetadata(`${groupNode.attrs.id}@g.us`);
                 return metadata ? metadata : Optional.empty();
             }
             catch (error) {
-                console.error('Error parsing group metadata:', error);
+                logger.warn({ err: error }, 'failed to parse community group metadata');
                 return Optional.empty();
             }
         }

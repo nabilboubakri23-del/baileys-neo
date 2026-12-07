@@ -14,8 +14,6 @@ import { randomUUID } from 'crypto';
  *
  * Context flags are set on the real content first, then wrappers are applied from
  * the inside out: template > lottie > view once > spoiler > group status.
- *
- * Baileys-Neo. Flags from itsliaaa/baileys (MIT), reorganized and validated.
  */
 
 export const MESSAGE_FLAGS = Object.freeze([

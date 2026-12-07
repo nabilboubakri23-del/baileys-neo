@@ -10,7 +10,6 @@ import { getAdditionalNode, isLidUser, isPnUser } from '../WABinary/index.js';
  *   secureMetaServiceLabel: true business (biz) node, shown by WhatsApp as a Meta-secured
  *                                service label. Skipped when the message already gets a biz node.
  *
- * Baileys-Neo. Options from itsliaaa/baileys (MIT).
  *
  * @param {string} jid destination chat
  * @param {object} content the content passed to sendMessage

@@ -4,8 +4,6 @@
  *
  * Memory grows with every message stored. On busy bots set `maxMessagesPerChat`
  * and/or `storeHistory: false`, or keep only what you need yourself.
- *
- * Baileys-Neo. Based on the original Baileys store (MIT) and the ESM port in itsliaaa/baileys (MIT).
  */
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
