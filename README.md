@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.6.1 &mdash; by NABIL (NEO)
+  <strong>Baileys-Neo</strong> &mdash; WhatsApp Web API library with rich AI messages &mdash; v2.7.0 &mdash; by NABIL (NEO)
 </p>
 
 <p align="center">
@@ -537,24 +537,52 @@ await sock.sendMessage(jid, {
 
 ### Unified Media Engine
 
-`createMediaEngine()` provides one typed facade over the existing media preparation and upload pipeline for images, video, audio, stickers and documents. It preserves the same encryption, media caching, thumbnail generation and newsletter-specific behavior used by message builders. `prepareMany()` prepares album entries sequentially to keep their order stable and avoid unbounded concurrent uploads; pass a newsletter `jid` in options to use the existing channel upload path. Device-assisted re-upload can be connected through the optional `reupload` callback.
+One layer for every kind of media: image, video, audio, sticker, document, albums and channel (newsletter) media. It sits on the library's own encryption and upload pipeline, so caching, thumbnails and channel uploads behave exactly as in `sendMessage`, and adds validation, ordered albums with bounded concurrency, downloads that recover expired media, rehosting and lifecycle hooks.
 
 ```js
-const media = createMediaEngine({
-  upload: sock.waUploadToServer,
-  reupload: sock.reuploadRequest
-});
+import { createMediaEngineFromSocket } from 'baileys-neo'
 
-const preparedImage = await media.prepare({ image: { url: './photo.jpg' } }, { jid });
-const albumItems = await media.prepareMany([
-  { image: { url: './one.jpg' } },
-  { video: { url: './two.mp4' } }
-], { jid });
+const media = createMediaEngineFromSocket(sock, {
+  concurrency: 3,                                  // parallel uploads, output keeps input order
+  limits: { video: 64 * 1024 * 1024 },             // optional per-type byte limits (413 when exceeded)
+  onEvent: ({ stage, type, target, durationMs }) => logger.debug({ stage, type, target, durationMs })
+})
 
-console.log(media.detect({ sticker: { url: './sticker.webp' } })); // 'sticker'
+// Send: classic Baileys shape or the engine's { type, source } shape
+await media.send(jid, { type: 'image', source: { url: './photo.jpg' }, caption: 'Hello' })
+await media.send(jid, { document: { url: './report.pdf' }, fileName: 'report.pdf' })
+
+// Albums: 2 to 30 images/videos, validated before anything is uploaded
+await media.sendAlbum(jid, [
+  { image: { url: './one.jpg' }, caption: 'One' },
+  { type: 'video', source: { url: './two.mp4' } }
+])
+
+// Prepare without sending (a channel jid uses the unencrypted channel upload automatically)
+const { imageMessage } = await media.prepare({ image: { url: './cover.jpg' } }, { jid: '1203...@newsletter' })
+const { albumMessage, items } = await media.prepareAlbum([{ image: buf1 }, { image: buf2 }])
+
+// Download received media; expired media (404/410) is re-requested from the sender's device
+const buffer = await media.download(msg)
+const stream = await media.download(msg, { as: 'stream' })
+
+// Rehost: upload received media again as fresh media, e.g. forward a chat video to your channel
+const channelCopy = await media.rehost(msg, { jid: channelJid, overrides: { caption: 'New on the channel' } })
+await sock.relayMessage(channelJid, channelCopy, {})
 ```
 
-`prepareMany()` returns prepared message payloads in input order; pass those payloads to the library's album/message builder as appropriate.
+| Method | What it does |
+| --- | --- |
+| `detect(content)` / `detectMessage(message)` | Media type of sendable content or of a received message (view-once and other wrappers included) |
+| `normalize(content)` / `validate(content)` | Convert to the classic shape; check type, source and size limits |
+| `prepare(content, { jid })` | Encrypt (or raw-upload for channels) and return the prepared `proto.Message` |
+| `prepareMany(items)` / `prepareAlbum(items)` | Several items in input order with bounded concurrency; albums also return `expectedImageCount`/`expectedVideoCount` |
+| `send(jid, content)` / `sendAlbum(jid, items)` | Validate, then send through `sock.sendMessage` |
+| `download(message, { as, reuploadOnExpired })` | Decrypted buffer or stream, recovering expired media through `sock.updateMediaMessage` |
+| `toContent(message)` / `rehost(message, options)` | Turn received media back into sendable content, or into a freshly uploaded message |
+| `reupload(message)` | Ask the sender's device to re-upload media |
+
+`createMediaEngine({ upload, reupload, send, defaults, limits, concurrency, maxAlbumItems, onEvent })` builds the same engine without a socket. Hooks receive `prepare:*`, `download:*` and `reupload:*` stages; a hook that throws is logged and never breaks delivery.
 
 ### Product Message
 
@@ -1403,6 +1431,7 @@ On top of the Baileys 7.1.1 core:
 - Chainable builders: `Button`, `ButtonV2`, `Carousel`, `AIRich`, and `createExternalAdReply`.
 - Sticker packs, `newsletterFetchAllSubscribe`, member labels.
 - `@napi-rs/image` as an image backend next to sharp and jimp, with `setImageProcessingLibrary` to choose one.
+- Unified Media Engine (`createMediaEngineFromSocket`): one validated layer for image, video, audio, sticker, document, album and channel media, with ordered concurrent uploads, expired-media recovery, rehosting and lifecycle hooks.
 - Channel (newsletter) media: server-generated thumbnails and video transcoding like WA Web; voice notes and audio get duration, waveform and background.
 - `makeInMemoryStore` (optional, with per-chat message limits, atomic save and `stats()`).
 - Message options: `spoiler`, `groupStatus`, `isLottie`, `viewOnceV2`, `interactiveAsTemplate`, `ai`, `secureMetaServiceLabel`; button icons and shorthand buttons; status mentions for LID users.

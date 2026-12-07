@@ -1,7 +1,7 @@
 {
   "name": "baileys-neo",
   "type": "module",
-  "version": "2.6.1",
+  "version": "2.7.0",
   "description": "Baileys-Neo by NABIL: WhatsApp Web API library on the Baileys 7.1.1 base, with interactive and button messages, carousels, AI rich responses, message builders, SQLite and single-file auth states.",
   "keywords": [
     "whatsapp",

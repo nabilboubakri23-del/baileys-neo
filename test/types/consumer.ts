@@ -8,6 +8,8 @@ import makeWASocket, {
     Carousel,
     createAdReply,
     createExternalAdReply,
+    createMediaEngine,
+    createMediaEngineFromSocket,
     DisconnectReason,
     extractVideoThumb,
     getImageProcessingLibraryName,
@@ -25,6 +27,7 @@ import makeWASocket, {
     useSqliteAuthState,
     type AnyMessageContent,
     type InteractiveButton,
+    type MediaEngineEvent,
     type WAMessage,
     type WASocket
 } from '../../src/index.js'
@@ -197,3 +200,24 @@ async function libraryFixes(sock: ReturnType<typeof makeWASocket>, jid: string) 
     return [stickerPackMessage, animated]
 }
 void libraryFixes
+
+// Unified Media Engine (v2.7.0)
+async function unifiedMedia(sock: ReturnType<typeof makeWASocket>, jid: string, received: WAMessage) {
+    const media = createMediaEngineFromSocket(sock, {
+        concurrency: 3,
+        limits: { video: 64 * 1024 * 1024 },
+        onEvent: (event: MediaEngineEvent) => void event.durationMs
+    })
+    const image: proto.Message = await media.prepare({ type: 'image', source: { url: './photo.jpg' }, caption: 'hi' }, { jid })
+    const album = await media.prepareAlbum([{ image: { url: './a.jpg' } }, { video: { url: './b.mp4' } }])
+    const imageCount: number = album.albumMessage.expectedImageCount
+    const buffer: Buffer = await media.download(received)
+    const stream = await media.download(received, { as: 'stream' })
+    const channelCopy: proto.Message = await media.rehost(received, { jid: '1203@newsletter', overrides: { caption: 'x' } })
+    await media.sendAlbum(jid, [{ image: Buffer.alloc(1) }, { image: Buffer.alloc(1) }])
+    const plain = createMediaEngine({ upload: sock.waUploadToServer })
+    // @ts-expect-error: limits only accept known media types
+    createMediaEngine({ upload: sock.waUploadToServer, limits: { gif: 1 } })
+    return [image, imageCount, buffer, stream, channelCopy, plain]
+}
+void unifiedMedia

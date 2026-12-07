@@ -33,3 +33,4 @@ export * from './reconnect.js';
 export * from './rich-messages.js';
 export * from './sticker-pack.js';
 export * from './sticker-pack-message.js';
+export * from './media-engine.js';
