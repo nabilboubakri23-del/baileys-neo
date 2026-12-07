@@ -941,14 +941,6 @@ export const makeMessagesSocket = (config) => {
                 stanza.content.push(...additionalNodes);
             }
 
-            const isPrivate = !isGroup && !isStatus && !isNewsletter;
-            if (isPrivate) {
-                stanza.content.push({
-                    tag: 'bot',
-                    attrs: { biz_bot: '1' }
-                });
-            }
-
             const buttonType = getButtonType(message);
             if (buttonType && !isNewsletter && !isStatus) {
                 const bizNodes = getAdditionalNode(buttonType);
