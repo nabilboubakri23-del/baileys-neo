@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 are now complete. `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
+Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 were complete; Phase 3.2 added the single send step and the message type registry (346). `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
 
 ## When a feature is complete
 
@@ -23,7 +23,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | --- | --- | --- | --- | --- | --- |
 | Connection | Socket lifecycle, pairing, reconnection and session events | 24 | 24 | 0 | 0 |
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 13 | 0 | 0 |
-| Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat | 44 | 44 | 0 | 0 |
+| Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat, message types | 50 | 50 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 43 | 0 | 0 |
 | Groups | Groups and communities | 42 | 42 | 0 | 0 |
@@ -34,7 +34,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 10 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 8 | 0 | 0 |
-| **Total** | | **340** | **340** | **0** | **0** |
+| **Total** | | **346** | **346** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -117,7 +117,7 @@ Reference: [Authentication](api/auth.md). Tests: `test/auth-api.test.mjs`, `test
 
 Sending, receiving, receipts, presence, polls, edits, Keep in Chat.
 
-Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`.
+Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`, `test/message-pipeline.test.mjs`.
 
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -128,6 +128,7 @@ Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`.
 | `relayMessage` | sock | Yes | Yes | No | Complete |
 | `requestPlaceholderResend` | sock | Yes | Yes | No | Complete |
 | `sendMessage` | sock | Yes | Yes | Yes | Complete |
+| `sendPreparedMessage` | sock | Yes | Yes | No | Complete |
 | `sendPresenceUpdate` | sock | Yes | Yes | No | Complete |
 | `sendReceipt` | sock | Yes | Yes | No | Complete |
 | `sendReceipts` | sock | Yes | Yes | No | Complete |
@@ -137,6 +138,7 @@ Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`.
 | `cleanMessage` | Utils | Yes | Yes | No | Complete |
 | `decryptEventResponse` | Utils | Yes | Yes | No | Complete |
 | `decryptPollVote` | Utils | Yes | Yes | No | Complete |
+| `detectMessageTypes` | Utils | Yes | Yes | No | Complete |
 | `extractMessageContent` | Utils | Yes | Yes | No | Complete |
 | `generateForwardMessageContent` | Utils | Yes | Yes | No | Complete |
 | `generateMessageID` | Utils | Yes | Yes | No | Complete |
@@ -148,6 +150,7 @@ Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`.
 | `getAggregateVotesInPollMessage` | Utils | Yes | Yes | No | Complete |
 | `getContentType` | Utils | Yes | Yes | Yes | Complete |
 | `getKeepInChatEditAttribute` | Utils | Yes | Yes | No | Complete |
+| `getMessageTypeEntry` | Utils | Yes | Yes | No | Complete |
 | `hasMessageFlags` | Utils | Yes | Yes | No | Complete |
 | `isKeptInChat` | Utils | Yes | Yes | No | Complete |
 | `isRealMessage` | Utils | Yes | Yes | No | Complete |
@@ -155,7 +158,10 @@ Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`.
 | `KeepType` | Utils | Yes | Yes | No | Complete |
 | `MESSAGE_ALIASES` | Utils | Yes | Yes | No | Complete |
 | `MESSAGE_EDIT_WINDOW_SECONDS` | Utils | Yes | Yes | No | Complete |
+| `MESSAGE_ENTRY_POINTS` | Utils | Yes | Yes | No | Complete |
 | `MESSAGE_FLAGS` | Utils | Yes | Yes | No | Complete |
+| `MESSAGE_MODIFIERS` | Utils | Yes | Yes | No | Complete |
+| `MESSAGE_TYPES` | Utils | Yes | Yes | No | Complete |
 | `MESSAGE_WRAPPERS` | Utils | Yes | Yes | No | Complete |
 | `normalizeMessageAliases` | Utils | Yes | Yes | No | Complete |
 | `normalizeMessageContent` | Utils | Yes | Yes | No | Complete |

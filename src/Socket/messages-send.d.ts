@@ -26,35 +26,59 @@ export declare const messageAckKey: (jid: string, id: string) => string;
 /* ---- Baileys-Neo: members the socket adds on top of the Baileys messages socket ---- */
 /**
  * Baileys-Neo `sendMessage`: everything Baileys sends, plus the Neo message options, the
- * interactive / rich content handled by the message builders, a group status
- * (resolves to the message id) and a status that mentions an array of chats.
+ * interactive / rich content handled by the message builders, a group status (resolves to the
+ * message id in 2.x, a WAMessage in v3) and a status that mentions an array of chats.
  */
 export type NeoSendMessage = {
     (jid: string, content: NeoGroupStatusContent & NeoMessageOptions, options?: MiscMessageGenerationOptions): Promise<string>;
     (jids: string[], content: StatusMentionContent, options?: MiscMessageGenerationOptions): Promise<WAMessage>;
     (jid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions): Promise<WAMessage | undefined>;
 };
+/**
+ * What the AI rich helpers resolve to: the sent WAMessage. `messageId` (the same as `key.id`) is
+ * kept from the earlier `{ message, messageId }` result.
+ */
+export type RichSendResult = WAMessage & {
+    /** @deprecated Use `key.id`. */
+    readonly messageId: string;
+};
+/** Options of `sendPreparedMessage`. */
+export type SendPreparedMessageOptions = Partial<MessageRelayOptions> & {
+    /** Message id when `message` is a proto message (generated otherwise) */
+    messageId?: string;
+    /** Message to quote when `message` is a proto message */
+    quoted?: WAMessage;
+    /** The sendMessage content it came from; its labels (`ai`, `secureMetaServiceLabel`) become stanza nodes */
+    content?: AnyMessageContent;
+};
 export interface NeoMessagesSendExtensions {
     sendMessage: NeoSendMessage;
+    /**
+     * Relay a message that is already built, through the same step `sendMessage` ends with: label
+     * nodes, the own-message event (`emitOwnEvents`) and a WAMessage result. `message` is a proto
+     * message or a WAMessage. The Neo handlers, the AI rich helpers, the builders and
+     * `sendAdvancedMessage` all send through it.
+     */
+    sendPreparedMessage: (jid: string, message: proto.IMessage | WAMessage, options?: SendPreparedMessageOptions) => Promise<WAMessage>;
     /** Message builders used by `sendMessage` (also `sendStatusWhatsApp`). */
     messageBuilders: MessageBuilders;
     /** Post a status that mentions users (PN or LID) and groups. */
     sendStatusMentions: (content: StatusMentionContent, jids: string[], options?: StatusMentionOptions) => Promise<WAMessage>;
     /** AI rich table: a header row, then rows. */
-    sendTable: (jid: string, title: string, headers: string[], rows: unknown[][], quoted?: RichQuotedMessage, options?: TableOptions) => Promise<RichMessageResult>;
+    sendTable: (jid: string, title: string, headers: string[], rows: unknown[][], quoted?: RichQuotedMessage, options?: TableOptions) => Promise<RichSendResult>;
     /** AI rich table through the unified response (see `generateTableContentV2` for the input). */
-    sendTableV2: (jid: string, table: string[], quoted?: RichQuotedMessage, options?: TableV2Options) => Promise<RichMessageResult>;
-    sendList: (jid: string, title: string, items: (unknown | unknown[])[], quoted?: RichQuotedMessage, options?: TableOptions) => Promise<RichMessageResult>;
-    sendCodeBlock: (jid: string, code: string, quoted?: RichQuotedMessage, options?: CodeBlockOptions) => Promise<RichMessageResult>;
-    sendCodeBlockV2: (jid: string, code: string, quoted?: RichQuotedMessage, options?: CodeBlockV2Options) => Promise<RichMessageResult>;
-    sendLink: (jid: string, text: string, links: RichLink[], quoted?: RichQuotedMessage, options?: LinkOptions) => Promise<RichMessageResult>;
-    sendLinkV2: (jid: string, text: string, links: RichLink[], quoted?: RichQuotedMessage, options?: LinkV2Options) => Promise<RichMessageResult>;
-    sendLatex: (jid: string, quoted: RichQuotedMessage | undefined, options: LatexOptions) => Promise<RichMessageResult>;
-    sendLatexImage: (jid: string, quoted: RichQuotedMessage | undefined, options: LatexOptions, renderLatexToPng: RenderLatexToPng, uploadFn: LatexUploadFunction) => Promise<RichMessageResult>;
-    sendLatexInlineImage: (jid: string, quoted: RichQuotedMessage | undefined, options: LatexOptions, renderLatexToPng: RenderLatexToPng, uploadFn: LatexUploadFunction) => Promise<RichMessageResult>;
-    sendRichMessage: (jid: string, submessages: RichSubMessage[], quoted?: RichQuotedMessage) => Promise<RichMessageResult>;
+    sendTableV2: (jid: string, table: string[], quoted?: RichQuotedMessage, options?: TableV2Options) => Promise<RichSendResult>;
+    sendList: (jid: string, title: string, items: (unknown | unknown[])[], quoted?: RichQuotedMessage, options?: TableOptions) => Promise<RichSendResult>;
+    sendCodeBlock: (jid: string, code: string, quoted?: RichQuotedMessage, options?: CodeBlockOptions) => Promise<RichSendResult>;
+    sendCodeBlockV2: (jid: string, code: string, quoted?: RichQuotedMessage, options?: CodeBlockV2Options) => Promise<RichSendResult>;
+    sendLink: (jid: string, text: string, links: RichLink[], quoted?: RichQuotedMessage, options?: LinkOptions) => Promise<RichSendResult>;
+    sendLinkV2: (jid: string, text: string, links: RichLink[], quoted?: RichQuotedMessage, options?: LinkV2Options) => Promise<RichSendResult>;
+    sendLatex: (jid: string, quoted: RichQuotedMessage | undefined, options: LatexOptions) => Promise<RichSendResult>;
+    sendLatexImage: (jid: string, quoted: RichQuotedMessage | undefined, options: LatexOptions, renderLatexToPng: RenderLatexToPng, uploadFn: LatexUploadFunction) => Promise<RichSendResult>;
+    sendLatexInlineImage: (jid: string, quoted: RichQuotedMessage | undefined, options: LatexOptions, renderLatexToPng: RenderLatexToPng, uploadFn: LatexUploadFunction) => Promise<RichSendResult>;
+    sendRichMessage: (jid: string, submessages: RichSubMessage[], quoted?: RichQuotedMessage) => Promise<RichSendResult>;
     /** Resend a unified response captured with `captureUnifiedResponse`. */
-    sendUnifiedResponse: (jid: string, quoted: RichQuotedMessage | undefined, captured: CapturedUnifiedResponse) => Promise<RichMessageResult>;
+    sendUnifiedResponse: (jid: string, quoted: RichQuotedMessage | undefined, captured: CapturedUnifiedResponse) => Promise<RichSendResult>;
     captureUnifiedResponse: typeof captureUnifiedResponse;
     /** Send any message from one spec: { type: 'interactive' | 'list' | 'carousel' | 'poll' | 'image' | ... }. */
     sendAdvancedMessage: MessageCompat['send'];

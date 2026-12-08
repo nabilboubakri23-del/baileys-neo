@@ -15,6 +15,7 @@ import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
 import { captureUnifiedResponse, generateCodeBlockContent, generateCodeBlockContentV2, generateLatexContent, generateLatexImageContent, generateLatexInlineImageContent, generateLinkContent, generateLinkContentV2, generateListContent, generateRichMessageContent, generateTableContent, generateTableContentV2, generateUnifiedResponseContent } from '../Utils/rich-messages.js';
 import { isSameNewsletterUpload, newsletterMediaHandles } from '../Utils/newsletter-media.js';
 import { getMessageReportingToken, shouldIncludeReportingToken } from '../Utils/reporting-utils.js';
+import { detectMessageTypes, getMessageTypeEntry } from '../Utils/message-types.js';
 import { commitTcTokenWithIndex, isTcTokenExpired, resolveIssuanceJid, resolveTcTokenJid, shouldSendNewTcToken, storeTcTokensFromIqResult } from '../Utils/tc-token-utils.js';
 import { areJidsSameUser, assertNodeErrorFree, getAdditionalNode, getBinaryNodeChild, isHostedLidUser, isHostedPnUser, isJidBot, isJidBroadcast, isJidGroup, isJidMetaAI, isJidNewsletter, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser, PSA_WID, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { USyncQuery, USyncUser } from '../WAUSync/index.js';
@@ -26,6 +27,9 @@ import { makeNewsletterSocket } from './newsletter.js';
 const getButtonType = getInteractiveBizType;
 /** Baileys-Neo: ai / secureMetaServiceLabel nodes (see Utils/message-labels.js). */
 const getLabelNodes = (jid, content, message) => getMessageLabelNodes(jid, content, message, { hasBizNode: !!getButtonType(message) });
+// Baileys-Neo (NABIL): the AI rich helpers resolved to `{ message, messageId }` before they returned a
+// WAMessage; `messageId` stays readable (not enumerable) so that code keeps working. Deprecated.
+const withMessageId = (msg) => Object.defineProperty(msg, 'messageId', { get: () => msg.key.id, enumerable: false, configurable: true });
 const { AssociationType } = proto.MessageAssociation;
 const NEWSLETTER_MEDIA_TYPES = new Set([
     'audio',
@@ -1250,7 +1254,24 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         return result;
     };
     const waUploadToServer = getWAUploadToServer(config, refreshMediaConn);
-    const messageBuilders = new MessageBuilders(waUploadToServer, relayMessage, config, sock);
+    // Baileys-Neo (NABIL): the single relay step for a message that is already built. The Neo
+    // handlers inside sendMessage, the AI rich helpers, the builders and the compat layer all end
+    // here, so each one gets the same label nodes, the same own-message event and a WAMessage.
+    // `message` is a proto message (wrapped into a WAMessage here) or a WAMessage built earlier.
+    const sendPreparedMessage = async (jid, message, options = {}) => {
+        if (!message || typeof message !== 'object') {
+            throw new Boom('sendPreparedMessage needs a message object', { statusCode: 400 });
+        }
+        const { messageId, quoted, content, additionalNodes = [], ...relayOptions } = options;
+        const fullMsg = message.key && message.message
+            ? message
+            : generateWAMessageFromContent(jid, message, { quoted, userJid: authState.creds.me.id, messageId });
+        const nodes = [...additionalNodes, ...(content ? getLabelNodes(jid, content, fullMsg.message) : [])];
+        await relayMessage(jid, fullMsg.message, { ...relayOptions, messageId: fullMsg.key.id, additionalNodes: nodes });
+        emitOwnMessage(fullMsg);
+        return fullMsg;
+    };
+    const messageBuilders = new MessageBuilders(waUploadToServer, relayMessage, config, sock, (...args) => sendPreparedMessage(...args));
     const waitForMsgMediaUpdate = bindWaitForEvent(ev, 'messages.media-update');
     const clearMessageAcks = () => {
         const error = new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed });
@@ -1407,6 +1428,11 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             }
             // Baileys-Neo (NABIL): content names used by other forks
             content = normalizeMessageAliases(content);
+            // Baileys-Neo (NABIL): content naming two message types sends only the first; say so
+            const contentTypes = detectMessageTypes(content);
+            if (contentTypes.length > 1 && getMessageTypeEntry(contentTypes[0])?.group !== 'neo') {
+                logger.warn({ jid, types: contentTypes }, `message content names several message types; only "${contentTypes[0]}" is sent`);
+            }
             // Baileys-Neo: interactive, carousel, product, payment, album, event, poll result, group story
             const { quoted } = options;
             const detectedType = messageBuilders.detectType(content);
@@ -1438,10 +1464,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                         return await messageBuilders.handleGroupStory(content, jid, quoted, options);
                 }
                 processedContent = applyMessageFlags(processedContent, content);
-                const msg = await generateWAMessageFromContent(jid, processedContent, { quoted, userJid, upload: waUploadToServer });
-                const labelNodes = getLabelNodes(jid, content, msg.message);
-                await relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: labelNodes });
-                return msg;
+                return sendPreparedMessage(jid, processedContent, { quoted, content });
             }
             if (typeof content === 'object' &&
                 'disappearingMessagesInChat' in content &&
@@ -1618,66 +1641,55 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 return fullMsg;
             }
         },
+        sendPreparedMessage,
         // ---- Baileys-Neo: AI rich response messages ----
         sendTable: async (jid, title, headers, rows, quoted, options = {}) => {
             const { message, messageId } = generateTableContent(title, headers, rows, quoted, options);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendTableV2: async (jid, table, quoted, options = {}) => {
             const { message, messageId } = generateTableContentV2(table, quoted, options);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendList: async (jid, title, items, quoted, options = {}) => {
             const { message, messageId } = generateListContent(title, items, quoted, options);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendCodeBlock: async (jid, code, quoted, options = {}) => {
             const { message, messageId } = generateCodeBlockContent(code, quoted, options);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendCodeBlockV2: async (jid, code, quoted, options = {}) => {
             const { message, messageId } = generateCodeBlockContentV2(code, quoted, options);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendLink: async (jid, text, links, quoted, options = {}) => {
             const { message, messageId } = generateLinkContent(text, links, quoted, options);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendLinkV2: async (jid, text, links, quoted, options = {}) => {
             const { message, messageId } = generateLinkContentV2(text, links, quoted, options);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendLatex: async (jid, quoted, options) => {
             const { message, messageId } = generateLatexContent(quoted, options);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendLatexImage: async (jid, quoted, options, renderLatexToPng, uploadFn) => {
             const { message, messageId } = await generateLatexImageContent(quoted, options, uploadFn, renderLatexToPng);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendLatexInlineImage: async (jid, quoted, options, renderLatexToPng, uploadFn) => {
             const { message, messageId } = await generateLatexInlineImageContent(quoted, options, uploadFn, renderLatexToPng);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendRichMessage: async (jid, submessages, quoted, options = {}) => {
             const { message, messageId } = generateRichMessageContent(submessages, quoted);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         sendUnifiedResponse: async (jid, quoted, captured) => {
             const { message, messageId } = generateUnifiedResponseContent(quoted, captured);
-            await relayMessage(jid, message, { messageId });
-            return { message, messageId };
+            return withMessageId(await sendPreparedMessage(jid, message, { messageId }));
         },
         captureUnifiedResponse
     };

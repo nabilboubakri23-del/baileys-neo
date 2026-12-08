@@ -2,9 +2,10 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Sending, receiving, receipts, presence, polls, events, edits and Keep in Chat. Every API on this page is covered by `test/messaging-api.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors). A socket method that needs a paired session throws 428 (`Not authenticated`) without one.
+Sending, receiving, receipts, presence, polls, events, edits and Keep in Chat. Every API on this page is covered by `test/messaging-api.test.mjs` and `test/message-pipeline.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors). A socket method that needs a paired session throws 428 (`Not authenticated`) without one.
 
-- [Sending](#sending): `sendMessage`, `relayMessage`, `sendStatusMentions`
+- [Sending](#sending): `sendMessage`, `sendPreparedMessage`, `relayMessage`, `sendStatusMentions`
+- [Message types](#message-types): `MESSAGE_TYPES`, `MESSAGE_MODIFIERS`, `MESSAGE_ENTRY_POINTS`, `detectMessageTypes`, `getMessageTypeEntry`
 - [Receipts](#receipts): `sendReceipt`, `sendReceipts`, `readMessages`
 - [Presence and calls](#presence-and-calls): `sendPresenceUpdate`, `presenceSubscribe`, `rejectCall`
 - [History and placeholders](#history-and-placeholders): `fetchMessageHistory`, `requestPlaceholderResend`
@@ -33,6 +34,25 @@ Builds, encrypts and sends a message. `content` takes one of the shapes in the R
 
 Returns the sent `WAMessage` (its `key.id` is the stanza id). Throws 400 for content it cannot build, 428 when the socket is not open, and the media errors (502, 504) for an upload that fails.
 
+A content object that names two message types (for example `text` and `location`) sends the first one in the order of [Messages](../MESSAGES.md) and logs a warning.
+
+### `sendPreparedMessage(jid, message, options?)`
+
+Sends a message that is already built through the same step the Neo handlers, the AI rich helpers, the builders and `sendAdvancedMessage` use: the label nodes, the own-message event (`emitOwnEvents`) and a `WAMessage` result. `message` is a `proto.IMessage` (wrapped into a `WAMessage` here) or a `WAMessage` (relayed as it is).
+
+| Option | Meaning |
+| --- | --- |
+| `messageId` | Id for a `proto.IMessage` (generated otherwise) |
+| `quoted` | Message to quote, for a `proto.IMessage` |
+| `content` | The `sendMessage` content it came from; its labels (`ai`, `secureMetaServiceLabel`) become stanza nodes |
+| `additionalNodes`, `additionalAttributes`, `statusJidList`, ... | Passed to `relayMessage` |
+
+Returns the sent `WAMessage`. Throws 400 when `message` is not an object.
+
+```js
+const msg = await sock.sendPreparedMessage(jid, { conversation: 'Built elsewhere' })
+```
+
 ### `relayMessage(jid, message, options?)`
 
 Sends an already built `proto.IMessage` as it is. Options: `messageId`, `participant` (resend to one device), `additionalAttributes` and `additionalNodes` for the stanza, `useUserDevicesCache`, `useCachedGroupMetadata`, `statusJidList`. Returns the message id. Use it to resend a captured message or a payload built with the helpers below.
@@ -47,6 +67,22 @@ Posts `content` (text, image, video or audio) as a status visible to the mention
 | 428 | Not paired |
 
 A failed notice to one chat is logged and the others are still sent.
+
+## Message types
+
+The registry of every message `sendMessage` sends, in the order it checks them. The full table, generated from it, is [Messages](../MESSAGES.md).
+
+| Name | Meaning |
+| --- | --- |
+| `MESSAGE_TYPES` | Every type: `type`, the content `key` that selects it, its `group` (`neo`, `content`, `reply`, `media`), the message it `builds` and the other entry points (`also`) |
+| `MESSAGE_MODIFIERS` | Fields that change how a type is sent (`viewOnce`, `ephemeral`, `mentions`, `edit`, flags, labels ...) |
+| `MESSAGE_ENTRY_POINTS` | The entry points other than `sendMessage` |
+| `detectMessageTypes(content)` | The types a content object names, in check order; `[]` for none |
+| `getMessageTypeEntry(type)` | The registry entry for a type name, or `undefined` |
+
+```js
+detectMessageTypes({ text: 'hi', poll: { name: 'Lunch?', values: ['Yes', 'No'] } }) // ['text', 'poll']: text is sent
+```
 
 ## Receipts
 

@@ -24,10 +24,14 @@ type ContentOf<K extends PropertyKey> = Extract<NeoMessageContent, Record<K, unk
  */
 export declare class MessageBuilders {
     relayMessage: (jid: string, message: proto.IMessage, options: MessageRelayOptions) => Promise<string>;
+    /** The socket's single send step; the handlers relay through it when it is set. */
+    sendPreparedMessage?: (jid: string, message: proto.IMessage | WAMessage, options?: Partial<MessageRelayOptions>) => Promise<WAMessage>;
     waUploadToServer: WAMediaUploadFunction;
     config: SocketConfig;
     sock: MessageBuildersSocket;
-    constructor(waUploadToServer: WAMediaUploadFunction, relayMessageFn: (jid: string, message: proto.IMessage, options: MessageRelayOptions) => Promise<string>, config: SocketConfig, sock: MessageBuildersSocket);
+    constructor(waUploadToServer: WAMediaUploadFunction, relayMessageFn: (jid: string, message: proto.IMessage, options: MessageRelayOptions) => Promise<string>, config: SocketConfig, sock: MessageBuildersSocket, sendPreparedMessageFn?: (jid: string, message: proto.IMessage | WAMessage, options?: Partial<MessageRelayOptions>) => Promise<WAMessage>);
+    /** Relay a built WAMessage through `sendPreparedMessage` (or `relayMessage`) and resolve to it. */
+    relay(jid: string, msg: WAMessage, options?: Partial<MessageRelayOptions>): Promise<WAMessage>;
     /** Which builder handles the content, or `null` for the regular send path. */
     detectType(content: AnyMessageContent | Record<string, unknown>): MessageBuilderType | null;
     handlePayment(content: ContentOf<'requestPaymentMessage'>, quoted?: Quoted): Promise<proto.IMessage>;
@@ -44,6 +48,7 @@ export declare class MessageBuilders {
     handleEvent(content: ContentOf<'eventMessage'>, jid: string, quoted?: Quoted): Promise<WAMessage>;
     handlePollResult(content: ContentOf<'pollResultMessage'>, jid: string, quoted?: Quoted): Promise<WAMessage>;
     /** Posts a group status; resolves to the relayed message id. */
+    /** Resolves to the message id (a WAMessage in v3). */
     handleGroupStory(content: ContentOf<'groupStatusMessage'>, jid: string, quoted?: Quoted, options?: Record<string, unknown>): Promise<string>;
     /**
      * Post a status and mention users (PN or LID) and groups in it.

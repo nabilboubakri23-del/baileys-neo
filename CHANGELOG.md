@@ -6,6 +6,19 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3.2, unified message system (see `docs/ARCHITECTURE-AUDIT.md`, findings M1 to M5). By NABIL (NEO). No payload changed: the 64 send-path snapshots are identical apart from the return values listed below.
+
+### Added
+- `sock.sendPreparedMessage(jid, message, options?)`: the single relay step for a message that is already built (a `proto.IMessage` or a `WAMessage`), with label nodes, the own-message event and a `WAMessage` result. The Neo handlers in `sendMessage`, the AI rich helpers, `Button`, `ButtonV2`, `Carousel`, `AIRich` and `sendAdvancedMessage` now send through it instead of calling `relayMessage` directly (M2).
+- Message type registry (`src/Utils/message-types.js`): `MESSAGE_TYPES`, `MESSAGE_MODIFIERS`, `MESSAGE_ENTRY_POINTS`, `detectMessageTypes`, `getMessageTypeEntry` (M5), and `docs/MESSAGES.md` generated from it by `scripts/generate-message-docs.mjs`.
+- `sendMessage` logs a warning when core content names two message types; only the first was ever sent (M4).
+
+### Changed
+- The AI rich helpers (`sendTable`, `sendList`, `sendCodeBlock`, `sendLink`, `sendRichMessage` and their variants) resolve to the sent `WAMessage`; `messageId` is still readable on it (deprecated, use `key.id`) (M3).
+- Messages sent by the Neo handlers, the AI rich helpers and the builders now emit the own-message event (`messages.upsert`, type `append`) like every other `sendMessage`, when `emitOwnEvents` is on.
+- Status mention notices are relayed with the id of the message that was built for them.
+- A group status and `AIRich.send` still resolve to the message id in 2.x; they move to `WAMessage` in v3.
+
 Phase 3.1, safety net (see `docs/ARCHITECTURE-AUDIT.md`). By NABIL (NEO). No library code changed; no payload changed.
 
 ### Added

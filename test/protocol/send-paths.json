@@ -1199,7 +1199,7 @@
 	},
 	"sendTable": {
 		"via": "rich",
-		"returns": "{ message, messageId }",
+		"returns": "WAMessage",
 		"delivered": [
 			{
 				"to": "target",
@@ -1223,7 +1223,7 @@
 	},
 	"sendList": {
 		"via": "rich",
-		"returns": "{ message, messageId }",
+		"returns": "WAMessage",
 		"delivered": [
 			{
 				"to": "target",
@@ -1246,7 +1246,7 @@
 	},
 	"sendCodeBlock": {
 		"via": "rich",
-		"returns": "{ message, messageId }",
+		"returns": "WAMessage",
 		"delivered": [
 			{
 				"to": "target",
@@ -1270,7 +1270,7 @@
 	},
 	"sendLink": {
 		"via": "rich",
-		"returns": "{ message, messageId }",
+		"returns": "WAMessage",
 		"delivered": [
 			{
 				"to": "target",
@@ -1295,7 +1295,7 @@
 	},
 	"sendRichMessage": {
 		"via": "rich",
-		"returns": "{ message, messageId }",
+		"returns": "WAMessage",
 		"delivered": [
 			{
 				"to": "target",

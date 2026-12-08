@@ -339,6 +339,8 @@ export const createMessageCompat = (sock, { types: initialTypes = {} } = {}) => 
         const plan = build(spec);
         if (plan.kind === 'content') return sock.sendMessage(jid, plan.content, options);
         const { message, messageId } = plan.build(options.quoted);
+        // Baileys-Neo (NABIL): the socket's single send step when it has one (a full WAMessage)
+        if (typeof sock.sendPreparedMessage === 'function') return sock.sendPreparedMessage(jid, message, { messageId });
         await sock.relayMessage(jid, message, { messageId });
         return {
             key: { remoteJid: jid, fromMe: true, id: messageId },
