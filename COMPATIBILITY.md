@@ -50,18 +50,18 @@ These features carry the highest risk that a correct payload is still refused or
 | Keep in Chat | `keep in chat`, `keep in chat (undo)` (`NEO_LIVE_KEEP_JID`) | Bookmark icon appears, then clears on undo |
 | Interactive as template | `interactive as template` | Button visible on Android, iOS and Web |
 
-Run only these with `NEO_LIVE_ONLY="ai rich: table,ai rich: code block,native flow,carousel,interactive as template"`.
+Set `NEO_LIVE_GROUP_JID` to repeat them in a test group, since some interactive formats behave differently in groups. Run only these with `NEO_LIVE_ONLY="ai rich: table,ai rich: code block,native flow,carousel,interactive as template"`.
 
 ## Standard messages
 
 | Feature | API | Payload | Live | Renders on |
 | --- | --- | --- | --- | --- |
-| Text, mentions, mention all | `text`, `mentions`, `mentionAll` | Yes | pending | All |
+| Text, mentions, mention all | `text`, `mentions`, `mentionAll` | Yes | 2026-12-08, 2.3000.1057620564, received, displayed (Android) | All |
 | Image, video, audio, voice note, sticker, document | `image`, `video`, `audio`, `sticker`, `document` | Yes | pending | All |
 | Location, contact, reaction | `location`, `contacts`, `react` | Yes | pending | All |
-| Poll | `poll` | Yes | pending | All |
+| Poll | `poll` | Yes | 2026-12-08, 2.3000.1057620564, delivered, displayed (Android) | All |
 | Edit, delete, pin | `edit`, `delete`, `pin` | Yes | pending | All |
-| Disappearing messages | `disappearingMessagesInChat`, `ephemeral` | Yes | pending | All |
+| Disappearing messages | `disappearingMessagesInChat`, `ephemeral` | Yes | 2026-12-08, 2.3000.1057620564, delivered, displayed (Android, `ephemeral`) | All |
 | ◎ Keep in Chat | `keepInChat`, `undo` | Yes | pending | Chats with disappearing messages only. Sent with `decrypt-fail="hide"`; releasing a keep on one's own message adds `edit="7"`, as WhatsApp Web does |
 | View once (v1, v2, v2 extension) | `viewOnce`, `viewOnceV2`, `viewOnceV2Extension` | Yes | pending | Mobile clients open view-once media; Web and Desktop show a placeholder |
 | Spoiler | `spoiler` | Yes | pending | Recent clients; older ones show the content as unsupported |
@@ -71,16 +71,16 @@ Run only these with `NEO_LIVE_ONLY="ai rich: table,ai rich: code block,native fl
 
 | Feature | API | Payload | Live | Renders on |
 | --- | --- | --- | --- | --- |
-| ◎ Native flow buttons (quick reply, URL, copy, call) | `interactiveButtons`, `interactiveMessage` | Yes | pending | Rendering of interactive messages from non-business accounts varies by client and region |
+| ◎ Native flow buttons (quick reply, URL, copy, call) | `interactiveButtons`, `interactiveMessage` | Yes | 2026-12-08, 2.3000.1057620564, received, displayed with quick reply button (Android) | Rendering of interactive messages from non-business accounts varies by client and region |
 | List (single select) | `interactiveMessage` | Yes | pending | Same as native flow buttons |
-| ◎ Carousel | `interactiveMessage.carouselMessage` | Yes | pending | Mobile clients |
-| ◎ Interactive as template | `interactiveAsTemplate` | Yes | pending | Same as native flow buttons |
+| ◎ Carousel | `interactiveMessage.carouselMessage` | Yes | 2026-12-08, 2.3000.1057620564, received, not displayed (Android, cards without media header); image-card variant to test | Mobile clients |
+| ◎ Interactive as template | `interactiveAsTemplate` | Yes | 2026-12-08, 2.3000.1057620564, fail: library bug, fixed in v2.16.0; re-run pending | Same as native flow buttons |
 | Album | `album` | Yes | pending | All |
 | Event | `event` | Yes | pending | All |
 | Sticker pack | `makeStickerPack` | Yes | pending | Recent mobile clients |
 | Group status | `groupStatus` | Yes | pending | Recent clients |
-| ◎ AI rich responses (tables, code, lists, links) | `AIRich`, rich content | Yes | pending | Recent clients |
-| Replies to interactive messages | `flowReply`, `buttonReply`, `listReply`, `parseFlowReply` | Yes | pending | Read on every client; sending replies is for tests and bot-to-bot flows |
+| ◎ AI rich responses (tables, code, lists, links) | `AIRich`, rich content | Yes | 2026-12-08, 2.3000.1057620564, received, displayed (Android: table, code block) | Recent clients |
+| Replies to interactive messages | `flowReply`, `buttonReply`, `listReply`, `parseFlowReply` | Yes | 2026-12-08, 2.3000.1057620564, received, not displayed (Android: "update WhatsApp" placeholder; the sender's own phone shows plain text "Ping") | Read on every client; sending replies is for tests and bot-to-bot flows |
 
 ## Commerce and payments
 
