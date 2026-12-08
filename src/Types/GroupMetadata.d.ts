@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { Contact } from './Contact.js';
 import type { WAMessageAddressingMode } from './Message.js';
 export type GroupParticipant = Contact & {

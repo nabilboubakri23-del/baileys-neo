@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Library fixes: album object form, payment field names, proto-shaped interactive + ads, sticker packs, zip.
 import assert from 'node:assert/strict'
 import { inflateRawSync } from 'node:zlib'

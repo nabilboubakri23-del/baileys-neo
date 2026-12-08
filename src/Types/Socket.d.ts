@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { Agent } from 'https';
 import { proto } from 'protococktail';
 import type { URL } from 'url';

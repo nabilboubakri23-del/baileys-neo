@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import WebSocket from 'ws';
 import { AbstractSocketClient } from './types.js';
 export declare class WebSocketClient extends AbstractSocketClient {

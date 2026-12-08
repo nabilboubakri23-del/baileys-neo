@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { Boom } from '@hapi/boom';
 
 /**
@@ -44,7 +45,14 @@ export const toNativeFlowButton = (button) => {
         if (typeof raw === 'string' && button.icon === undefined && !raw.includes('"icon"')) {
             return { name: button.name, buttonParamsJson: raw };
         }
-        const params = typeof raw === 'string' ? (raw ? JSON.parse(raw) : {}) : { ...(raw || {}) };
+        let params;
+        try {
+            params = typeof raw === 'string' ? (raw ? JSON.parse(raw) : {}) : { ...(raw || {}) };
+        }
+        catch (error) {
+            // Baileys-Neo (NABIL): a malformed buttonParamsJson is a caller error, not a SyntaxError
+            throw new Boom(`Button "${button.name}": buttonParamsJson is not valid JSON`, { statusCode: 400, data: error });
+        }
         return { name: button.name, buttonParamsJson: JSON.stringify(withIcon(params, button.icon)) };
     }
     const text = button.text ?? button.buttonText ?? button.displayText;
@@ -60,4 +68,9 @@ export const toNativeFlowButton = (button) => {
 };
 
 /** Normalize a list of buttons (raw or shorthand). */
-export const toNativeFlowButtons = (buttons = []) => buttons.map(toNativeFlowButton);
+export const toNativeFlowButtons = (buttons = []) => {
+    if (!Array.isArray(buttons)) {
+        throw new Boom('buttons must be an array', { statusCode: 400 });
+    }
+    return buttons.map(toNativeFlowButton);
+};

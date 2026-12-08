@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import makeWASocket from './Socket/index.js';
 export { proto } from 'protococktail';
 export * from './Utils/index.js';

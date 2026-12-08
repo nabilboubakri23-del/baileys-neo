@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Unchanged from upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { assertNodeErrorFree } from '../../WABinary/index.js';
 export class USyncStatusProtocol {
     constructor() {

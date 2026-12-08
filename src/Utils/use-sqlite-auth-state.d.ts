@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
 import type { AuthenticationState } from '../Types/index.js';
 import type { AuthEncryptionOptions } from './auth-encryption.js';

@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import WebSocket from 'ws';
 import { DEFAULT_ORIGIN } from '../../Defaults/index.js';
 import { AbstractSocketClient } from './types.js';

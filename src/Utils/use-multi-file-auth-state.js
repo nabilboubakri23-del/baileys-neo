@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom, boomify } from '@hapi/boom';
 import { Mutex } from 'async-mutex';
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'fs/promises';

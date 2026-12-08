@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { calculateAgreement, calculateSignature, generateKeyPair, verifySignature } from '@whiskeysockets/baileys-core';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'crypto';
 import { KEY_BUNDLE_TYPE } from '../Defaults/index.js';

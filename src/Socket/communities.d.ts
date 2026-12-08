@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { proto } from 'protococktail';
 import { type GroupMetadata, type ParticipantAction, type SocketConfig, type WAMessageKey } from '../Types/index.js';
 import { type BinaryNode } from '../WABinary/index.js';
@@ -146,7 +147,7 @@ export declare const makeCommunitiesSocket: (config: SocketConfig) => {
     /** Baileys-Neo: every newsletter (channel) this account follows */
     newsletterFetchAllSubscribe: () => Promise<unknown>;
     groupMetadata: (jid: string) => Promise<GroupMetadata>;
-    groupCreate: (subject: string, participants: string[]) => Promise<GroupMetadata>;
+    groupCreate: (subject: string, participants?: string[]) => Promise<GroupMetadata>;
     groupLeave: (id: string) => Promise<void>;
     groupUpdateSubject: (jid: string, subject: string) => Promise<void>;
     groupRequestParticipantsList: (jid: string) => Promise<{

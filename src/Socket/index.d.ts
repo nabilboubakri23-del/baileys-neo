@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { SocketStatus, UserFacingSocketConfig } from '../Types/index.js';
 declare const makeWASocket: (config: UserFacingSocketConfig) => {
     communityMetadata: (jid: string) => Promise<import("../index.js").GroupMetadata>;
@@ -133,7 +134,7 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
     /** Baileys-Neo: every newsletter (channel) this account follows */
     newsletterFetchAllSubscribe: () => Promise<unknown>;
     groupMetadata: (jid: string) => Promise<import("../index.js").GroupMetadata>;
-    groupCreate: (subject: string, participants: string[]) => Promise<import("../index.js").GroupMetadata>;
+    groupCreate: (subject: string, participants?: string[]) => Promise<import("../index.js").GroupMetadata>;
     groupLeave: (id: string) => Promise<void>;
     groupUpdateSubject: (jid: string, subject: string) => Promise<void>;
     groupRequestParticipantsList: (jid: string) => Promise<{

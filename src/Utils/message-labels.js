@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { Boom } from '@hapi/boom';
 import { BIZ_BOT_SUPPORT_PAYLOAD } from '../Defaults/index.js';
 import { getAdditionalNode, isLidUser, isPnUser } from '../WABinary/index.js';

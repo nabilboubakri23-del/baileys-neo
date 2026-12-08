@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import type { AuthenticationCreds, LIDMapping } from './Auth.js';

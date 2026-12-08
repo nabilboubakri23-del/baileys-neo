@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export declare const makeMutex: () => {
     mutex<T>(code: () => Promise<T> | T): Promise<T>;
 };

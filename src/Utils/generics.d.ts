@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type Long from 'long';
 import { proto } from 'protococktail';
 import type { BaileysEventEmitter, BaileysEventMap, ConnectionState, WACallUpdateType, WAMessageKey, WAVersion } from '../Types/index.js';
@@ -32,11 +33,15 @@ export declare const delayCancellable: (ms: number) => {
 export declare function promiseTimeout<T>(ms: number | undefined, promise: (resolve: (v: T) => void, reject: (error: any) => void) => void): Promise<T>;
 export declare const generateMessageIDV2: (userId?: string) => string;
 export declare const generateMessageID: () => string;
+/**
+ * Returns a function that resolves once `check` returns true for an `event`, and rejects with
+ * the close error if the connection closes first, or with 408 after `timeoutMs`.
+ */
 export declare function bindWaitForEvent<T extends keyof BaileysEventMap>(ev: BaileysEventEmitter, event: T): (check: (u: BaileysEventMap[T]) => Promise<boolean | undefined>, timeoutMs?: number) => Promise<void>;
 export declare const bindWaitForConnectionUpdate: (ev: BaileysEventEmitter) => (check: (u: Partial<ConnectionState>) => Promise<boolean | undefined>, timeoutMs?: number) => Promise<void>;
 /**
- * utility that fetches latest baileys version from the master branch.
- * Use to ensure your WA connection is always on the latest version
+ * Fetches the WhatsApp Web version that upstream Baileys uses on its master branch.
+ * Never throws: on failure it returns the bundled version with `isLatest: false` and the `error`.
  */
 export declare const fetchLatestBaileysVersion: (options?: RequestInit) => Promise<{
     version: WAVersion;
@@ -48,8 +53,8 @@ export declare const fetchLatestBaileysVersion: (options?: RequestInit) => Promi
     error: unknown;
 }>;
 /**
- * A utility that fetches the latest web version of whatsapp.
- * Use to ensure your WA connection is always on the latest version
+ * Fetches the current WhatsApp Web version from web.whatsapp.com.
+ * Never throws: on failure it returns the bundled version with `isLatest: false` and the `error`.
  */
 export declare const fetchLatestWaWebVersion: (options?: RequestInit) => Promise<{
     version: WAVersion;

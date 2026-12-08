@@ -41,8 +41,9 @@
 - **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp) · [Keep in Chat](#keep-in-chat) · [Payment Invitation](#payment-invitation) · [Invoice](#invoice) · [Flow Reply Helpers](#flow-reply-helpers)
 - **Core Modules:** [Message Compatibility Layer](#message-compatibility-layer) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
+- **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md) · [Channels](docs/api/channels.md) · [Media](docs/api/media.md) · [Authentication](docs/api/auth.md) · [Database](docs/api/database.md) · [Interactive](docs/api/interactive.md) · [Plugins](docs/api/plugins.md) · [Monitoring](docs/api/monitoring.md) · [Advanced](docs/api/advanced.md) · [Compatibility](docs/api/compatibility.md)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
-- **Project:** [Changelog](CHANGELOG.md) · [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
+- **Project:** [Feature Inventory](docs/FEATURES.md) · [Changelog](CHANGELOG.md) · [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
 
 ---
 
@@ -57,7 +58,7 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.17.0
+npm install github:nabilboubakri23-del/baileys-neo#v2.18.0
 ```
 
 **Requirements**
@@ -1660,7 +1661,7 @@ await sock.sendMessage('1234567890@newsletter', { video: { url: './clip.mp4' }, 
 await sock.sendMessage('1234567890@newsletter', { audio: { url: './note.ogg' }, ptt: true, mimetype: 'audio/ogg; codecs=opus' })
 ```
 
-Full newsletter management via MEX GraphQL queries and direct protocol nodes. All methods are available on the socket object.
+Full newsletter management via MEX GraphQL queries and direct protocol nodes. All methods are available on the socket object; parameters, return values and errors are in the [Channels reference](docs/api/channels.md).
 
 ### Management
 
@@ -1675,12 +1676,12 @@ const result = await sock.newsletterCreate('My Channel', 'Channel description');
 // By invite code
 const meta = await sock.newsletterMetadata('invite', 'abc123');
 // By newsletter ID
-const meta = await sock.newsletterMetadata('id', '1234567890@newsletter');
+const meta = await sock.newsletterMetadata('jid', '1234567890@newsletter');
 ```
 
 **Get Subscribers Count:**
 ```js
-const count = await sock.newsletterSubscribers('1234567890@newsletter');
+const { subscribers } = await sock.newsletterSubscribers('1234567890@newsletter');
 ```
 
 **Delete Newsletter:**
@@ -1843,16 +1844,20 @@ Every error Baileys-Neo throws is a [Boom](https://hapi.dev/module/boom/) error.
 
 | Status | Meaning |
 | --- | --- |
-| 400 | Invalid argument from the caller |
-| 403 | A plugin used something its permissions do not allow |
-| 404 | A session, key or record was not found |
-| 408 | A plugin hook timed out |
-| 409 | Conflict: already registered, already running, or a path of the wrong kind |
-| 422 | Malformed protocol, crypto or auth data (`AuthDecryptError`, `AuthFileCorruptError`, `LTHashMismatchError`) |
+| 400 | Invalid argument from the caller; the message names the method and the argument |
+| 403 | Not allowed: a plugin without the permission, or the server refusing (not an admin, for example) |
+| 404 | A session, key, record or remote item was not found |
+| 408 | Timed out: a query, a plugin hook, FFmpeg |
+| 409 | Conflict: already registered, already paired, already running, or a path of the wrong kind |
+| 413 | Media above a configured size limit |
+| 422 | Malformed protocol, crypto or auth data (`AuthDecryptError`, `AuthFileCorruptError`, `LTHashMismatchError`), or a server answer without the expected data |
 | 424 | A plugin dependency failed |
-| 428 | Precondition not met, such as a socket that is not open |
-| 501 | Missing optional dependency or unsupported runtime |
+| 428 | Precondition not met: a socket that is not open, or a session that is not paired |
+| 499 | Cancelled by the caller (an aborted FFmpeg run, a cancelled query) |
+| 501 | Missing optional dependency or unsupported runtime; the message names the package |
 | 502, 504 | Media server failure or upload timeout |
+
+An error the WhatsApp server returns keeps the server's own code as its status when it is an HTTP code (403, 404, 406, 409 …), and 500 otherwise; `error.data` holds the raw code. The reference pages in [`docs/api/`](docs/api/README.md) list the errors of each method.
 
 Connection errors keep their `DisconnectReason` status codes. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` are still recognised with `instanceof`. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown.
 
@@ -1887,7 +1892,7 @@ Priority features (AI rich responses, native flow, carousel, payments, Keep in C
 
 Optional: `NEO_LIVE_JID` for another target chat, `NEO_LIVE_PAYMENTS=1` for payment messages, `NEO_LIVE_KEEP_JID` for a chat with disappearing messages, `NEO_LIVE_REPORT` for a JSON report. The **Live WhatsApp check** workflow runs it on demand from repository secrets. Results are recorded in [COMPATIBILITY.md](COMPATIBILITY.md).
 
-The suites cover the auth states, image and FFmpeg backends, the media engine, the health monitor, the message inspector, the compatibility layer, the plugin system, message features, the store, channel media and repository hygiene (typings, metadata, clean logging). Message payloads are built through the real builders, round-tripped through protobuf and checked with the inspector.
+Every API category has its own suite (`test/<category>-api.test.mjs`) that runs each method against a mock WhatsApp server (`test/helpers/mock-server.mjs`) and checks the stanza it sends, what it returns and its errors; `test/feature-inventory.test.mjs` fails when an API is missing from its reference page or its tests. The other suites cover the auth states, image and FFmpeg backends, the media engine, the health monitor, the message inspector, the compatibility layer, the plugin system, message features, the store, channel media and repository hygiene (typings, metadata, clean logging). Message payloads are built through the real builders, round-tripped through protobuf and checked with the inspector.
 
 ---
 
@@ -1896,7 +1901,7 @@ The suites cover the auth states, image and FFmpeg backends, the media engine, t
 Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.17.0
+npm install github:nabilboubakri23-del/baileys-neo#v2.18.0
 ```
 
 ---

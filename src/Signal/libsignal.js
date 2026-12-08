@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '@whiskeysockets/baileys-core';
 import { addressToString, createSenderKeyDistribution, decrypt, deleteSession as deleteSignalSessions, encrypt, groupDecrypt, groupEncrypt, isSignalError, parseAddress, processPreKeyBundle, processSenderKeyDistribution, senderKeyId } from 'libsignal';
@@ -35,7 +36,7 @@ const SENDER_KEY_GROUP_ID = /^(?:\d+(?:-\d+)?@g\.us|(?:status|\d+)@broadcast)$/;
  */
 function normalizeDecryptError(error) {
     if (isSignalError(error, 'DUPLICATE_MESSAGE')) {
-        return new Boom(MISSING_KEYS_ERROR_TEXT, { data: { cause: error.message } });
+        return new Boom(MISSING_KEYS_ERROR_TEXT, { statusCode: 404, data: { cause: error.message } });
     }
     return error instanceof Error ? error : new Boom(String(error), { statusCode: 500 });
 }

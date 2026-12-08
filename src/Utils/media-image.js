@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { Boom } from '@hapi/boom';
 
 /**
@@ -76,7 +77,7 @@ export const getImageProcessingLibrary = async () => {
     if (forced) {
         const lib = await load(forced);
         if (!lib) {
-            throw new Boom(`Image processing library "${forced}" is not installed. Install it with: npm i ${forced}`);
+            throw new Boom(`Image processing library "${forced}" is not installed. Install it with: npm i ${forced}`, { statusCode: 501 });
         }
         cached = lib;
         return cached;
@@ -88,7 +89,7 @@ export const getImageProcessingLibrary = async () => {
             return cached;
         }
     }
-    throw new Boom('No image processing library available. Install one of: sharp, @napi-rs/image, jimp');
+    throw new Boom('No image processing library available. Install one of: sharp, @napi-rs/image, jimp', { statusCode: 501 });
 };
 
 /** Name of the backend in use ('sharp', '@napi-rs/image' or 'jimp'). */

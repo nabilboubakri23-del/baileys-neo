@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Unified Media Engine: detection, normalization, validation, albums, concurrency,
 // newsletter routing, encrypted round trip, expired-media recovery, rehost, socket wiring.
 import assert from 'node:assert/strict'

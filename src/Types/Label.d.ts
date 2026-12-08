@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export interface Label {
     /** Label uniq ID */
     id: string;

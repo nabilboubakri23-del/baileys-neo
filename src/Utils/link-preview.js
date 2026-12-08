@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 import { promises as dns } from 'dns';
 import http from 'http';
@@ -362,8 +363,12 @@ export const getUrlInfo = async (text, opts = {
     thumbnailWidth: THUMBNAIL_WIDTH_PX,
     fetchOpts: { timeout: 3000 }
 }) => {
+    // Baileys-Neo (NABIL): nothing to preview in a missing or empty text
+    if (typeof text !== 'string' || !text.trim()) {
+        return undefined;
+    }
+    opts = { ...opts, fetchOpts: opts.fetchOpts ?? { timeout: 3000 } };
     try {
-        const { getPreviewFromContent } = await import('link-preview-js');
         let previewLink = text;
         if (!text.startsWith('https://') && !text.startsWith('http://')) {
             previewLink = 'https://' + previewLink;
@@ -373,6 +378,14 @@ export const getUrlInfo = async (text, opts = {
         }
         // fetched here rather than by link-preview-js, so that every hop goes through the address check
         const response = await fetchPreviewResource(previewLink, opts.fetchOpts);
+        // Baileys-Neo (NABIL): the optional parser is loaded after the address check, and its absence is a 501
+        let getPreviewFromContent;
+        try {
+            ({ getPreviewFromContent } = await import('link-preview-js'));
+        }
+        catch (error) {
+            throw new Boom('Link previews need the optional package link-preview-js (npm install link-preview-js)', { statusCode: 501, data: error });
+        }
         const info = await getPreviewFromContent({
             url: response.url,
             status: response.status,

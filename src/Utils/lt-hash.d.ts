@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { LTHashAntiTampering } from '@whiskeysockets/baileys-core';
 /**
  * LT Hash is a summation based hash algorithm that maintains the integrity of a piece of data

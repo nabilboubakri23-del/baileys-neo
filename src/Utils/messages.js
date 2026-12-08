@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 import { randomBytes } from 'crypto';
 import { promises as fs } from 'fs';
@@ -36,7 +37,7 @@ const MessageTypeProto = {
  * @param text eg. hello https://google.com
  * @returns the URL, eg. https://google.com
  */
-export const extractUrlFromText = (text) => text.match(URL_REGEX)?.[0];
+export const extractUrlFromText = (text) => (typeof text === 'string' ? text.match(URL_REGEX)?.[0] : undefined);
 export const generateLinkPreviewIfRequired = async (text, getUrlInfo, logger) => {
     const url = extractUrlFromText(text);
     if (!!getUrlInfo && url) {
@@ -287,15 +288,28 @@ export const prepareDisappearingMessageSettingContent = (ephemeralExpiration) =>
  * @param message the message to forward
  * @param options.forceForward will show the message as forwarded even if it is from you
  */
+/**
+ * Content to forward `message`: a copy of its content with the forwarding score raised by one
+ * (unless it is your own message and `forceForward` is not set).
+ */
 export const generateForwardMessageContent = (message, forceForward) => {
-    let content = message.message;
+    let content = message?.message;
     if (!content) {
         throw new Boom('no content in message', { statusCode: 400 });
     }
     // hacky copy
     content = normalizeMessageContent(content);
     content = proto.Message.decode(proto.Message.encode(content).finish());
-    let key = Object.keys(content)[0];
+    // Baileys-Neo (NABIL): a forward is a new message and gets its own secret when it is sent;
+    // reusing the original one would tie its votes, reactions and edits to the original
+    if (content.messageContextInfo?.messageSecret) {
+        delete content.messageContextInfo.messageSecret;
+    }
+    // Baileys-Neo (NABIL): the content key, not whichever key comes first (messageContextInfo can)
+    let key = getContentType(content);
+    if (!key) {
+        throw new Boom('no content in message', { statusCode: 400 });
+    }
     let score = content?.[key]?.contextInfo?.forwardingScore || 0;
     score += message.key.fromMe && !forceForward ? 0 : 1;
     if (key === 'conversation') {
@@ -657,6 +671,12 @@ export const generateWAMessageFromContent = (jid, message, options) => {
     if (!options.timestamp) {
         options.timestamp = new Date();
     }
+    // Baileys-Neo (NABIL): a plain `conversation` cannot carry contextInfo, so quoting or
+    // expiring it would throw; send it as extendedTextMessage, as WhatsApp clients do
+    if ((options.quoted || options.ephemeralExpiration) && typeof message?.conversation === 'string') {
+        const { conversation, ...rest } = message;
+        message = { ...rest, extendedTextMessage: { text: conversation } };
+    }
     const innerMessage = normalizeMessageContent(message);
     const key = getContentType(innerMessage);
     const timestamp = unixTimestampSeconds(options.timestamp);
@@ -864,8 +884,9 @@ export function getAggregateVotesInPollMessage({ message, pollUpdates }, meId) {
         message?.pollCreationMessageV2?.options ||
         message?.pollCreationMessageV3?.options ||
         [];
+    // Baileys-Neo (NABIL): compare hashes as hex; a decoded Uint8Array and a Buffer stringify differently
     const voteHashMap = opts.reduce((acc, opt) => {
-        const hash = sha256(Buffer.from(opt.optionName || '')).toString();
+        const hash = sha256(Buffer.from(opt.optionName || '')).toString('hex');
         acc[hash] = {
             name: opt.optionName || '',
             voters: []
@@ -878,7 +899,7 @@ export function getAggregateVotesInPollMessage({ message, pollUpdates }, meId) {
             continue;
         }
         for (const option of vote.selectedOptions || []) {
-            const hash = option.toString();
+            const hash = Buffer.from(option).toString('hex');
             let data = voteHashMap[hash];
             if (!data) {
                 voteHashMap[hash] = {
@@ -898,6 +919,19 @@ export function getAggregateVotesInPollMessage({ message, pollUpdates }, meId) {
  * @param meId your jid
  * @returns A list of response types & their responders
  */
+/**
+ * Baileys-Neo (NABIL): the response type of an event response in any of the shapes it is stored in:
+ * the `messages.update` shape (`response.response`), the protobuf `EventResponse`
+ * (`eventResponseMessage.response`), or a name in `eventResponse`.
+ */
+const EVENT_RESPONSE_NAMES = ['UNKNOWN', 'GOING', 'NOT_GOING', 'MAYBE'];
+const getEventResponseType = (update) => {
+    const value = update?.eventResponse ?? update?.response?.response ?? update?.eventResponseMessage?.response;
+    if (typeof value === 'number') {
+        return EVENT_RESPONSE_NAMES[value] || 'UNKNOWN';
+    }
+    return typeof value === 'string' && EVENT_RESPONSE_NAMES.includes(value) ? value : 'UNKNOWN';
+};
 export function getAggregateResponsesInEventMessage({ eventResponses }, meId) {
     const responseTypes = ['GOING', 'NOT_GOING', 'MAYBE'];
     const responseMap = {};
@@ -908,7 +942,7 @@ export function getAggregateResponsesInEventMessage({ eventResponses }, meId) {
         };
     }
     for (const update of eventResponses || []) {
-        const responseType = update.eventResponse || 'UNKNOWN';
+        const responseType = getEventResponseType(update);
         if (responseType !== 'UNKNOWN' && responseMap[responseType]) {
             responseMap[responseType].responders.push(getKeyAuthor(update.eventResponseMessageKey, meId));
         }
@@ -962,7 +996,7 @@ export const downloadMediaMessage = async (message, type, options, ctx) => {
         let mediaType = contentType?.replace('Message', '');
         const media = mContent[contentType];
         if (!media || typeof media !== 'object' || (!('url' in media) && !('thumbnailDirectPath' in media))) {
-            throw new Boom(`"${contentType}" message is not a media message`);
+            throw new Boom(`"${contentType}" message is not a media message`, { statusCode: 400 });
         }
         let download;
         if ('thumbnailDirectPath' in media && !('url' in media)) {

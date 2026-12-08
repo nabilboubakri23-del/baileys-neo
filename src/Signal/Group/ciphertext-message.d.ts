@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import './legacy-crypto.js';
 export declare class CiphertextMessage {
     readonly UNSUPPORTED_VERSION: number;

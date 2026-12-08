@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Advanced Message Inspector: type and wrappers, sender LID/PN, context info, interactive,
 // native flow, replies, AI unified responses, media metadata, protocol, formatting.
 // Messages go through a protobuf encode/decode round trip, so they look like received ones.

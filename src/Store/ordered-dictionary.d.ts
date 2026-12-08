@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
 /** Ordered dictionary: oldest first, O(1) lookup by id, optional size limit that drops the oldest entries. */
 export interface OrderedDictionary<T> {

@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 // some extra useful utilities
@@ -50,10 +51,17 @@ export const getBinaryNodeChildUInt = (node, childTag, length) => {
         return bufferToUInt(buff, length);
     }
 };
+/**
+ * Throws the server's error when `node` carries one. The status code is the server's code when it
+ * is an HTTP error code (403, 404, 406, 409 ...), otherwise 500; `error.data` keeps the raw code.
+ */
 export const assertNodeErrorFree = (node) => {
     const errNode = getBinaryNodeChild(node, 'error');
     if (errNode) {
-        throw new Boom(errNode.attrs.text || 'Unknown error', { data: +errNode.attrs.code });
+        const code = +errNode.attrs.code;
+        // Baileys-Neo (NABIL): keep the server's code as the status so callers can tell 404 from 403
+        const statusCode = code >= 400 && code < 600 ? code : 500;
+        throw new Boom(errNode.attrs.text || 'Unknown error', { statusCode, data: code });
     }
 };
 export const reduceBinaryNodeToDictionary = (node, tag) => {

@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import './legacy-crypto.js';
 import { SenderKeyDistributionMessage } from './sender-key-distribution-message.js';
 import { SenderKeyName } from './sender-key-name.js';

@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { captureRejectionSymbol, EventEmitter } from 'events';
 import { URL } from 'url';
 import type { SocketConfig } from '../../Types/index.js';

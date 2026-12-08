@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
 import type { InteractiveButton, NativeFlowButton } from '../Types/index.js';
 /** Turn one button (raw or shorthand) into a native flow button; the icon is sent upper-case. */

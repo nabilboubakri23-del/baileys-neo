@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import NodeCache from '@cacheable/node-cache';
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
@@ -110,12 +111,15 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     // downloads through the correct CDN shard. We just pull the helpers
     // out of `sock`.
     /**
-     * generic send receipt function
-     * used for receipts of phone call, read, delivery etc.
-     * */
+     * Sends one receipt for `messageIds` in `jid` (and `participant` in a group).
+     * `type`: undefined for delivery, 'read', 'read-self', 'played', 'sender', 'inactive', 'hist_sync' and the rest.
+     */
     const sendReceipt = async (jid, participant, messageIds, type) => {
         if (!messageIds || messageIds.length === 0) {
-            throw new Boom('missing ids in receipt');
+            throw new Boom('missing ids in receipt', { statusCode: 400 });
+        }
+        if (!jid) {
+            throw new Boom('sendReceipt needs the chat jid', { statusCode: 400 });
         }
         const node = {
             tag: 'receipt',
@@ -156,14 +160,14 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         logger.debug({ attrs: node.attrs, messageIds }, 'sending receipt for messages');
         await sendNode(node);
     };
-    /** Correctly bulk send receipts to multiple chats, participants */
+    /** Sends receipts for messages from several chats and participants, one stanza per chat and sender. Own messages are skipped. */
     const sendReceipts = async (keys, type) => {
         const recps = aggregateMessageKeysNotFromMe(keys);
         for (const { jid, participant, messageIds } of recps) {
             await sendReceipt(jid, participant, messageIds, type);
         }
     };
-    /** Bulk read messages. Keys can be from different chats & participants */
+    /** Marks messages as read. Sends 'read', or 'read-self' when the account hides read receipts. */
     const readMessages = async (keys) => {
         const privacySettings = await fetchPrivacySettings();
         // based on privacy settings, we have to change the read type
@@ -312,7 +316,14 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     /**
      * Update Member Label
      */
-    const updateMemberLabel = (jid, memberLabel) => {
+    /** Sets your member label in a group (at most 30 characters; an empty label removes it). */
+    const updateMemberLabel = async (jid, memberLabel) => {
+        if (!isJidGroup(jid)) {
+            throw new Boom(`updateMemberLabel: jid must be a group jid, got ${String(jid)}`, { statusCode: 400 });
+        }
+        if (typeof memberLabel !== 'string') {
+            throw new Boom('updateMemberLabel: the label must be a string (empty to remove it)', { statusCode: 400 });
+        }
         return relayMessage(jid, {
             protocolMessage: {
                 type: proto.Message.ProtocolMessage.Type.GROUP_MEMBER_LABEL_CHANGE,
@@ -383,7 +394,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     const sendPeerDataOperationMessage = async (pdoMessage) => {
         //TODO: for later, abstract the logic to send a Peer Message instead of just PDO - useful for App State Key Resync with phone
         if (!authState.creds.me?.id) {
-            throw new Boom('Not authenticated');
+            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
         }
         const protocolMessage = {
             protocolMessage: {
@@ -690,7 +701,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 }
                 const patched = await patchMessageBeforeSending(message);
                 if (Array.isArray(patched)) {
-                    throw new Boom('Per-jid patching is not supported in groups');
+                    throw new Boom('Per-jid patching is not supported in groups', { statusCode: 400 });
                 }
                 const bytes = encodeWAMessage(patched);
                 reportingMessage = patched;
@@ -1303,7 +1314,20 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         relayMessage,
         messageBuilders,
         // Baileys-Neo: status that mentions users and groups
-        sendStatusMentions: (content, jids, options) => messageBuilders.sendStatusWhatsApp(content, jids, options),
+        /** Posts `content` as a status and mentions each user or group in `jids` (see docs/api/messaging.md). */
+        sendStatusMentions: async (content, jids, options) => {
+            // Baileys-Neo (NABIL): explicit errors before anything is uploaded or sent
+            if (!content || typeof content !== 'object') {
+                throw new Boom('sendStatusMentions needs message content', { statusCode: 400 });
+            }
+            if (!Array.isArray(jids) || jids.length === 0 || jids.some(jid => !jidDecode(jid))) {
+                throw new Boom('sendStatusMentions needs an array of user or group jids to mention', { statusCode: 400 });
+            }
+            if (!authState.creds.me?.id) {
+                throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+            }
+            return messageBuilders.sendStatusWhatsApp(content, jids, options);
+        },
         sendReceipt,
         sendReceipts,
         readMessages,

@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { useSqliteAuthState, useMultiFileAuthState, initAuthCreds } from '../src/index.js'
 import { tmpdir } from 'os'
 import { rmSync } from 'fs'

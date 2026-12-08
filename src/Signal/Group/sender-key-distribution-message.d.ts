@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import './legacy-crypto.js';
 import { CiphertextMessage } from './ciphertext-message.js';
 export declare class SenderKeyDistributionMessage extends CiphertextMessage {

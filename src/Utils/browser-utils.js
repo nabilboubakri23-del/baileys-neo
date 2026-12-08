@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { platform, release } from 'os';
 import { proto } from 'protococktail';
 const PLATFORM_MAP = {
@@ -23,6 +24,7 @@ export const Browsers = {
     appropriate: browser => [PLATFORM_MAP[platform()] || 'Ubuntu', browser, release()]
 };
 export const getPlatformId = (browser) => {
-    const platformType = proto.DeviceProps.PlatformType[browser.toUpperCase()];
+    // Baileys-Neo (NABIL): an unknown or missing name falls back to Chrome instead of throwing
+    const platformType = typeof browser === 'string' ? proto.DeviceProps.PlatformType[browser.toUpperCase()] : undefined;
     return platformType ? platformType.toString() : '1'; //chrome
 };

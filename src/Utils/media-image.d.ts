@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
 /** Supported image backends, in automatic selection order. */
 export declare const IMAGE_PROCESSING_LIBRARIES: readonly ['sharp', '@napi-rs/image', 'jimp'];

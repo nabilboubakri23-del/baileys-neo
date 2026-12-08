@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { SignalDataSet, SignalDataTypeMap, SignalKeyStore } from '../Types/index.js';
 import type { ILogger } from './logger.js';
 /**

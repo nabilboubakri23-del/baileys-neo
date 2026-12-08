@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export * from './generics.js';
 export * from './decode-wa-message.js';
 export * from './messages.js';

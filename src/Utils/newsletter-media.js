@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export const newsletterMediaHandles = new WeakMap();
 const uploadPaths = (payload) => ({
     directPath: 'directPath' in payload ? payload.directPath : undefined,

@@ -25,7 +25,27 @@ const plainClasses = sources.filter((file) => {
 	return /extends Error\b/.test(text) && !/boomify\(this/.test(text)
 }).map((file) => relative(root, file))
 assert.deepEqual(plainClasses, [], 'error classes become Boom errors')
+// Baileys-Neo (NABIL): no built-in error types either (Phase 2 review)
+assert.deepEqual(offenders(/throw new (TypeError|RangeError|SyntaxError)\(/), [], 'no TypeError, RangeError or SyntaxError thrown')
 ok('errors: Boom only')
+
+// 1b every Boom carries a status code that names the problem (the default 500 says nothing)
+const statusless = sources.flatMap((file) => {
+	const text = readFileSync(file, 'utf8')
+	const found = []
+	for (const match of text.matchAll(/new Boom\(/g)) {
+		let depth = 0
+		let end = match.index + match[0].length - 1
+		for (; end < text.length; end++) {
+			if (text[end] === '(') depth++
+			else if (text[end] === ')' && --depth === 0) break
+		}
+		if (!text.slice(match.index, end).includes('statusCode')) found.push(`${relative(root, file)}:${text.slice(0, match.index).split('\n').length}`)
+	}
+	return found
+})
+assert.deepEqual(statusless, [], 'every Boom error has a status code')
+ok('errors: every Boom has a status code')
 
 // 2 no catch block swallows an error without a trace
 assert.deepEqual(offenders(/catch\s*(\([^)]*\))?\s*\{\s*\}/), [], 'no empty catch blocks')

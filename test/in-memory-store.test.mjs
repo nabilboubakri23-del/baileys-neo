@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // makeInMemoryStore: events in, queryable state out; limits; save/load.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'

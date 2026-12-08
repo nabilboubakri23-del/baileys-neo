@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions: environment shims for the type check only (not shipped).
 //
 // The check runs with skipLibCheck off so every src/**/*.d.ts is verified. Two third-party

@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 /**
  * Byte-level message-secret ("addon") crypto: HKDF-SHA256 key derivation and
  * AES-256-GCM, for every `WAUseCaseSecret` addon and for Meta AI bot replies.

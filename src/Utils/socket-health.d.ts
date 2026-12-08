@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export type SocketHealthStatus = 'healthy' | 'degraded' | 'unhealthy' | 'offline' | 'stopped';
 export type SocketHealthIssueType = 'transport-stall' | 'event-stall' | 'high-latency' | 'ping-failure' | 'reconnect-storm';
 export declare const SOCKET_HEALTH_STATUSES: readonly SocketHealthStatus[];

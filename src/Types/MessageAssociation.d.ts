@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { proto } from 'protococktail';
 export declare const messageAssociationTypes: {
     /** A child with an unspecified relationship. WhatsApp Web receives this type only. */

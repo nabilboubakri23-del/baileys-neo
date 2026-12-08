@@ -1,9 +1,11 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import { WAMessageAddressingMode, WAMessageStubType } from '../Types/index.js';
 import { generateMessageIDV2, unixTimestampSeconds } from '../Utils/index.js';
-import { getBinaryNodeChild, getBinaryNodeChildren, getBinaryNodeChildString, isLidUser, isPnUser, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
+import { getBinaryNodeChild, getBinaryNodeChildren, getBinaryNodeChildString, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
 import { makeChatsSocket } from './chats.js';
+import { assertExpiration, assertGroupJid, assertInviteMessage, assertOneOf, assertOptionalParticipants, assertParticipants, assertText, GROUP_SETTINGS, JOIN_APPROVAL_MODES, MEMBER_ADD_MODES, normalizeInviteCode, PARTICIPANT_ACTIONS, parseGroupParticipant, parseParticipantResults, REQUEST_ACTIONS } from './group-validation.js';
 export const makeGroupsSocket = (config) => {
     const sock = makeChatsSocket(config);
     const { authState, ev, query, upsertMessage } = sock;
@@ -16,7 +18,9 @@ export const makeGroupsSocket = (config) => {
         },
         content
     });
+    /** Fetches a group's metadata from the server. */
     const groupMetadata = async (jid) => {
+        assertGroupJid('groupMetadata', jid);
         const result = await groupQuery(jid, 'get', [{ tag: 'query', attrs: { request: 'interactive' } }]);
         return extractGroupMetadata(result);
     };
@@ -67,7 +71,9 @@ export const makeGroupsSocket = (config) => {
     return {
         ...sock,
         groupMetadata,
-        groupCreate: async (subject, participants) => {
+        groupCreate: async (subject, participants = []) => {
+            assertText('groupCreate', 'subject', subject);
+            assertOptionalParticipants('groupCreate', participants);
             const key = generateMessageIDV2();
             const result = await groupQuery('@g.us', 'set', [
                 {
@@ -85,6 +91,7 @@ export const makeGroupsSocket = (config) => {
             return extractGroupMetadata(result);
         },
         groupLeave: async (id) => {
+            assertGroupJid('groupLeave', id);
             await groupQuery('@g.us', 'set', [
                 {
                     tag: 'leave',
@@ -94,6 +101,8 @@ export const makeGroupsSocket = (config) => {
             ]);
         },
         groupUpdateSubject: async (jid, subject) => {
+            assertGroupJid('groupUpdateSubject', jid);
+            assertText('groupUpdateSubject', 'subject', subject);
             await groupQuery(jid, 'set', [
                 {
                     tag: 'subject',
@@ -103,6 +112,7 @@ export const makeGroupsSocket = (config) => {
             ]);
         },
         groupRequestParticipantsList: async (jid) => {
+            assertGroupJid('groupRequestParticipantsList', jid);
             const result = await groupQuery(jid, 'get', [
                 {
                     tag: 'membership_approval_requests',
@@ -114,6 +124,9 @@ export const makeGroupsSocket = (config) => {
             return participants.map(v => v.attrs);
         },
         groupRequestParticipantsUpdate: async (jid, participants, action) => {
+            assertGroupJid('groupRequestParticipantsUpdate', jid);
+            assertParticipants('groupRequestParticipantsUpdate', participants);
+            assertOneOf('groupRequestParticipantsUpdate', 'action', action, REQUEST_ACTIONS);
             const result = await groupQuery(jid, 'set', [
                 {
                     tag: 'membership_requests_action',
@@ -130,14 +143,15 @@ export const makeGroupsSocket = (config) => {
                     ]
                 }
             ]);
-            const node = getBinaryNodeChild(result, 'membership_requests_action');
-            const nodeAction = getBinaryNodeChild(node, action);
-            const participantsAffected = getBinaryNodeChildren(nodeAction, 'participant');
+            const participantsAffected = parseParticipantResults(result, 'membership_requests_action', action);
             return participantsAffected.map(p => {
                 return { status: p.attrs.error || '200', jid: p.attrs.jid };
             });
         },
         groupParticipantsUpdate: async (jid, participants, action) => {
+            assertGroupJid('groupParticipantsUpdate', jid);
+            assertParticipants('groupParticipantsUpdate', participants);
+            assertOneOf('groupParticipantsUpdate', 'action', action, PARTICIPANT_ACTIONS);
             const result = await groupQuery(jid, 'set', [
                 {
                     tag: action,
@@ -148,13 +162,16 @@ export const makeGroupsSocket = (config) => {
                     }))
                 }
             ]);
-            const node = getBinaryNodeChild(result, action);
-            const participantsAffected = getBinaryNodeChildren(node, 'participant');
+            const participantsAffected = parseParticipantResults(result, undefined, action);
             return participantsAffected.map(p => {
                 return { status: p.attrs.error || '200', jid: p.attrs.jid, content: p };
             });
         },
         groupUpdateDescription: async (jid, description) => {
+            assertGroupJid('groupUpdateDescription', jid);
+            if (description !== undefined && typeof description !== 'string') {
+                throw new Boom('groupUpdateDescription: description must be a string, or empty to remove it', { statusCode: 400 });
+            }
             const metadata = await groupMetadata(jid);
             const prev = metadata.descId ?? null;
             await groupQuery(jid, 'set', [
@@ -169,16 +186,19 @@ export const makeGroupsSocket = (config) => {
             ]);
         },
         groupInviteCode: async (jid) => {
+            assertGroupJid('groupInviteCode', jid);
             const result = await groupQuery(jid, 'get', [{ tag: 'invite', attrs: {} }]);
             const inviteNode = getBinaryNodeChild(result, 'invite');
             return inviteNode?.attrs.code;
         },
         groupRevokeInvite: async (jid) => {
+            assertGroupJid('groupRevokeInvite', jid);
             const result = await groupQuery(jid, 'set', [{ tag: 'invite', attrs: {} }]);
             const inviteNode = getBinaryNodeChild(result, 'invite');
             return inviteNode?.attrs.code;
         },
         groupAcceptInvite: async (code) => {
+            code = normalizeInviteCode('groupAcceptInvite', code);
             const results = await groupQuery('@g.us', 'set', [{ tag: 'invite', attrs: { code } }]);
             const result = getBinaryNodeChild(results, 'group');
             return result?.attrs.jid;
@@ -190,6 +210,8 @@ export const makeGroupsSocket = (config) => {
          * @returns true if successful
          */
         groupRevokeInviteV4: async (groupJid, invitedJid) => {
+            assertGroupJid('groupRevokeInviteV4', groupJid);
+            assertParticipants('groupRevokeInviteV4', [invitedJid]);
             const result = await groupQuery(groupJid, 'set', [
                 { tag: 'revoke', attrs: {}, content: [{ tag: 'participant', attrs: { jid: invitedJid } }] }
             ]);
@@ -202,12 +224,17 @@ export const makeGroupsSocket = (config) => {
          */
         groupAcceptInviteV4: ev.createBufferedFunction(async (key, inviteMessage) => {
             key = typeof key === 'string' ? { remoteJid: key } : key;
+            if (!key?.remoteJid) {
+                throw new Boom('groupAcceptInviteV4: key must be the invite message key or the inviter jid', { statusCode: 400 });
+            }
+            assertInviteMessage('groupAcceptInviteV4', inviteMessage);
             const results = await groupQuery(inviteMessage.groupJid, 'set', [
                 {
                     tag: 'accept',
                     attrs: {
                         code: inviteMessage.inviteCode,
-                        expiration: inviteMessage.inviteExpiration.toString(),
+                        // Baileys-Neo (NABIL): an invite without an expiration no longer throws a TypeError
+                        expiration: String(inviteMessage.inviteExpiration ?? 0),
                         admin: key.remoteJid
                     }
                 }
@@ -246,22 +273,31 @@ export const makeGroupsSocket = (config) => {
             return results.attrs.from;
         }),
         groupGetInviteInfo: async (code) => {
+            code = normalizeInviteCode('groupGetInviteInfo', code);
             const results = await groupQuery('@g.us', 'get', [{ tag: 'invite', attrs: { code } }]);
             return extractGroupMetadata(results);
         },
         groupToggleEphemeral: async (jid, ephemeralExpiration) => {
+            assertGroupJid('groupToggleEphemeral', jid);
+            assertExpiration('groupToggleEphemeral', ephemeralExpiration);
             const content = ephemeralExpiration
                 ? { tag: 'ephemeral', attrs: { expiration: ephemeralExpiration.toString() } }
                 : { tag: 'not_ephemeral', attrs: {} };
             await groupQuery(jid, 'set', [content]);
         },
         groupSettingUpdate: async (jid, setting) => {
+            assertGroupJid('groupSettingUpdate', jid);
+            assertOneOf('groupSettingUpdate', 'setting', setting, GROUP_SETTINGS);
             await groupQuery(jid, 'set', [{ tag: setting, attrs: {} }]);
         },
         groupMemberAddMode: async (jid, mode) => {
+            assertGroupJid('groupMemberAddMode', jid);
+            assertOneOf('groupMemberAddMode', 'mode', mode, MEMBER_ADD_MODES);
             await groupQuery(jid, 'set', [{ tag: 'member_add_mode', attrs: {}, content: mode }]);
         },
         groupJoinApprovalMode: async (jid, mode) => {
+            assertGroupJid('groupJoinApprovalMode', jid);
+            assertOneOf('groupJoinApprovalMode', 'mode', mode, JOIN_APPROVAL_MODES);
             await groupQuery(jid, 'set', [
                 { tag: 'membership_approval_mode', attrs: {}, content: [{ tag: 'group_join', attrs: { state: mode } }] }
             ]);
@@ -279,10 +315,10 @@ export const extractGroupMetadata = (result) => {
             const text = errorNode.attrs.text || 'group metadata query failed';
             throw new Boom(text, { statusCode: code, data: errorNode });
         }
-        throw new Boom('Invalid group metadata response: missing <group> node', { data: result });
+        throw new Boom('Invalid group metadata response: missing <group> node', { statusCode: 422, data: result });
     }
     if (!group.attrs.id) {
-        throw new Boom('Invalid group metadata response: missing group id', { data: group });
+        throw new Boom('Invalid group metadata response: missing group id', { statusCode: 422, data: group });
     }
     const descChild = getBinaryNodeChild(group, 'description');
     let desc;
@@ -330,16 +366,7 @@ export const extractGroupMetadata = (result) => {
         isCommunityAnnounce: !!getBinaryNodeChild(group, 'default_sub_group'),
         joinApprovalMode: !!getBinaryNodeChild(group, 'membership_approval_mode'),
         memberAddMode,
-        participants: getBinaryNodeChildren(group, 'participant').map(({ attrs }) => {
-            // TODO: Store LID MAPPINGS
-            return {
-                id: attrs.jid,
-                phoneNumber: isLidUser(attrs.jid) && isPnUser(attrs.phone_number) ? attrs.phone_number : undefined,
-                lid: isPnUser(attrs.jid) && isLidUser(attrs.lid) ? attrs.lid : undefined,
-                username: attrs.participant_username || attrs.username || undefined,
-                admin: (attrs.type || null)
-            };
-        }),
+        participants: getBinaryNodeChildren(group, 'participant').map(parseGroupParticipant),
         ephemeralDuration: eph ? +eph : undefined
     };
     return metadata;

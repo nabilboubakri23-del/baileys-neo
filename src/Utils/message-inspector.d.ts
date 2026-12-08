@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { proto } from 'protococktail';
 import type { WAMessage } from '../Types/index.js';
 

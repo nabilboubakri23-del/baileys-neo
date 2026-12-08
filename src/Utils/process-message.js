@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import { WAMessageStubType } from '../Types/index.js';
@@ -155,12 +156,14 @@ export const shouldIncrementChatUnread = (message) => !message.key.fromMe && !me
 export const getChatId = ({ remoteJid, participant, fromMe }) => {
     if (!remoteJid) {
         throw new Boom('Cannot derive chat id: message key is missing remoteJid', {
+            statusCode: 400,
             data: { remoteJid, participant, fromMe }
         });
     }
     if (isJidBroadcast(remoteJid) && !isJidStatusBroadcast(remoteJid) && !fromMe) {
         if (!participant) {
             throw new Boom('Cannot derive chat id: broadcast message key is missing participant', {
+                statusCode: 400,
                 data: { remoteJid, fromMe }
             });
         }
@@ -226,7 +229,10 @@ async function processMessageAddon(message, { ev, creds, signalRepository, getMe
             const eventResponse = {
                 eventResponseMessageKey: message.key,
                 senderTimestampMs: result.message.timestampMs,
-                response: result.message
+                response: result.message,
+                // Baileys-Neo (NABIL): also the protobuf EventResponse fields, so stores can persist it as one
+                timestampMs: result.message.timestampMs,
+                eventResponseMessage: result.message
             };
             ev.emit('messages.update', [{ key: result.targetKey, update: { eventResponses: [eventResponse] } }]);
             break;

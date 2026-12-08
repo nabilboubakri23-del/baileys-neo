@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 /**
  * makeInMemoryStore: chats, contacts, messages, groups, presences and labels kept in memory
  * from the socket's events. Optional; nothing in Baileys-Neo uses it on its own.
@@ -5,6 +6,7 @@
  * Memory grows with every message stored. On busy bots set `maxMessagesPerChat`
  * and/or `storeHistory: false`, or keep only what you need yourself.
  */
+import { Boom } from '@hapi/boom';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
 import { proto } from 'protococktail';
@@ -55,7 +57,7 @@ export const makeInMemoryStore = (config = {}) => {
         storeHistory = true
     } = config;
     if (!(maxMessagesPerChat > 0)) {
-        throw new RangeError('maxMessagesPerChat must be a positive number');
+        throw new Boom('maxMessagesPerChat must be a positive number', { statusCode: 400 });
     }
 
     const chats = new KeyedDB(chatKey, (c) => c.id);

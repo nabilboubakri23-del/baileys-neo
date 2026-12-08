@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import NodeCache from '@cacheable/node-cache';
 import { Boom } from '@hapi/boom';
 import type { LRUCache } from 'lru-cache';
@@ -139,7 +140,7 @@ export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAc
     /** Baileys-Neo: every newsletter (channel) this account follows */
     newsletterFetchAllSubscribe: () => Promise<unknown>;
     groupMetadata: (jid: string) => Promise<import("../index.js").GroupMetadata>;
-    groupCreate: (subject: string, participants: string[]) => Promise<import("../index.js").GroupMetadata>;
+    groupCreate: (subject: string, participants?: string[]) => Promise<import("../index.js").GroupMetadata>;
     groupLeave: (id: string) => Promise<void>;
     groupUpdateSubject: (jid: string, subject: string) => Promise<void>;
     groupRequestParticipantsList: (jid: string) => Promise<{

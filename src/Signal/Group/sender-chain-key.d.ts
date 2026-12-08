@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { SenderMessageKey } from './sender-message-key.js';
 export declare class SenderChainKey {
     private readonly MESSAGE_KEY_SEED;

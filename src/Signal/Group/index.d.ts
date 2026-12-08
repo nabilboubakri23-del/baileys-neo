@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import './legacy-crypto.js';
 export { GroupSessionBuilder } from './group-session-builder.js';
 export { SenderKeyDistributionMessage } from './sender-key-distribution-message.js';

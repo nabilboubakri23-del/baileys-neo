@@ -1,8 +1,11 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
+import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import { WAMessageStubType } from '../Types/index.js';
 import { generateMessageID, generateMessageIDV2, unixTimestampSeconds } from '../Utils/index.js';
 import { getBinaryNodeChild, getBinaryNodeChildren, getBinaryNodeChildString, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
 import { makeBusinessSocket } from './business.js';
+import { assertExpiration, assertGroupJid, assertInviteMessage, assertOneOf, assertOptionalParticipants, assertParticipants, assertText, GROUP_SETTINGS, JOIN_APPROVAL_MODES, MEMBER_ADD_MODES, normalizeInviteCode, PARTICIPANT_ACTIONS, parseGroupParticipant, parseParticipantResults, REQUEST_ACTIONS } from './group-validation.js';
 export const makeCommunitiesSocket = (config) => {
     const sock = makeBusinessSocket(config);
     const { logger } = config;
@@ -16,7 +19,9 @@ export const makeCommunitiesSocket = (config) => {
         },
         content
     });
+    /** Fetches a community's metadata from the server. */
     const communityMetadata = async (jid) => {
+        assertGroupJid('communityMetadata', jid);
         const result = await communityQuery(jid, 'get', [{ tag: 'query', attrs: { request: 'interactive' } }]);
         return extractCommunityMetadata(result);
     };
@@ -40,10 +45,14 @@ export const makeCommunitiesSocket = (config) => {
             ]
         });
         const data = {};
+        // Baileys-Neo (NABIL): the server lists communities as <group> nodes with a <parent> child
+        // under <groups>; an older <communities> list is still read when present
         const communitiesChild = getBinaryNodeChild(result, 'communities');
-        if (communitiesChild) {
-            const communities = getBinaryNodeChildren(communitiesChild, 'community');
-            for (const communityNode of communities) {
+        const communityNodes = communitiesChild
+            ? getBinaryNodeChildren(communitiesChild, 'community')
+            : getBinaryNodeChildren(getBinaryNodeChild(result, 'groups'), 'group').filter(node => !!getBinaryNodeChild(node, 'parent'));
+        if (communityNodes.length) {
+            for (const communityNode of communityNodes) {
                 const meta = extractCommunityMetadata({
                     tag: 'result',
                     attrs: {},
@@ -61,7 +70,8 @@ export const makeCommunitiesSocket = (config) => {
         if (groupNode) {
             try {
                 logger.trace({ groupNode }, 'groupNode');
-                const metadata = await sock.groupMetadata(`${groupNode.attrs.id}@g.us`);
+                const groupId = groupNode.attrs.id.includes('@') ? groupNode.attrs.id : `${groupNode.attrs.id}@g.us`;
+                const metadata = await sock.groupMetadata(groupId);
                 return metadata ? metadata : Optional.empty();
             }
             catch (error) {
@@ -87,6 +97,10 @@ export const makeCommunitiesSocket = (config) => {
         ...sock,
         communityMetadata,
         communityCreate: async (subject, body) => {
+            assertText('communityCreate', 'subject', subject);
+            if (body !== undefined && typeof body !== 'string') {
+                throw new Boom('communityCreate: description must be a string', { statusCode: 400 });
+            }
             const descriptionId = generateMessageID().substring(0, 12);
             const result = await communityQuery('@g.us', 'set', [
                 {
@@ -122,6 +136,10 @@ export const makeCommunitiesSocket = (config) => {
             return await parseGroupResult(result);
         },
         communityCreateGroup: async (subject, participants, parentCommunityJid) => {
+            assertText('communityCreateGroup', 'subject', subject);
+            assertOptionalParticipants('communityCreateGroup', participants);
+            assertGroupJid('communityCreateGroup', parentCommunityJid, 'parentCommunityJid');
+            participants = participants || [];
             const key = generateMessageIDV2();
             const result = await communityQuery('@g.us', 'set', [
                 {
@@ -142,6 +160,7 @@ export const makeCommunitiesSocket = (config) => {
             return await parseGroupResult(result);
         },
         communityLeave: async (id) => {
+            assertGroupJid('communityLeave', id);
             await communityQuery('@g.us', 'set', [
                 {
                     tag: 'leave',
@@ -151,6 +170,8 @@ export const makeCommunitiesSocket = (config) => {
             ]);
         },
         communityUpdateSubject: async (jid, subject) => {
+            assertGroupJid('communityUpdateSubject', jid);
+            assertText('communityUpdateSubject', 'subject', subject);
             await communityQuery(jid, 'set', [
                 {
                     tag: 'subject',
@@ -160,6 +181,8 @@ export const makeCommunitiesSocket = (config) => {
             ]);
         },
         communityLinkGroup: async (groupJid, parentCommunityJid) => {
+            assertGroupJid('communityLinkGroup', groupJid, 'groupJid');
+            assertGroupJid('communityLinkGroup', parentCommunityJid, 'parentCommunityJid');
             await communityQuery(parentCommunityJid, 'set', [
                 {
                     tag: 'links',
@@ -175,6 +198,8 @@ export const makeCommunitiesSocket = (config) => {
             ]);
         },
         communityUnlinkGroup: async (groupJid, parentCommunityJid) => {
+            assertGroupJid('communityUnlinkGroup', groupJid, 'groupJid');
+            assertGroupJid('communityUnlinkGroup', parentCommunityJid, 'parentCommunityJid');
             await communityQuery(parentCommunityJid, 'set', [
                 {
                     tag: 'unlink',
@@ -184,6 +209,7 @@ export const makeCommunitiesSocket = (config) => {
             ]);
         },
         communityFetchLinkedGroups: async (jid) => {
+            assertGroupJid('communityFetchLinkedGroups', jid);
             let communityJid = jid;
             let isCommunity = false;
             // Try to determine if it is a subgroup or a community
@@ -204,7 +230,9 @@ export const makeCommunitiesSocket = (config) => {
                 const groupNodes = getBinaryNodeChildren(subGroupsNode, 'group');
                 for (const groupNode of groupNodes) {
                     linkedGroupsData.push({
-                        id: groupNode.attrs.id ? jidEncode(groupNode.attrs.id, 'g.us') : undefined,
+                        id: groupNode.attrs.id
+                            ? groupNode.attrs.id.includes('@') ? groupNode.attrs.id : jidEncode(groupNode.attrs.id, 'g.us')
+                            : undefined,
                         subject: groupNode.attrs.subject || '',
                         creation: groupNode.attrs.creation ? Number(groupNode.attrs.creation) : undefined,
                         owner: groupNode.attrs.creator ? jidNormalizedUser(groupNode.attrs.creator) : undefined,
@@ -219,6 +247,7 @@ export const makeCommunitiesSocket = (config) => {
             };
         },
         communityRequestParticipantsList: async (jid) => {
+            assertGroupJid('communityRequestParticipantsList', jid);
             const result = await communityQuery(jid, 'get', [
                 {
                     tag: 'membership_approval_requests',
@@ -230,6 +259,9 @@ export const makeCommunitiesSocket = (config) => {
             return participants.map(v => v.attrs);
         },
         communityRequestParticipantsUpdate: async (jid, participants, action) => {
+            assertGroupJid('communityRequestParticipantsUpdate', jid);
+            assertParticipants('communityRequestParticipantsUpdate', participants);
+            assertOneOf('communityRequestParticipantsUpdate', 'action', action, REQUEST_ACTIONS);
             const result = await communityQuery(jid, 'set', [
                 {
                     tag: 'membership_requests_action',
@@ -246,14 +278,15 @@ export const makeCommunitiesSocket = (config) => {
                     ]
                 }
             ]);
-            const node = getBinaryNodeChild(result, 'membership_requests_action');
-            const nodeAction = getBinaryNodeChild(node, action);
-            const participantsAffected = getBinaryNodeChildren(nodeAction, 'participant');
+            const participantsAffected = parseParticipantResults(result, 'membership_requests_action', action);
             return participantsAffected.map(p => {
                 return { status: p.attrs.error || '200', jid: p.attrs.jid };
             });
         },
         communityParticipantsUpdate: async (jid, participants, action) => {
+            assertGroupJid('communityParticipantsUpdate', jid);
+            assertParticipants('communityParticipantsUpdate', participants);
+            assertOneOf('communityParticipantsUpdate', 'action', action, PARTICIPANT_ACTIONS);
             const result = await communityQuery(jid, 'set', [
                 {
                     tag: action,
@@ -264,13 +297,16 @@ export const makeCommunitiesSocket = (config) => {
                     }))
                 }
             ]);
-            const node = getBinaryNodeChild(result, action);
-            const participantsAffected = getBinaryNodeChildren(node, 'participant');
+            const participantsAffected = parseParticipantResults(result, undefined, action);
             return participantsAffected.map(p => {
                 return { status: p.attrs.error || '200', jid: p.attrs.jid, content: p };
             });
         },
         communityUpdateDescription: async (jid, description) => {
+            assertGroupJid('communityUpdateDescription', jid);
+            if (description !== undefined && typeof description !== 'string') {
+                throw new Boom('communityUpdateDescription: description must be a string, or empty to remove it', { statusCode: 400 });
+            }
             const metadata = await communityMetadata(jid);
             const prev = metadata.descId ?? null;
             await communityQuery(jid, 'set', [
@@ -285,18 +321,21 @@ export const makeCommunitiesSocket = (config) => {
             ]);
         },
         communityInviteCode: async (jid) => {
+            assertGroupJid('communityInviteCode', jid);
             const result = await communityQuery(jid, 'get', [{ tag: 'invite', attrs: {} }]);
             const inviteNode = getBinaryNodeChild(result, 'invite');
             return inviteNode?.attrs.code;
         },
         communityRevokeInvite: async (jid) => {
+            assertGroupJid('communityRevokeInvite', jid);
             const result = await communityQuery(jid, 'set', [{ tag: 'invite', attrs: {} }]);
             const inviteNode = getBinaryNodeChild(result, 'invite');
             return inviteNode?.attrs.code;
         },
         communityAcceptInvite: async (code) => {
+            code = normalizeInviteCode('communityAcceptInvite', code);
             const results = await communityQuery('@g.us', 'set', [{ tag: 'invite', attrs: { code } }]);
-            const result = getBinaryNodeChild(results, 'community');
+            const result = getBinaryNodeChild(results, 'community') || getBinaryNodeChild(results, 'group');
             return result?.attrs.jid;
         },
         /**
@@ -306,6 +345,8 @@ export const makeCommunitiesSocket = (config) => {
          * @returns true if successful
          */
         communityRevokeInviteV4: async (communityJid, invitedJid) => {
+            assertGroupJid('communityRevokeInviteV4', communityJid);
+            assertParticipants('communityRevokeInviteV4', [invitedJid]);
             const result = await communityQuery(communityJid, 'set', [
                 { tag: 'revoke', attrs: {}, content: [{ tag: 'participant', attrs: { jid: invitedJid } }] }
             ]);
@@ -318,12 +359,16 @@ export const makeCommunitiesSocket = (config) => {
          */
         communityAcceptInviteV4: ev.createBufferedFunction(async (key, inviteMessage) => {
             key = typeof key === 'string' ? { remoteJid: key } : key;
+            if (!key?.remoteJid) {
+                throw new Boom('communityAcceptInviteV4: key must be the invite message key or the inviter jid', { statusCode: 400 });
+            }
+            assertInviteMessage('communityAcceptInviteV4', inviteMessage);
             const results = await communityQuery(inviteMessage.groupJid, 'set', [
                 {
                     tag: 'accept',
                     attrs: {
                         code: inviteMessage.inviteCode,
-                        expiration: inviteMessage.inviteExpiration.toString(),
+                        expiration: String(inviteMessage.inviteExpiration ?? 0),
                         admin: key.remoteJid
                     }
                 }
@@ -362,22 +407,31 @@ export const makeCommunitiesSocket = (config) => {
             return results.attrs.from;
         }),
         communityGetInviteInfo: async (code) => {
+            code = normalizeInviteCode('communityGetInviteInfo', code);
             const results = await communityQuery('@g.us', 'get', [{ tag: 'invite', attrs: { code } }]);
             return extractCommunityMetadata(results);
         },
         communityToggleEphemeral: async (jid, ephemeralExpiration) => {
+            assertGroupJid('communityToggleEphemeral', jid);
+            assertExpiration('communityToggleEphemeral', ephemeralExpiration);
             const content = ephemeralExpiration
                 ? { tag: 'ephemeral', attrs: { expiration: ephemeralExpiration.toString() } }
                 : { tag: 'not_ephemeral', attrs: {} };
             await communityQuery(jid, 'set', [content]);
         },
         communitySettingUpdate: async (jid, setting) => {
+            assertGroupJid('communitySettingUpdate', jid);
+            assertOneOf('communitySettingUpdate', 'setting', setting, GROUP_SETTINGS);
             await communityQuery(jid, 'set', [{ tag: setting, attrs: {} }]);
         },
         communityMemberAddMode: async (jid, mode) => {
+            assertGroupJid('communityMemberAddMode', jid);
+            assertOneOf('communityMemberAddMode', 'mode', mode, MEMBER_ADD_MODES);
             await communityQuery(jid, 'set', [{ tag: 'member_add_mode', attrs: {}, content: mode }]);
         },
         communityJoinApprovalMode: async (jid, mode) => {
+            assertGroupJid('communityJoinApprovalMode', jid);
+            assertOneOf('communityJoinApprovalMode', 'mode', mode, JOIN_APPROVAL_MODES);
             await communityQuery(jid, 'set', [
                 { tag: 'membership_approval_mode', attrs: {}, content: [{ tag: 'community_join', attrs: { state: mode } }] }
             ]);
@@ -386,7 +440,15 @@ export const makeCommunitiesSocket = (config) => {
     };
 };
 export const extractCommunityMetadata = (result) => {
-    const community = getBinaryNodeChild(result, 'community');
+    // Baileys-Neo (NABIL): a community is answered as <community> or, like any group, as <group>
+    const community = getBinaryNodeChild(result, 'community') || getBinaryNodeChild(result, 'group');
+    if (!community) {
+        const errorNode = getBinaryNodeChild(result, 'error');
+        if (errorNode) {
+            throw new Boom(errorNode.attrs.text || 'community metadata query failed', { statusCode: errorNode.attrs.code ? +errorNode.attrs.code : 500, data: errorNode });
+        }
+        throw new Boom('Invalid community metadata response: missing <community> or <group> node', { statusCode: 422, data: result });
+    }
     const descChild = getBinaryNodeChild(community, 'description');
     let desc;
     let descId;
@@ -404,7 +466,7 @@ export const extractCommunityMetadata = (result) => {
         subject: community.attrs.subject || '',
         subjectOwner: community.attrs.s_o,
         subjectTime: Number(community.attrs.s_t || 0),
-        size: getBinaryNodeChildren(community, 'participant').length,
+        size: community.attrs.size ? Number(community.attrs.size) : getBinaryNodeChildren(community, 'participant').length,
         creation: Number(community.attrs.creation || 0),
         owner: community.attrs.creator ? jidNormalizedUser(community.attrs.creator) : undefined,
         desc,
@@ -413,18 +475,12 @@ export const extractCommunityMetadata = (result) => {
         restrict: !!getBinaryNodeChild(community, 'locked'),
         announce: !!getBinaryNodeChild(community, 'announcement'),
         isCommunity: !!getBinaryNodeChild(community, 'parent'),
-        isCommunityAnnounce: !!getBinaryNodeChild(community, 'default_sub_community'),
+        isCommunityAnnounce: !!getBinaryNodeChild(community, 'default_sub_community') || !!getBinaryNodeChild(community, 'default_sub_group'),
         joinApprovalMode: !!getBinaryNodeChild(community, 'membership_approval_mode'),
         memberAddMode,
-        participants: getBinaryNodeChildren(community, 'participant').map(({ attrs }) => {
-            return {
-                // TODO: IMPLEMENT THE PN/LID FIELDS HERE!!
-                id: attrs.jid,
-                admin: (attrs.type || null)
-            };
-        }),
+        participants: getBinaryNodeChildren(community, 'participant').map(parseGroupParticipant),
         ephemeralDuration: eph ? +eph : undefined,
-        addressingMode: getBinaryNodeChildString(community, 'addressing_mode')
+        addressingMode: community.attrs.addressing_mode || getBinaryNodeChildString(community, 'addressing_mode')
     };
     return metadata;
 };

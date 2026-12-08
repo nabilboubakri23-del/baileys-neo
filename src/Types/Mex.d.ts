@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export declare enum XWAPaths {
     xwa2_newsletter_create = "xwa2_newsletter_create",
     xwa2_newsletter_subscribers = "xwa2_newsletter_subscribers",

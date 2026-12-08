@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 /**
  * Ordered dictionary: messages of one chat, oldest first, with O(1) lookup by id
  * and an optional size limit that drops the oldest entries.

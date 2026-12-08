@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 /** Emitted once per process, the first time any `Signal/Group` module is loaded. */
 export declare const warnDeprecatedGroupModules: () => void;
 /** AES-256-CBC, as libsignal's `crypto.encrypt(key, data, iv)`. */

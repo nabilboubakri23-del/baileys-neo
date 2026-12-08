@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 /** Every record type that `migrateAuthState` will iterate. */
 const ALL_TYPES = [
@@ -33,7 +34,16 @@ const ALL_TYPES = [
  * - When you supply a logger, it reports per-type counts at `info` level.
  *   Verification mismatches appear in the returned `warnings` array.
  */
-export async function migrateAuthState({ from, to, batchSize = 100, skipExisting = true, logger, verify = true }) {
+export async function migrateAuthState({ from, to, batchSize = 100, skipExisting = true, logger, verify = true } = {}) {
+    // Baileys-Neo (NABIL): explicit errors for a call without both auth states
+    for (const [name, state] of [['from', from], ['to', to]]) {
+        if (!state?.creds || typeof state.keys?.get !== 'function' || typeof state.keys?.set !== 'function') {
+            throw new Boom(`migrateAuthState: \`${name}\` must be an auth state ({ creds, keys })`, { statusCode: 400 });
+        }
+    }
+    if (!Number.isInteger(batchSize) || batchSize < 1) {
+        throw new Boom(`migrateAuthState: batchSize must be a positive whole number, got ${String(batchSize)}`, { statusCode: 400 });
+    }
     if (!from.keys.list) {
         throw new Boom('migrateAuthState: source store does not implement `list(type)`. Upgrade the source adapter or supply the records manually.', { statusCode: 501 });
     }

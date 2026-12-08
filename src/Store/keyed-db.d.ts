@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
 /** Sort key of a {@link KeyedDB}: `key` maps a value to a string, `compare` orders two keys. */
 export interface Comparable<T, K extends string = string> {

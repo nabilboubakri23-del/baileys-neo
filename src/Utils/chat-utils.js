@@ -1,6 +1,14 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom, boomify } from '@hapi/boom';
 import { expandAppStateKeys, generateContentMac, generateIndexMac, generatePatchMac as generateCorePatchMac, generateSnapshotMac as generateCoreSnapshotMac } from '@whiskeysockets/baileys-core';
 import { proto } from 'protococktail';
+import { LabelAssociationType } from '../Types/LabelAssociation.js';
+import { getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, jidNormalizedUser } from '../WABinary/index.js';
+import { aesDecrypt, aesEncrypt, hmacSign } from './crypto.js';
+import { toNumber } from './generics.js';
+import { LT_HASH_ANTI_TAMPERING } from './lt-hash.js';
+import { downloadContentFromMessage } from './messages-media.js';
+import { emitSyncActionResults, processContactAction } from './sync-action-utils.js';
 /**
  * Thrown when a patch's local and server LTHash MACs differ.
  *
@@ -17,13 +25,6 @@ export class LTHashMismatchError extends Error {
         boomify(this, { statusCode: 422 });
     }
 }
-import { LabelAssociationType } from '../Types/LabelAssociation.js';
-import { getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, jidNormalizedUser } from '../WABinary/index.js';
-import { aesDecrypt, aesEncrypt, hmacSign } from './crypto.js';
-import { toNumber } from './generics.js';
-import { LT_HASH_ANTI_TAMPERING } from './lt-hash.js';
-import { downloadContentFromMessage } from './messages-media.js';
-import { emitSyncActionResults, processContactAction } from './sync-action-utils.js';
 const mutationKeys = (keydata) => {
     const keys = expandAppStateKeys(keydata);
     try {
@@ -130,7 +131,7 @@ export const isAppStateSyncIrrecoverable = (error, attempts) => {
 export const encodeSyncdPatch = async ({ type, index, syncAction, apiVersion, operation }, myAppStateKeyId, state, getAppStateSyncKey) => {
     const key = !!myAppStateKeyId ? await getAppStateSyncKey(myAppStateKeyId) : undefined;
     if (!key) {
-        throw new Boom(`myAppStateKey ("${myAppStateKeyId}") not present`, { data: { isMissingKey: true } });
+        throw new Boom(`myAppStateKey ("${myAppStateKeyId}") not present`, { statusCode: 404, data: { isMissingKey: true } });
     }
     const encKeyId = Buffer.from(myAppStateKeyId, 'base64');
     state = { ...state, indexValueMap: { ...state.indexValueMap } };
@@ -219,7 +220,7 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
         if (validateMacs) {
             const hmac = hmacSign(syncAction.index, key.indexKey);
             if (Buffer.compare(hmac, record.index.blob) !== 0) {
-                throw new Boom('HMAC index verification failed');
+                throw new Boom('HMAC index verification failed', { statusCode: 422 });
             }
         }
         const indexStr = Buffer.from(syncAction.index).toString();
@@ -240,6 +241,7 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
         const keyEnc = await getAppStateSyncKey(base64Key);
         if (!keyEnc) {
             throw new Boom(`failed to find key "${base64Key}" to decode mutation`, {
+                statusCode: 404,
                 data: { isMissingKey: true, msgMutations }
             });
         }
@@ -253,13 +255,13 @@ export const decodeSyncdPatch = async (msg, name, initialState, getAppStateSyncK
         const base64Key = Buffer.from(msg.keyId.id).toString('base64');
         const mainKeyObj = await getAppStateSyncKey(base64Key);
         if (!mainKeyObj) {
-            throw new Boom(`failed to find key "${base64Key}" to decode patch`, { data: { isMissingKey: true, msg } });
+            throw new Boom(`failed to find key "${base64Key}" to decode patch`, { statusCode: 404, data: { isMissingKey: true, msg } });
         }
         const mainKey = mutationKeys(mainKeyObj.keyData);
         const mutationmacs = msg.mutations.map(mutation => mutation.record.value.blob.slice(-32));
         const patchMac = generatePatchMac(msg.snapshotMac, mutationmacs, toNumber(msg.version.version), name, mainKey.patchMacKey);
         if (Buffer.compare(patchMac, msg.patchMac) !== 0) {
-            throw new Boom('Invalid patch mac');
+            throw new Boom('Invalid patch mac', { statusCode: 422 });
         }
     }
     const result = await decodeSyncdMutations(msg.mutations, initialState, getAppStateSyncKey, onMutation, validateMacs);
@@ -347,7 +349,7 @@ export const decodeSyncdSnapshot = async (name, snapshot, getAppStateSyncKey, mi
         const base64Key = Buffer.from(snapshot.keyId.id).toString('base64');
         const keyEnc = await getAppStateSyncKey(base64Key);
         if (!keyEnc) {
-            throw new Boom(`failed to find key "${base64Key}" to decode mutation`, { data: { isMissingKey: true } });
+            throw new Boom(`failed to find key "${base64Key}" to decode mutation`, { statusCode: 404, data: { isMissingKey: true } });
         }
         const result = mutationKeys(keyEnc.keyData);
         const computedSnapshotMac = generateSnapshotMac(newState.hash, newState.version, name, result.snapshotMacKey);
@@ -403,7 +405,7 @@ export const decodePatches = async (name, syncds, initial, getAppStateSyncKey, o
             const base64Key = Buffer.from(keyId.id).toString('base64');
             const keyEnc = await getAppStateSyncKey(base64Key);
             if (!keyEnc) {
-                throw new Boom(`failed to find key "${base64Key}" to decode mutation`, { data: { isMissingKey: true } });
+                throw new Boom(`failed to find key "${base64Key}" to decode mutation`, { statusCode: 404, data: { isMissingKey: true } });
             }
             const result = mutationKeys(keyEnc.keyData);
             const computedSnapshotMac = generateSnapshotMac(newState.hash, newState.version, name, result.snapshotMacKey);
@@ -556,7 +558,10 @@ export const chatModificationToAppPatch = (mod, jid) => {
         };
     }
     else if ('star' in mod) {
-        const key = mod.star.messages[0];
+        const key = mod.star.messages?.[0];
+        if (!key?.id) {
+            throw new Boom('star needs the key of the message to star', { statusCode: 400 });
+        }
         patch = {
             syncAction: {
                 starAction: {
@@ -688,7 +693,7 @@ export const chatModificationToAppPatch = (mod, jid) => {
         };
     }
     else {
-        throw new Boom('not supported');
+        throw new Boom(`chat modification not supported: ${Object.keys(mod || {}).join(', ') || 'empty'}`, { statusCode: 400 });
     }
     patch.syncAction.timestamp = Date.now();
     return patch;

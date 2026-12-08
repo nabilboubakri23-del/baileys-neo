@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export interface Contact {
     /** ID either in lid or jid format (preferred) **/
     id: string;

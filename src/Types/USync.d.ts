@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { BinaryNode } from '../WABinary/index.js';
 import { USyncUser } from '../WAUSync/index.js';
 /**

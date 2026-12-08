@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type Long from 'long';
 import { proto } from 'protococktail';
 import type { LIDMappingStore } from '../Signal/lid-mapping.js';

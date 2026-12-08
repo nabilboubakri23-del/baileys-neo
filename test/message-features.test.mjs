@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Message features: flags (spoiler, groupStatus, isLottie, viewOnceV2, interactiveAsTemplate),
 // labels (ai, secureMetaServiceLabel) and native flow buttons with icons.
 import assert from 'node:assert/strict'

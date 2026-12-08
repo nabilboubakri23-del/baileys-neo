@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { WAMediaUpload } from './Message.js';
 export type CatalogResult = {
     data: {

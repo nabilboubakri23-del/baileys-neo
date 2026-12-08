@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 import { createHash } from 'crypto';
 import { createWriteStream, promises as fs } from 'fs';
@@ -86,7 +87,8 @@ export const toProductNode = (productId, product) => {
             content: Buffer.from(product.retailerId)
         });
     }
-    if (product.images.length) {
+    // Baileys-Neo (NABIL): an update without images (price only, for example) used to throw a TypeError
+    if (product.images?.length) {
         content.push({
             tag: 'media',
             attrs: {},

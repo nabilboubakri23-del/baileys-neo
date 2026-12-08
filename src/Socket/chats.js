@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import NodeCache from '@cacheable/node-cache';
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
@@ -12,6 +13,24 @@ import { buildTcTokenFromJid } from '../Utils/tc-token-utils.js';
 import { assertNodeErrorFree, getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidNormalizedUser, reduceBinaryNodeToDictionary, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { USyncQuery, USyncUser } from '../WAUSync/index.js';
 import { makeSocket } from './socket.js';
+/** Accepted values of each privacy setting, by category name. */
+const PRIVACY_VALUES = {
+    messages: ['all', 'contacts'],
+    calladd: ['all', 'known'],
+    last: ['all', 'contacts', 'contact_blacklist', 'none'],
+    online: ['all', 'match_last_seen'],
+    profile: ['all', 'contacts', 'contact_blacklist', 'none'],
+    status: ['all', 'contacts', 'contact_blacklist', 'none'],
+    readreceipts: ['all', 'none'],
+    groupadd: ['all', 'contacts', 'contact_blacklist']
+};
+const assertJid = (method, jid) => {
+    if (typeof jid !== 'string' || !jidDecode(jid)) {
+        throw new Boom(`${method}: not a jid: ${String(jid)}`, { statusCode: 400 });
+    }
+};
+/** Presence types `sendPresenceUpdate` accepts. */
+const PRESENCE_TYPES = new Set(['available', 'unavailable', 'composing', 'recording', 'paused']);
 export const buildProfilePictureQueryContent = (type, tcTokenContent) => {
     const picture = { tag: 'picture', attrs: { type, query: 'url' } };
     if (tcTokenContent?.length) {
@@ -115,8 +134,12 @@ export const makeChatsSocket = (config) => {
         }
         return privacySettings;
     };
-    /** helper function to run a privacy IQ query */
+    /** Sets one privacy category; the value is checked against the ones WhatsApp accepts. */
     const privacyQuery = async (name, value) => {
+        // Baileys-Neo (NABIL): an unknown value used to be sent and silently ignored by the server
+        if (!PRIVACY_VALUES[name].includes(value)) {
+            throw new Boom(`Privacy '${name}' must be one of ${PRIVACY_VALUES[name].map(v => `'${v}'`).join(', ')}, got ${String(value)}`, { statusCode: 400 });
+        }
         await query({
             tag: 'iq',
             attrs: {
@@ -137,6 +160,10 @@ export const makeChatsSocket = (config) => {
                 }
             ]
         });
+        // keep the cached settings current; readMessages reads them
+        if (privacySettings) {
+            privacySettings[name] = value;
+        }
     };
     const updateMessagesPrivacy = async (value) => {
         await privacyQuery('messages', value);
@@ -163,6 +190,9 @@ export const makeChatsSocket = (config) => {
         await privacyQuery('groupadd', value);
     };
     const updateDefaultDisappearingMode = async (duration) => {
+        if (!Number.isInteger(duration) || duration < 0) {
+            throw new Boom(`updateDefaultDisappearingMode: duration must be a whole number of seconds (0 turns it off), got ${String(duration)}`, { statusCode: 400 });
+        }
         await query({
             tag: 'iq',
             attrs: {
@@ -211,31 +241,41 @@ export const makeChatsSocket = (config) => {
         }
         return botList;
     };
+    /** The "about" text of each user: `[{ id, status: { status, setAt } }]`. */
     const fetchStatus = async (...jids) => {
+        if (!jids.length) {
+            return [];
+        }
+        jids.forEach(jid => assertJid('fetchStatus', jid));
         const usyncQuery = new USyncQuery().withStatusProtocol();
         for (const jid of jids) {
             usyncQuery.withUser(new USyncUser().withId(jid));
         }
         const result = await sock.executeUSyncQuery(usyncQuery);
-        if (result) {
-            return result.list;
-        }
+        return result?.list ?? [];
     };
+    /** The default disappearing timer of each user: `[{ id, disappearing_mode: { duration, setAt } }]`. */
     const fetchDisappearingDuration = async (...jids) => {
+        if (!jids.length) {
+            return [];
+        }
+        jids.forEach(jid => assertJid('fetchDisappearingDuration', jid));
         const usyncQuery = new USyncQuery().withDisappearingModeProtocol();
         for (const jid of jids) {
             usyncQuery.withUser(new USyncUser().withId(jid));
         }
         const result = await sock.executeUSyncQuery(usyncQuery);
-        if (result) {
-            return result.list;
-        }
+        return result?.list ?? [];
     };
     /** update the profile picture for yourself or a group */
     const updateProfilePicture = async (jid, content, dimensions) => {
         let targetJid;
         if (!jid) {
-            throw new Boom('Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update');
+            throw new Boom('Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update', { statusCode: 400 });
+        }
+        assertJid('profile picture', jid);
+        if (!authState.creds.me?.id) {
+            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
         }
         if (jidNormalizedUser(jid) !== jidNormalizedUser(authState.creds.me.id)) {
             targetJid = jidNormalizedUser(jid); // in case it is someone other than us
@@ -265,7 +305,11 @@ export const makeChatsSocket = (config) => {
     const removeProfilePicture = async (jid) => {
         let targetJid;
         if (!jid) {
-            throw new Boom('Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update');
+            throw new Boom('Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update', { statusCode: 400 });
+        }
+        assertJid('profile picture', jid);
+        if (!authState.creds.me?.id) {
+            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
         }
         if (jidNormalizedUser(jid) !== jidNormalizedUser(authState.creds.me.id)) {
             targetJid = jidNormalizedUser(jid); // in case it is someone other than us
@@ -285,6 +329,9 @@ export const makeChatsSocket = (config) => {
     };
     /** update the profile status for yourself */
     const updateProfileStatus = async (status) => {
+        if (typeof status !== 'string') {
+            throw new Boom('updateProfileStatus: status must be a string', { statusCode: 400 });
+        }
         await query({
             tag: 'iq',
             attrs: {
@@ -318,6 +365,9 @@ export const makeChatsSocket = (config) => {
         throw new Boom(`findUserId needs a phone number or LID user jid, got ${id}`, { statusCode: 400 });
     };
     const updateProfileName = async (name) => {
+        if (typeof name !== 'string' || !name.trim()) {
+            throw new Boom('updateProfileName: name must be a non-empty string', { statusCode: 400 });
+        }
         await chatModify({ pushNameSetting: name }, '');
     };
     const fetchBlocklist = async () => {
@@ -333,6 +383,10 @@ export const makeChatsSocket = (config) => {
         return getBinaryNodeChildren(listNode, 'item').map(n => n.attrs.jid);
     };
     const updateBlockStatus = async (jid, action) => {
+        if (action !== 'block' && action !== 'unblock') {
+            throw new Boom(`updateBlockStatus: action must be 'block' or 'unblock', got ${String(action)}`, { statusCode: 400 });
+        }
+        assertJid('updateBlockStatus', jid);
         const normalizedJid = jidNormalizedUser(jid);
         let lid;
         let pn_jid;
@@ -384,7 +438,9 @@ export const makeChatsSocket = (config) => {
             ]
         });
     };
+    /** A business account's profile, or undefined for an account that is not a business. */
     const getBusinessProfile = async (jid) => {
+        assertJid('getBusinessProfile', jid);
         const results = await query({
             tag: 'iq',
             attrs: {
@@ -551,6 +607,10 @@ export const makeChatsSocket = (config) => {
      * type = "image for the high res picture"
      */
     const profilePictureUrl = async (jid, type = 'preview', timeoutMs) => {
+        assertJid('profilePictureUrl', jid);
+        if (type !== 'preview' && type !== 'image') {
+            throw new Boom(`profilePictureUrl: type must be 'preview' or 'image', got ${String(type)}`, { statusCode: 400 });
+        }
         // WA Web only includes tctoken for user JIDs (not groups/newsletters)
         // and never for own profile pic (Chat model for self has no tcToken).
         // Including tctoken for own JID causes the server to never respond.
@@ -580,7 +640,14 @@ export const makeChatsSocket = (config) => {
         const child = getBinaryNodeChild(result, 'picture');
         return child?.attrs?.url;
     };
+    /** A call link for an audio or video call; `event.startTime` (seconds) schedules it. Returns the link token. */
     const createCallLink = async (type, event, timeoutMs) => {
+        if (type !== 'audio' && type !== 'video') {
+            throw new Boom(`createCallLink: type must be 'audio' or 'video', got ${String(type)}`, { statusCode: 400 });
+        }
+        if (event !== undefined && !Number.isFinite(Number(event?.startTime))) {
+            throw new Boom('createCallLink: event must be { startTime } in seconds', { statusCode: 400 });
+        }
         const result = await query({
             tag: 'call',
             attrs: {
@@ -598,8 +665,22 @@ export const makeChatsSocket = (config) => {
         const child = getBinaryNodeChild(result, 'link_create');
         return child?.attrs?.token;
     };
+    /**
+     * 'available' or 'unavailable' sets the account's own presence; 'composing', 'recording' and
+     * 'paused' show a chat state in `toJid`.
+     */
     const sendPresenceUpdate = async (type, toJid) => {
         const me = authState.creds.me;
+        // Baileys-Neo (NABIL): explicit errors instead of a TypeError deep inside jidDecode
+        if (!PRESENCE_TYPES.has(type)) {
+            throw new Boom(`Unknown presence type: ${type}`, { statusCode: 400 });
+        }
+        if (!me?.id) {
+            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+        }
+        if (type !== 'available' && type !== 'unavailable' && !jidDecode(toJid)) {
+            throw new Boom(`sendPresenceUpdate('${type}') needs the chat jid`, { statusCode: 400 });
+        }
         const isAvailableType = type === 'available';
         if (isAvailableType || type === 'unavailable') {
             if (!me.name) {
@@ -641,6 +722,9 @@ export const makeChatsSocket = (config) => {
      * @param tcToken token for subscription, use if present
      */
     const presenceSubscribe = async (toJid) => {
+        if (!jidDecode(toJid)) {
+            throw new Boom('presenceSubscribe needs a jid', { statusCode: 400 });
+        }
         // Only include tctoken for user JIDs — groups/newsletters don't use tctokens
         const normalizedToJid = jidNormalizedUser(toJid);
         const isUserJid = isPnUser(normalizedToJid) || isLidUser(normalizedToJid);
@@ -777,14 +861,15 @@ export const makeChatsSocket = (config) => {
      * lastMessages must be sorted in reverse chronologically
      * requires the last messages till the last message received; required for archive & unread
      */
-    const chatModify = (mod, jid) => {
+    // Baileys-Neo (NABIL): async, so an unsupported modification rejects instead of throwing synchronously
+    const chatModify = async (mod, jid) => {
         const patch = chatModificationToAppPatch(mod, jid);
         return appPatch(patch);
     };
     /**
      * Enable/Disable link preview privacy, not related to baileys link preview generation
      */
-    const updateDisableLinkPreviewsPrivacy = (isPreviewsDisabled) => {
+    const updateDisableLinkPreviewsPrivacy = async (isPreviewsDisabled) => {
         return chatModify({
             disableLinkPreviews: { isPreviewsDisabled }
         }, '');
@@ -792,18 +877,19 @@ export const makeChatsSocket = (config) => {
     /**
      * Star or Unstar a message
      */
-    const star = (jid, messages, star) => {
-        return chatModify({
-            star: {
-                messages,
-                star
-            }
-        }, jid);
+    const star = async (jid, messages, star) => {
+        if (!Array.isArray(messages) || messages.length === 0) {
+            throw new Boom('star: messages must be a non-empty array of { id, fromMe }', { statusCode: 400 });
+        }
+        // Baileys-Neo (NABIL): one patch per message; only the first message used to be starred
+        for (const message of messages) {
+            await chatModify({ star: { messages: [message], star } }, jid);
+        }
     };
     /**
      * Add or Edit Contact
      */
-    const addOrEditContact = (jid, contact) => {
+    const addOrEditContact = async (jid, contact) => {
         return chatModify({
             contact
         }, jid);
@@ -811,7 +897,7 @@ export const makeChatsSocket = (config) => {
     /**
      * Remove Contact
      */
-    const removeContact = (jid) => {
+    const removeContact = async (jid) => {
         return chatModify({
             contact: null
         }, jid);
@@ -819,7 +905,10 @@ export const makeChatsSocket = (config) => {
     /**
      * Adds label
      */
-    const addLabel = (jid, labels) => {
+    const addLabel = async (jid, labels) => {
+        if (!labels?.id) {
+            throw new Boom('addLabel: the label needs an id', { statusCode: 400 });
+        }
         return chatModify({
             addLabel: {
                 ...labels
@@ -829,7 +918,7 @@ export const makeChatsSocket = (config) => {
     /**
      * Adds label for the chats
      */
-    const addChatLabel = (jid, labelId) => {
+    const addChatLabel = async (jid, labelId) => {
         return chatModify({
             addChatLabel: {
                 labelId
@@ -839,7 +928,7 @@ export const makeChatsSocket = (config) => {
     /**
      * Removes label for the chat
      */
-    const removeChatLabel = (jid, labelId) => {
+    const removeChatLabel = async (jid, labelId) => {
         return chatModify({
             removeChatLabel: {
                 labelId
@@ -849,7 +938,7 @@ export const makeChatsSocket = (config) => {
     /**
      * Adds label for the message
      */
-    const addMessageLabel = (jid, messageId, labelId) => {
+    const addMessageLabel = async (jid, messageId, labelId) => {
         return chatModify({
             addMessageLabel: {
                 messageId,
@@ -860,7 +949,7 @@ export const makeChatsSocket = (config) => {
     /**
      * Removes label for the message
      */
-    const removeMessageLabel = (jid, messageId, labelId) => {
+    const removeMessageLabel = async (jid, messageId, labelId) => {
         return chatModify({
             removeMessageLabel: {
                 messageId,
@@ -871,7 +960,7 @@ export const makeChatsSocket = (config) => {
     /**
      * Add or Edit Quick Reply
      */
-    const addOrEditQuickReply = (quickReply) => {
+    const addOrEditQuickReply = async (quickReply) => {
         return chatModify({
             quickReply
         }, '');
@@ -879,9 +968,12 @@ export const makeChatsSocket = (config) => {
     /**
      * Remove Quick Reply
      */
-    const removeQuickReply = (timestamp) => {
+    const removeQuickReply = async (timestamp) => {
+        if (timestamp === undefined || timestamp === null || timestamp === '') {
+            throw new Boom('removeQuickReply: the timestamp of the quick reply is required', { statusCode: 400 });
+        }
         return chatModify({
-            quickReply: { timestamp, deleted: true }
+            quickReply: { timestamp: String(timestamp), deleted: true }
         }, '');
     };
     /**
