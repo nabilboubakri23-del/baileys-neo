@@ -76,7 +76,7 @@ const runNoise = (operation) => {
         return operation();
     }
     catch (error) {
-        throw error instanceof Error ? error : new Error(String(error));
+        throw error instanceof Error ? error : new Boom(String(error), { statusCode: 500 });
     }
 };
 export const makeNoiseHandler = ({ keyPair: { private: privateKey, public: publicKey }, NOISE_HEADER, logger, routingInfo, certificateRoot }) => {

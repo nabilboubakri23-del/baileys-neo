@@ -2,9 +2,8 @@ import { Boom } from '@hapi/boom';
 import { randomBytes } from 'crypto';
 import { promises as fs } from 'fs';
 import { proto } from 'protococktail';
-import {} from 'stream';
 import { CALL_AUDIO_PREFIX, CALL_VIDEO_PREFIX, MEDIA_KEYS, URL_REGEX, WA_DEFAULT_EPHEMERAL } from '../Defaults/index.js';
-import { WAMessageStatus, WAProto } from '../Types/index.js';
+import { WAMessageStatus } from '../Types/index.js';
 import { isJidGroup, isJidNewsletter, isJidStatusBroadcast, jidNormalizedUser } from '../WABinary/index.js';
 import { sha256 } from './crypto.js';
 import { generateMessageIDV2, getKeyAuthor, unixTimestampSeconds } from './generics.js';
@@ -26,11 +25,11 @@ const MIMETYPE_MAP = {
     'product-catalog-image': 'image/jpeg'
 };
 const MessageTypeProto = {
-    image: WAProto.Message.ImageMessage,
-    video: WAProto.Message.VideoMessage,
-    audio: WAProto.Message.AudioMessage,
-    sticker: WAProto.Message.StickerMessage,
-    document: WAProto.Message.DocumentMessage
+    image: proto.Message.ImageMessage,
+    video: proto.Message.VideoMessage,
+    audio: proto.Message.AudioMessage,
+    sticker: proto.Message.StickerMessage,
+    document: proto.Message.DocumentMessage
 };
 /**
  * Uses a regex to test whether the string contains a URL, and returns the URL if it does.
@@ -153,7 +152,7 @@ export const prepareWAMessageMedia = async (message, options) => {
             await fs.unlink(filePath).catch(err => logger?.warn({ err }, 'failed to remove temporary newsletter media'));
         }
         const { mediaUrl, directPath, handle, thumbnailDirectPath, thumbnailSha256 } = upload;
-        const obj = WAProto.Message.fromObject({
+        const obj = proto.Message.fromObject({
             // todo: add more support here
             [`${mediaType}Message`]: MessageTypeProto[mediaType].fromObject({
                 url: mediaUrl,
@@ -246,7 +245,7 @@ export const prepareWAMessageMedia = async (message, options) => {
             logger?.warn('failed to remove tmp file');
         }
     });
-    const obj = WAProto.Message.fromObject({
+    const obj = proto.Message.fromObject({
         [`${mediaType}Message`]: MessageTypeProto[mediaType].fromObject({
             url: mediaUrl,
             directPath,
@@ -265,7 +264,7 @@ export const prepareWAMessageMedia = async (message, options) => {
     }
     if (cacheableKey) {
         logger?.debug({ cacheableKey }, 'set cache');
-        await options.mediaCache.set(cacheableKey, WAProto.Message.encode(obj).finish());
+        await options.mediaCache.set(cacheableKey, proto.Message.encode(obj).finish());
     }
     return obj;
 };
@@ -275,13 +274,13 @@ export const prepareDisappearingMessageSettingContent = (ephemeralExpiration) =>
         ephemeralMessage: {
             message: {
                 protocolMessage: {
-                    type: WAProto.Message.ProtocolMessage.Type.EPHEMERAL_SETTING,
+                    type: proto.Message.ProtocolMessage.Type.EPHEMERAL_SETTING,
                     ephemeralExpiration
                 }
             }
         }
     };
-    return WAProto.Message.fromObject(content);
+    return proto.Message.fromObject(content);
 };
 /**
  * Generate forwarded message content like WA does
@@ -365,25 +364,25 @@ export const generateWAMessageContent = async (message, options) => {
             throw new Boom('require atleast 1 contact', { statusCode: 400 });
         }
         if (contactLen === 1) {
-            m.contactMessage = WAProto.Message.ContactMessage.create(message.contacts.contacts[0]);
+            m.contactMessage = proto.Message.ContactMessage.create(message.contacts.contacts[0]);
         }
         else {
-            m.contactsArrayMessage = WAProto.Message.ContactsArrayMessage.create(message.contacts);
+            m.contactsArrayMessage = proto.Message.ContactsArrayMessage.create(message.contacts);
         }
     }
     else if (hasNonNullishProperty(message, 'location')) {
-        m.locationMessage = WAProto.Message.LocationMessage.create(message.location);
+        m.locationMessage = proto.Message.LocationMessage.create(message.location);
     }
     else if (hasNonNullishProperty(message, 'react')) {
         if (!message.react.senderTimestampMs) {
             message.react.senderTimestampMs = Date.now();
         }
-        m.reactionMessage = WAProto.Message.ReactionMessage.create(message.react);
+        m.reactionMessage = proto.Message.ReactionMessage.create(message.react);
     }
     else if (hasNonNullishProperty(message, 'delete')) {
         m.protocolMessage = {
             key: message.delete,
-            type: WAProto.Message.ProtocolMessage.Type.REVOKE
+            type: proto.Message.ProtocolMessage.Type.REVOKE
         };
     }
     else if (hasNonNullishProperty(message, 'forward')) {
@@ -472,7 +471,7 @@ export const generateWAMessageContent = async (message, options) => {
     }
     else if (hasNonNullishProperty(message, 'product')) {
         const { imageMessage } = await prepareWAMessageMedia({ image: message.product.productImage }, options);
-        m.productMessage = WAProto.Message.ProductMessage.create({
+        m.productMessage = proto.Message.ProductMessage.create({
             ...message,
             product: {
                 ...message.product,
@@ -619,7 +618,7 @@ export const generateWAMessageContent = async (message, options) => {
                 key: message.edit,
                 editedMessage: m,
                 timestampMs: Date.now(),
-                type: WAProto.Message.ProtocolMessage.Type.MESSAGE_EDIT
+                type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT
             }
         };
     }
@@ -639,7 +638,7 @@ export const generateWAMessageContent = async (message, options) => {
         m.messageContextInfo = {
             ...m.messageContextInfo,
             messageAssociation: {
-                associationType: WAProto.MessageAssociation.AssociationType.MEDIA_ALBUM,
+                associationType: proto.MessageAssociation.AssociationType.MEDIA_ALBUM,
                 parentMessageKey: message.albumParentKey
             }
         };
@@ -650,7 +649,7 @@ export const generateWAMessageContent = async (message, options) => {
             m.messageContextInfo.messageSecret = randomBytes(32);
         }
     }
-    return WAProto.Message.create(m);
+    return proto.Message.create(m);
 };
 export const generateWAMessageFromContent = (jid, message, options) => {
     // set timestamp to now
@@ -704,7 +703,7 @@ export const generateWAMessageFromContent = (jid, message, options) => {
             //ephemeralSettingTimestamp: options.ephemeralOptions.eph_setting_ts?.toString()
         };
     }
-    message = WAProto.Message.create(message);
+    message = proto.Message.create(message);
     const messageJSON = {
         key: {
             remoteJid: jid,
@@ -717,7 +716,7 @@ export const generateWAMessageFromContent = (jid, message, options) => {
         participant: isJidGroup(jid) || isJidStatusBroadcast(jid) ? userJid : undefined, // TODO: Add support for LIDs
         status: WAMessageStatus.PENDING
     };
-    return WAProto.WebMessageInfo.fromObject(messageJSON);
+    return proto.WebMessageInfo.fromObject(messageJSON);
 };
 export const generateWAMessage = async (jid, content, options) => {
     // ensure msg ID is with every log

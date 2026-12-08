@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import './legacy-crypto.js';
 import { CiphertextMessage } from './ciphertext-message.js';
@@ -21,7 +22,7 @@ export class SenderKeyDistributionMessage extends CiphertextMessage {
                         : distributionMessage.signingKey;
             }
             catch (e) {
-                throw new Error(String(e));
+                throw new Boom(String(e), { statusCode: 422 });
             }
         }
         else {

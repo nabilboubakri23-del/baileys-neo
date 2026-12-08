@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 import * as constants from './constants.js';
 import { jidDecode } from './jid-utils.js';
 export const encodeBinaryNode = (node, opts = constants, buffer = [0]) => {
@@ -24,7 +25,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
     const pushInt20 = (value) => pushBytes([(value >> 16) & 0x0f, (value >> 8) & 0xff, value & 0xff]);
     const writeByteLength = (length) => {
         if (length >= 4294967296) {
-            throw new Error('string too large to encode: ' + length);
+            throw new Boom('string too large to encode: ' + length, { statusCode: 400 });
         }
         if (length >= 1 << 20) {
             pushByte(TAGS.BINARY_32);
@@ -74,7 +75,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
                 if (char >= '0' && char <= '9') {
                     return char.charCodeAt(0) - '0'.charCodeAt(0);
                 }
-                throw new Error(`invalid byte for nibble "${char}"`);
+                throw new Boom(`invalid byte for nibble "${char}"`, { statusCode: 400 });
         }
     };
     const packHex = (char) => {
@@ -90,11 +91,11 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         if (char === '\0') {
             return 15;
         }
-        throw new Error(`Invalid hex char "${char}"`);
+        throw new Boom(`Invalid hex char "${char}"`, { statusCode: 400 });
     };
     const writePackedBytes = (str, type) => {
         if (str.length > TAGS.PACKED_MAX) {
-            throw new Error('Too many bytes to pack');
+            throw new Boom('Too many bytes to pack', { statusCode: 400 });
         }
         pushByte(type === 'nibble' ? TAGS.NIBBLE_8 : TAGS.HEX_8);
         let roundedLength = Math.ceil(str.length / 2.0);
@@ -184,7 +185,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         }
     };
     if (!tag) {
-        throw new Error('Invalid node: tag cannot be undefined');
+        throw new Boom('Invalid node: tag cannot be undefined', { statusCode: 400 });
     }
     const validAttributes = Object.keys(attrs || {}).filter(k => typeof attrs[k] !== 'undefined' && attrs[k] !== null);
     writeListStart(2 * validAttributes.length + 1 + (typeof content !== 'undefined' ? 1 : 0));
@@ -213,7 +214,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         // do nothing
     }
     else {
-        throw new Error(`invalid children for header "${tag}": ${content} (${typeof content})`);
+        throw new Boom(`invalid children for header "${tag}": ${content} (${typeof content})`, { statusCode: 400 });
     }
     return buffer;
 };

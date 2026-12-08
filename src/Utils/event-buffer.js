@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 import EventEmitter from 'events';
 import { WAMessageStatus } from '../Types/index.js';
 import { trimUndefined } from './generics.js';
@@ -509,7 +510,7 @@ eventData, logger) {
             }
             break;
         default:
-            throw new Error(`"${event}" cannot be buffered`);
+            throw new Boom(`"${event}" cannot be buffered`, { statusCode: 400 });
     }
     function absorbingChatUpdate(existing) {
         const chatId = existing.id || '';

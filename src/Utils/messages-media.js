@@ -648,7 +648,7 @@ const isNodeRuntime = () => {
 };
 export const uploadWithNodeHttp = async ({ url, filePath, headers, timeoutMs, agent }, redirectCount = 0) => {
     if (redirectCount > 5) {
-        throw new Error('Too many redirects');
+        throw new Boom('Too many redirects', { statusCode: 502 });
     }
     const parsedUrl = new URL(url);
     const httpModule = parsedUrl.protocol === 'https:' ? await import('https') : await import('http');
@@ -695,7 +695,7 @@ export const uploadWithNodeHttp = async ({ url, filePath, headers, timeoutMs, ag
         req.on('error', reject);
         req.on('timeout', () => {
             req.destroy();
-            reject(new Error('Upload timeout'));
+            reject(new Boom('Upload timeout', { statusCode: 504 }));
         });
         const stream = createReadStream(filePath);
         stream.pipe(req);
@@ -828,7 +828,7 @@ export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, opt
                 }
                 else {
                     uploadInfo = await refreshMediaConn(true);
-                    throw new Error(`upload failed, reason: ${JSON.stringify(result)}`);
+                    throw new Boom(`upload failed, reason: ${JSON.stringify(result)}`, { statusCode: 502 });
                 }
             }
             catch (error) {

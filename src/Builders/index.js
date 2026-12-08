@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 import crypto from 'crypto';
 import {
     generateWAMessageFromContent,
@@ -146,13 +147,13 @@ class BaseBuilder {
                 .resize(x, y, image.ResizeFilterType.Lanczos3, mode)
                 .png();
         }
-        throw new Error('resize needs sharp or @napi-rs/image. Install one: npm i sharp  or  npm i @napi-rs/image');
+        throw new Boom('resize needs sharp or @napi-rs/image. Install one: npm i sharp  or  npm i @napi-rs/image', { statusCode: 501 });
     }
 
     static async fetchBuffer(url, options = {}, config = {}) {
         try {
             const response = await fetch(url, options);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (!response.ok) throw new Boom(`HTTP ${response.status}`, { statusCode: 502 });
             return Buffer.from(await response.arrayBuffer());
         } catch (error) {
             if (config.silent) return Buffer.alloc(0);
@@ -166,7 +167,7 @@ class Button extends BaseBuilder {
 
     constructor(client) {
         super();
-        if (!client) throw new Error('Socket is required');
+        if (!client) throw new Boom('Socket is required', { statusCode: 400 });
         this.#client = client;
         this._buttons = [];
         this._data = undefined;
@@ -176,19 +177,19 @@ class Button extends BaseBuilder {
     }
 
     setVideo(path, options = {}) {
-        if (!path) throw new Error('Url or buffer needed');
+        if (!path) throw new Boom('Url or buffer needed', { statusCode: 400 });
         this._data = Buffer.isBuffer(path) ? { video: path, ...options } : { video: { url: path }, ...options };
         return this;
     }
 
     setImage(path, options = {}) {
-        if (!path) throw new Error('Url or buffer needed');
+        if (!path) throw new Boom('Url or buffer needed', { statusCode: 400 });
         this._data = Buffer.isBuffer(path) ? { image: path, ...options } : { image: { url: path }, ...options };
         return this;
     }
 
     setDocument(path, options = {}) {
-        if (!path) throw new Error('Url or buffer needed');
+        if (!path) throw new Boom('Url or buffer needed', { statusCode: 400 });
         this._data = Buffer.isBuffer(path) ? { document: path, ...options } : { document: { url: path }, ...options };
         return this;
     }
@@ -221,7 +222,7 @@ class Button extends BaseBuilder {
 
     makeRow(header = '', title = '', description = '', id = '') {
         if (this._currentSelectionIndex === -1 || this._currentSectionIndex === -1) {
-            throw new Error('You need to create a selection and a section first');
+            throw new Boom('You need to create a selection and a section first', { statusCode: 400 });
         }
         const buttonParams = JSON.parse(this._buttons[this._currentSelectionIndex].buttonParamsJson);
         buttonParams.sections[this._currentSectionIndex].rows.push({ header, title, description, id });
@@ -231,7 +232,7 @@ class Button extends BaseBuilder {
 
     makeSection(title = '', highlight_label = '') {
         if (this._currentSelectionIndex === -1) {
-            throw new Error('You need to create a selection first');
+            throw new Boom('You need to create a selection first', { statusCode: 400 });
         }
         const buttonParams = JSON.parse(this._buttons[this._currentSelectionIndex].buttonParamsJson);
         buttonParams.sections.push({ title, highlight_label, rows: [] });
@@ -400,7 +401,7 @@ class ButtonV2 extends BaseBuilder {
 
     constructor(client) {
         super();
-        if (!client) throw new Error('Socket is required');
+        if (!client) throw new Boom('Socket is required', { statusCode: 400 });
         this.#client = client;
         this._image = undefined;
         this._data = undefined;
@@ -425,7 +426,7 @@ class ButtonV2 extends BaseBuilder {
     }
 
     setThumbnail(path) {
-        if (!path) throw new Error('Url or buffer needed');
+        if (!path) throw new Boom('Url or buffer needed', { statusCode: 400 });
         this._image = path;
         return this;
     }
@@ -475,7 +476,7 @@ class ButtonV2 extends BaseBuilder {
     }
 
     async send(jid, { ...options } = {}) {
-        if (this._buttons.length < 1) throw new Error('ButtonV2 requires at least one button');
+        if (this._buttons.length < 1) throw new Boom('ButtonV2 requires at least one button', { statusCode: 400 });
         const msg = await this.build(jid, options);
         await this.#client.relayMessage(msg.key.remoteJid, msg.message, {
             messageId: msg.key.id,
@@ -503,7 +504,7 @@ class Carousel extends BaseBuilder {
 
     constructor(client) {
         super();
-        if (!client) throw new Error('Socket is required');
+        if (!client) throw new Boom('Socket is required', { statusCode: 400 });
         this.#client = client;
         this._cards = [];
     }
@@ -513,7 +514,7 @@ class Carousel extends BaseBuilder {
         const baseIndex = this._cards.length;
         for (const [index, c] of cards.entries()) {
             if (!c?.header?.hasMediaAttachment) {
-                throw new Error(`Card [${baseIndex + index}] must include an image or video in header`);
+                throw new Boom(`Card [${baseIndex + index}] must include an image or video in header`, { statusCode: 400 });
             }
         }
         this._cards.push(...cards);
@@ -564,7 +565,7 @@ class AIRich extends BaseBuilder {
     #client;
 
     constructor(client) {
-        if (!client) throw new Error('Socket is required');
+        if (!client) throw new Boom('Socket is required', { statusCode: 400 });
         super();
         this.#client = client;
         this._contextInfo = {};

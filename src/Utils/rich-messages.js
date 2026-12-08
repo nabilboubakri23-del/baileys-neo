@@ -1,4 +1,5 @@
-import { proto } from '../../WAProto/index.js';
+import { Boom } from '@hapi/boom';
+import { proto } from 'protococktail';
 import { generateMessageIDV2 } from './generics.js';
 import { randomBytes, randomUUID } from 'crypto';
 
@@ -317,7 +318,7 @@ const generateLatexInlineImageContent = async (quoted, options, uploadFn, render
 };
 
 const toTableMetadataV2 = (arr) => {
-    if (!Array.isArray(arr) || arr.length === 0) throw new Error('Input must be a non-empty array');
+    if (!Array.isArray(arr) || arr.length === 0) throw new Boom('Input must be a non-empty array', { statusCode: 400 });
     const [title, headerStr, ...rest] = arr;
     const splitCols = (str) => typeof str !== 'string' ? [] : str.includes('|') ? str.split('|').map(s => s.trim()) : str.split(',').map(s => s.trim());
     const splitRows = (str) => typeof str !== 'string' ? [] : str.split(';;').map(row => splitCols(row));

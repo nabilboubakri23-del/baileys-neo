@@ -287,7 +287,7 @@ export const decryptMessageNode = (stanza, meId, meLid, repository, logger) => {
                                 msgBuffer = content;
                                 break;
                             default:
-                                throw new Error(`Unknown e2e type: ${e2eType}`);
+                                throw new Boom(`Unknown e2e type: ${e2eType}`, { statusCode: 422 });
                         }
                         let msg = proto.Message.decode(e2eType !== 'plaintext' ? unpadRandomMax16(msgBuffer) : msgBuffer);
                         msg = unwrapDeviceSentMessage(msg);

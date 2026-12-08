@@ -43,11 +43,11 @@ export const writeRandomPadMax16 = (msg) => {
 export const unpadRandomMax16 = (e) => {
     const t = new Uint8Array(e);
     if (0 === t.length) {
-        throw new Error('unpadPkcs7 given empty bytes');
+        throw new Boom('unpadPkcs7 given empty bytes', { statusCode: 422 });
     }
     var r = t[t.length - 1];
     if (r > t.length) {
-        throw new Error(`unpad given ${t.length} bytes, but pad is ${r}`);
+        throw new Boom(`unpad given ${t.length} bytes, but pad is ${r}`, { statusCode: 422 });
     }
     return new Uint8Array(t.buffer, t.byteOffset, t.length - r);
 };
@@ -201,7 +201,7 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
             };
         }
         else {
-            throw new Error('Could not parse version from Defaults/index.ts');
+            throw new Boom('Could not parse version from Defaults/index.ts', { statusCode: 500 });
         }
     }
     catch (error) {

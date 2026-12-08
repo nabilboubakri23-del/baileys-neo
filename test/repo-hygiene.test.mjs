@@ -35,7 +35,7 @@ assert.equal(typeof lib.default, 'function')
 assert.equal(typeof lib.makeWASocket, 'function')
 
 // 5 required documents are present
-for (const doc of ['README.md', 'LICENSE', 'NOTICE.md', 'SECURITY.md', 'COMPATIBILITY.md', '.github/workflows/ci.yml', '.github/workflows/protocol.yml', 'test/protocol/snapshots.json']) assert.ok(existsSync(join(root, doc)), `${doc} exists`)
+for (const doc of ['README.md', 'LICENSE', 'NOTICE.md', 'SECURITY.md', 'COMPATIBILITY.md', '.github/workflows/ci.yml', '.github/workflows/protocol.yml', 'test/protocol/snapshots.json', 'CHANGELOG.md']) assert.ok(existsSync(join(root, doc)), `${doc} exists`)
 assert.ok(readFileSync(join(root, 'README.md'), 'utf8').includes(`#v${pkg.version}`), 'README install line pins the current version')
 
 console.log('ALL PASS repo-hygiene')

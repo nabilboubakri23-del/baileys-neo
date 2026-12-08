@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 import type { AuthenticationState } from '../Types/index.js';
 import type { AuthEncryptionOptions } from './auth-encryption.js';
 /**
@@ -6,7 +7,7 @@ import type { AuthEncryptionOptions } from './auth-encryption.js';
  * crash mid-rewrite. The original parse error is attached via `cause` and the
  * offending path is exposed so operators can recover the file.
  */
-export declare class AuthFileCorruptError extends Error {
+export declare class AuthFileCorruptError extends Boom {
     readonly path: string;
     readonly cause: unknown;
     constructor(path: string, cause: unknown);

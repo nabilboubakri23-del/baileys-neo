@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import { CiphertextMessage } from './ciphertext-message.js';
 import { calculateSignature, verifySignature } from './legacy-crypto.js';
@@ -51,7 +52,7 @@ export class SenderKeyMessage extends CiphertextMessage {
         const part2 = this.serialized.slice(-1 * this.SIGNATURE_LENGTH);
         const res = verifySignature(signatureKey, part1, part2);
         if (!res)
-            throw new Error('Invalid signature!');
+            throw new Boom('Invalid signature!', { statusCode: 422 });
     }
     getSignature(signatureKey, serialized) {
         return Buffer.from(calculateSignature(signatureKey, serialized));

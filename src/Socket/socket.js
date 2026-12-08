@@ -275,7 +275,7 @@ export const makeSocket = (config) => {
         const digestNode = getBinaryNodeChild(res, 'digest');
         if (!digestNode) {
             await uploadPreKeys();
-            throw new Error('encrypt/get digest returned no digest node');
+            throw new Boom('encrypt/get digest returned no digest node', { statusCode: 500 });
         }
     };
     // Rotate our signed pre-key on server; on failure, run digest as fallback and rethrow
@@ -747,7 +747,10 @@ export const makeSocket = (config) => {
             try {
                 await ws.close();
             }
-            catch { }
+            catch (err) {
+                // Baileys-Neo (NABIL): closing an already broken socket can fail; record it, then keep closing
+                logger.debug({ err }, 'websocket close failed');
+            }
             await runHandlers(connectionEndHandlers, error);
             if (didStartBuffer && ev.isBuffering()) {
                 // the offline batch never finished; release what was buffered
@@ -929,7 +932,10 @@ export const makeSocket = (config) => {
             try {
                 await ws.close();
             }
-            catch { }
+            catch (err) {
+                // Baileys-Neo (NABIL): closing an already broken socket can fail; record it, then keep closing
+                logger.debug({ err }, 'websocket close failed');
+            }
         }
         if (hadConnection) {
             await runHandlers(connectionEndHandlers, error);
@@ -1039,7 +1045,7 @@ export const makeSocket = (config) => {
     const requestPairingCode = async (phoneNumber, customPairingCode) => {
         const pairingCode = customPairingCode ?? bytesToCrockford(randomBytes(5));
         if (customPairingCode && customPairingCode?.length !== 8) {
-            throw new Error('Custom pairing code must be exactly 8 chars');
+            throw new Boom('Custom pairing code must be exactly 8 chars', { statusCode: 400 });
         }
         authState.creds.pairingCode = pairingCode;
         authState.creds.me = {

@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 /**
  * Thrown when a patch's local and server LTHash MACs differ.
@@ -5,7 +6,7 @@ import { proto } from 'protococktail';
  * `decodePatches` throws this error so the caller can recover by resyncing the
  * collection from a snapshot.
  */
-export declare class LTHashMismatchError extends Error {
+export declare class LTHashMismatchError extends Boom {
     readonly patchName: string;
     readonly version: number;
     constructor(patchName: string, version: number);

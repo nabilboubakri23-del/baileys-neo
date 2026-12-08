@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 import './legacy-crypto.js';
 import * as keyhelper from './keyhelper.js';
 import { SenderKeyDistributionMessage } from './sender-key-distribution-message.js';
@@ -23,7 +24,7 @@ export class GroupSessionBuilder {
         }
         const state = senderKeyRecord.getSenderKeyState();
         if (!state) {
-            throw new Error('No session state available');
+            throw new Boom('No session state available', { statusCode: 404 });
         }
         return new SenderKeyDistributionMessage(state.getKeyId(), state.getSenderChainKey().getIteration(), state.getSenderChainKey().getSeed(), state.getSigningKeyPublic());
     }

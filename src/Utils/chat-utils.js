@@ -1,4 +1,4 @@
-import { Boom } from '@hapi/boom';
+import { Boom, boomify } from '@hapi/boom';
 import { expandAppStateKeys, generateContentMac, generateIndexMac, generatePatchMac as generateCorePatchMac, generateSnapshotMac as generateCoreSnapshotMac } from '@whiskeysockets/baileys-core';
 import { proto } from 'protococktail';
 /**
@@ -7,12 +7,14 @@ import { proto } from 'protococktail';
  * `decodePatches` throws this error so the caller can recover by resyncing the
  * collection from a snapshot.
  */
+// Baileys-Neo (NABIL): library errors are Boom errors (statusCode 422, via boomify so the subclass survives); name and fields are unchanged
 export class LTHashMismatchError extends Error {
     constructor(patchName, version) {
         super(`LTHash verification failed for patch "${patchName}" at version ${version}`);
         this.name = 'LTHashMismatchError';
         this.patchName = patchName;
         this.version = version;
+        boomify(this, { statusCode: 422 });
     }
 }
 import { LabelAssociationType } from '../Types/LabelAssociation.js';

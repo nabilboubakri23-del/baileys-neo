@@ -9,9 +9,10 @@
  *
  * Driver order: bun:sqlite, node:sqlite (Node >= 22.13), better-sqlite3.
  */
+import { Boom } from '@hapi/boom';
 import { chmodSync, mkdirSync, existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join } from 'path';
-import { proto } from '../../WAProto/index.js';
+import { proto } from 'protococktail';
 import { initAuthCreds } from './auth-utils.js';
 import { BufferJSON } from './generics.js';
 import { AuthDecryptError, isEncryptedAuthValue, resolveAuthCipher } from './auth-encryption.js';
@@ -36,7 +37,7 @@ CREATE TABLE IF NOT EXISTS neo_auth_keys (
 ) WITHOUT ROWID;
 `;
 
-const loadDriver = async () => {
+const loadDriver = async (logger) => {
     if (process.versions.bun) {
         return (await import('bun:sqlite')).Database;
     }
@@ -44,14 +45,17 @@ const loadDriver = async () => {
         // node:sqlite prints an ExperimentalWarning on some Node versions; harmless
         return (await import('node:sqlite')).DatabaseSync;
     }
-    catch { }
+    catch (err) {
+        // Baileys-Neo (NABIL): node:sqlite is missing before Node 22.13; fall back to better-sqlite3
+        logger?.debug?.({ err }, 'node:sqlite unavailable, trying better-sqlite3');
+    }
     try {
         const mod = await import('better-sqlite3');
         return mod.default ?? mod;
     }
     catch (cause) {
         // Baileys-Neo (NABIL): name the running version and the exact fix
-        throw new Error(`No SQLite driver found on Node ${process.versions.node}. node:sqlite needs Node >= 22.13; on older versions run "npm install better-sqlite3", or use Bun.`, { cause });
+        throw Object.assign(new Boom(`No SQLite driver found on Node ${process.versions.node}. node:sqlite needs Node >= 22.13; on older versions run "npm install better-sqlite3", or use Bun.`, { statusCode: 501 }), { cause });
     }
 };
 
@@ -119,14 +123,17 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
         if (dir && dir !== '.' && !existsSync(dir)) {
             mkdirSync(dir, { recursive: true, mode: 0o700 });
         }
-        const Database = await loadDriver();
+        const Database = await loadDriver(options.logger);
         db = new Database(dbPath);
         // Baileys-Neo (NABIL): the database is readable by the owner only (ignored where unsupported)
         if (dbPath !== ':memory:') {
             try {
                 chmodSync(dbPath, 0o600);
             }
-            catch { }
+            catch (err) {
+                // Baileys-Neo (NABIL): file modes are not supported everywhere (for example Windows)
+                options.logger?.[process.platform === 'win32' ? 'debug' : 'warn']?.({ err, dbPath }, 'could not restrict the session database to its owner');
+            }
         }
     }
     db.exec(SCHEMA);
@@ -153,7 +160,10 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
             try {
                 acts.rollback.run();
             }
-            catch { }
+            catch (rollbackError) {
+                // Baileys-Neo (NABIL): report the failed rollback; the original error is the one thrown
+                options.logger?.error?.({ err: rollbackError, cause: err }, 'sqlite rollback failed');
+            }
             throw err;
         }
     };
