@@ -26,7 +26,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat | 44 | 44 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 11 | 20 | 31 |
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 10 | 18 | 15 |
-| Groups | Groups and communities | 42 | 1 | 4 | 37 |
+| Groups | Groups and communities | 42 | 42 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 0 | 18 | 3 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 1 | 1 | 35 |
 | Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 6 | 5 | 16 |
@@ -34,7 +34,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **111** | **75** | **154** |
+| **Total** | | **340** | **152** | **71** | **117** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -46,7 +46,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | --- | --- | --- |
 | 1 | Connection | Done: [reference](api/connection.md) and `test/connection-api.test.mjs` |
 | 2 | Messaging | Done: [reference](api/messaging.md) and `test/messaging-api.test.mjs` |
-| 3 | Groups | Almost no group or community method is documented or tested |
+| 3 | Groups | Done: [reference](api/groups.md) and `test/groups-api.test.mjs` |
 | 4 | Account and chats | Profile, privacy, labels and chat modifications are neither documented nor tested |
 | 5 | Channels | Documented, but no newsletter method has a test |
 | 6 | Media | Download, thumbnail and link preview helpers lack tests or reference |
@@ -287,50 +287,52 @@ Upload, download, thumbnails, stickers, albums, FFmpeg, link previews.
 
 Groups and communities.
 
+Reference: [Groups and Communities](api/groups.md). Tests: `test/groups-api.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
-| `communityAcceptInvite` | sock | No | No | No | Gap |
-| `communityAcceptInviteV4` | sock | No | No | No | Gap |
-| `communityCreate` | sock | Yes | No | No | Partial |
-| `communityCreateGroup` | sock | Yes | No | No | Partial |
-| `communityFetchAllParticipating` | sock | No | No | No | Gap |
-| `communityFetchLinkedGroups` | sock | No | No | No | Gap |
-| `communityGetInviteInfo` | sock | No | No | No | Gap |
-| `communityInviteCode` | sock | Yes | No | No | Partial |
-| `communityJoinApprovalMode` | sock | No | No | No | Gap |
-| `communityLeave` | sock | Yes | No | No | Partial |
-| `communityLinkGroup` | sock | No | No | No | Gap |
-| `communityMemberAddMode` | sock | No | No | No | Gap |
-| `communityMetadata` | sock | No | No | No | Gap |
-| `communityParticipantsUpdate` | sock | No | No | No | Gap |
-| `communityRequestParticipantsList` | sock | No | No | No | Gap |
-| `communityRequestParticipantsUpdate` | sock | No | No | No | Gap |
-| `communityRevokeInvite` | sock | No | No | No | Gap |
-| `communityRevokeInviteV4` | sock | No | No | No | Gap |
-| `communitySettingUpdate` | sock | No | No | No | Gap |
-| `communityToggleEphemeral` | sock | No | No | No | Gap |
-| `communityUnlinkGroup` | sock | No | No | No | Gap |
-| `communityUpdateDescription` | sock | No | No | No | Gap |
-| `communityUpdateSubject` | sock | No | No | No | Gap |
-| `groupAcceptInvite` | sock | No | No | No | Gap |
-| `groupAcceptInviteV4` | sock | No | No | No | Gap |
-| `groupCreate` | sock | No | No | No | Gap |
-| `groupFetchAllParticipating` | sock | No | No | No | Gap |
-| `groupGetInviteInfo` | sock | No | No | No | Gap |
-| `groupInviteCode` | sock | No | No | No | Gap |
-| `groupJoinApprovalMode` | sock | No | No | No | Gap |
-| `groupLeave` | sock | No | No | No | Gap |
-| `groupMemberAddMode` | sock | No | No | No | Gap |
+| `communityAcceptInvite` | sock | Yes | Yes | No | Complete |
+| `communityAcceptInviteV4` | sock | Yes | Yes | No | Complete |
+| `communityCreate` | sock | Yes | Yes | No | Complete |
+| `communityCreateGroup` | sock | Yes | Yes | No | Complete |
+| `communityFetchAllParticipating` | sock | Yes | Yes | No | Complete |
+| `communityFetchLinkedGroups` | sock | Yes | Yes | No | Complete |
+| `communityGetInviteInfo` | sock | Yes | Yes | No | Complete |
+| `communityInviteCode` | sock | Yes | Yes | No | Complete |
+| `communityJoinApprovalMode` | sock | Yes | Yes | No | Complete |
+| `communityLeave` | sock | Yes | Yes | No | Complete |
+| `communityLinkGroup` | sock | Yes | Yes | No | Complete |
+| `communityMemberAddMode` | sock | Yes | Yes | No | Complete |
+| `communityMetadata` | sock | Yes | Yes | No | Complete |
+| `communityParticipantsUpdate` | sock | Yes | Yes | No | Complete |
+| `communityRequestParticipantsList` | sock | Yes | Yes | No | Complete |
+| `communityRequestParticipantsUpdate` | sock | Yes | Yes | No | Complete |
+| `communityRevokeInvite` | sock | Yes | Yes | No | Complete |
+| `communityRevokeInviteV4` | sock | Yes | Yes | No | Complete |
+| `communitySettingUpdate` | sock | Yes | Yes | No | Complete |
+| `communityToggleEphemeral` | sock | Yes | Yes | No | Complete |
+| `communityUnlinkGroup` | sock | Yes | Yes | No | Complete |
+| `communityUpdateDescription` | sock | Yes | Yes | No | Complete |
+| `communityUpdateSubject` | sock | Yes | Yes | No | Complete |
+| `groupAcceptInvite` | sock | Yes | Yes | No | Complete |
+| `groupAcceptInviteV4` | sock | Yes | Yes | No | Complete |
+| `groupCreate` | sock | Yes | Yes | No | Complete |
+| `groupFetchAllParticipating` | sock | Yes | Yes | No | Complete |
+| `groupGetInviteInfo` | sock | Yes | Yes | No | Complete |
+| `groupInviteCode` | sock | Yes | Yes | No | Complete |
+| `groupJoinApprovalMode` | sock | Yes | Yes | No | Complete |
+| `groupLeave` | sock | Yes | Yes | No | Complete |
+| `groupMemberAddMode` | sock | Yes | Yes | No | Complete |
 | `groupMetadata` | sock | Yes | Yes | No | Complete |
-| `groupParticipantsUpdate` | sock | No | No | No | Gap |
-| `groupRequestParticipantsList` | sock | No | No | No | Gap |
-| `groupRequestParticipantsUpdate` | sock | No | No | No | Gap |
-| `groupRevokeInvite` | sock | No | No | No | Gap |
-| `groupRevokeInviteV4` | sock | No | No | No | Gap |
-| `groupSettingUpdate` | sock | No | No | No | Gap |
-| `groupToggleEphemeral` | sock | No | No | No | Gap |
-| `groupUpdateDescription` | sock | No | No | No | Gap |
-| `groupUpdateSubject` | sock | No | No | No | Gap |
+| `groupParticipantsUpdate` | sock | Yes | Yes | No | Complete |
+| `groupRequestParticipantsList` | sock | Yes | Yes | No | Complete |
+| `groupRequestParticipantsUpdate` | sock | Yes | Yes | No | Complete |
+| `groupRevokeInvite` | sock | Yes | Yes | No | Complete |
+| `groupRevokeInviteV4` | sock | Yes | Yes | No | Complete |
+| `groupSettingUpdate` | sock | Yes | Yes | No | Complete |
+| `groupToggleEphemeral` | sock | Yes | Yes | No | Complete |
+| `groupUpdateDescription` | sock | Yes | Yes | No | Complete |
+| `groupUpdateSubject` | sock | Yes | Yes | No | Complete |
 
 ## Channels
 

@@ -10,8 +10,8 @@ Phase 2: API completeness, one category at a time.
 
 ### Added
 - Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code, and checks that every API of a reviewed category is on its reference page and in its tests.
-- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) and [Messaging](docs/api/messaging.md) (44 APIs).
-- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs` and `test/messaging-api.test.mjs`.
+- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) and [Groups and Communities](docs/api/groups.md) (42 APIs).
+- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs` and `test/groups-api.test.mjs`.
 
 ### Changed
 - `requestPairingCode` accepts numbers written with spaces, dashes, dots, brackets or a leading `+`. It refuses a number that is not 7 to 15 digits or a custom code that is not 8 letters or digits (400), and an auth state that is already paired (409), before touching the credentials.
@@ -19,6 +19,9 @@ Phase 2: API completeness, one category at a time.
 - `sendPresenceUpdate`, `presenceSubscribe`, `rejectCall`, `sendReceipt`, `fetchMessageHistory` and `sendStatusMentions` check their arguments and throw 400 with a clear message instead of failing inside the stanza builder. Calls that need a paired session throw 428 instead of a status-less error.
 - A received event response in `messages.update` also carries the protobuf `EventResponse` fields (`eventResponseMessage`, `timestampMs`), so it can be stored as one.
 - `generateForwardMessageContent` leaves out the original message secret; the forward gets its own when it is sent.
+- An error the server returns in a query answer keeps the server's code as its Boom status (403, 404, 406, 409 ...) instead of 500; `error.data` still holds the raw code.
+- Every group and community method checks its arguments (group jids, participant jids, actions, settings, modes, timers, invite codes) and throws 400 naming the method and the argument. Invite methods accept a whole `chat.whatsapp.com` link as well as the code.
+- Group and community participants share one parser: community members now carry `phoneNumber`, `lid` and `username` like group members.
 
 ### Fixed
 - `onWhatsApp` returns `[]` instead of `undefined` when WhatsApp sends no result list.
@@ -28,6 +31,10 @@ Phase 2: API completeness, one category at a time.
 - `getAggregateVotesInPollMessage` compares option hashes as hex, so a vote decoded as `Uint8Array` is counted and two hashes can no longer collide through UTF-8 decoding.
 - `generateWAMessageFromContent` no longer throws when a plain `conversation` is quoted or given a disappearing timer; it is sent as `extendedTextMessage`.
 - `generateForwardMessageContent` reads the content type with `getContentType` instead of taking the first key.
+- `communityMetadata`, `communityGetInviteInfo`, `communityAcceptInvite` and `communityFetchAllParticipating` read the `<group>` node the server answers with; before, they threw a `TypeError` or returned nothing unless the answer used a `<community>` node.
+- `communityCreate` and `communityCreateGroup` no longer lose the new group's metadata when the server returns its id as a full jid.
+- `groupAcceptInviteV4` and `communityAcceptInviteV4` no longer throw a `TypeError` for an invite without an expiration.
+- A malformed group metadata answer is a 422 error instead of a status-less one.
 
 ## 2.17.0
 
