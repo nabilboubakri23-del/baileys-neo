@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { proto } from '../../WAProto/index.js';
+import { proto } from 'protococktail';
 import {
     delay,
     generateMessageID,

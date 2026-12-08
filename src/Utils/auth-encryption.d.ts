@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 /**
  * Baileys-Neo Auth State Encryption.
  * Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
@@ -24,7 +25,7 @@ export interface AuthCipher {
     decrypt(stored: string, context?: string): string;
 }
 
-export declare class AuthDecryptError extends Error {
+export declare class AuthDecryptError extends Boom {
     readonly context?: string;
     constructor(message: string, context?: string, cause?: unknown);
 }

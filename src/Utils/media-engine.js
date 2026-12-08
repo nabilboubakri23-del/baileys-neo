@@ -228,7 +228,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     };
 
     const requireSend = () => {
-        if (typeof send !== 'function') throw new Error('No send function was configured; use createMediaEngineFromSocket(sock)');
+        if (typeof send !== 'function') throw new Boom('No send function was configured; use createMediaEngineFromSocket(sock)', { statusCode: 428 });
     };
 
     const download = async (message, { as = 'buffer', reuploadOnExpired = true, ...downloadOptions } = {}) => {
@@ -254,7 +254,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     const reuploadMessage = async (message, ...args) => {
         const type = detectMessageMediaType(message?.message ?? message);
         if (!type) throw new TypeError('Message does not contain supported media');
-        if (typeof reupload !== 'function') throw new Error('No reupload handler was configured');
+        if (typeof reupload !== 'function') throw new Boom('No reupload handler was configured', { statusCode: 428 });
         emit({ stage: 'reupload:start', type });
         const result = await reupload(message, ...args);
         emit({ stage: 'reupload:done', type });

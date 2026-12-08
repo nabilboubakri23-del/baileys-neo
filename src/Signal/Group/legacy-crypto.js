@@ -3,6 +3,7 @@
  * written against, kept with their Buffer-returning shapes and implemented on
  * `libsignal/crypto` and `libsignal/curve` (libsignal 7).
  */
+import { Boom } from '@hapi/boom';
 import { aesCbcDecrypt, aesCbcEncrypt, deriveSecrets as deriveSecretChunks, hmacSha256 } from 'libsignal/crypto';
 import { calculateSignature as sign, generateKeyPair as generateCurveKeyPair, verifySignature as verify } from 'libsignal/curve';
 const toBuffer = (bytes) => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -30,7 +31,7 @@ export function calculateMAC(key, data) {
 /** HKDF-SHA256 split into 32-byte chunks, as libsignal's `crypto.deriveSecrets`. */
 export function deriveSecrets(input, salt, info, chunks = 3) {
     if (chunks < 1 || chunks > 3)
-        throw new Error('chunks must be between 1 and 3');
+        throw new Boom('chunks must be between 1 and 3', { statusCode: 400 });
     return deriveSecretChunks(input, salt, info, chunks).map(toBuffer);
 }
 /** As libsignal's `curve.generateKeyPair()`: `pubKey` carries the 0x05 type byte. */

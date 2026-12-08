@@ -1,6 +1,5 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import {} from './types.js';
 // some extra useful utilities
 const indexCache = new WeakMap();
 export const getBinaryNodeChildren = (node, childTag) => {

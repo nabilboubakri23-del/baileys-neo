@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 const DEFAULT_EMOJIS = [
     '😀', '😂', '😍', '🔥', '👍',
     '🎉', '😎', '🤩', '💯', '🥳',
@@ -30,8 +31,8 @@ export const makeStickerPack = ({
     cover,
     contextInfo,
 } = {}) => {
-    if (!name) throw new Error('makeStickerPack: name is required');
-    if (!stickers.length) throw new Error('makeStickerPack: at least one sticker is required');
+    if (!name) throw new Boom('makeStickerPack: name is required', { statusCode: 400 });
+    if (!stickers.length) throw new Boom('makeStickerPack: at least one sticker is required', { statusCode: 400 });
 
     const normalizedStickers = stickers.map(normalizeSticker);
     const resolvedCover = cover ?? normalizedStickers[0].sticker;

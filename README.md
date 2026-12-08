@@ -42,7 +42,7 @@
 - **Core Modules:** [Message Compatibility Layer](#message-compatibility-layer) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
-- **Project:** [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
+- **Project:** [Changelog](CHANGELOG.md) · [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
 
 ---
 
@@ -57,7 +57,7 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.16.2
+npm install github:nabilboubakri23-del/baileys-neo#v2.17.0
 ```
 
 **Requirements**
@@ -1821,10 +1821,40 @@ Repository layout:
 | `src/Builders` | Chainable `Button`, `ButtonV2`, `Carousel` and `AIRich` builders |
 | `src/Store` | Optional in-memory store |
 | `src/Types` | Type definitions |
-| `WAProto` | WhatsApp protocol buffers |
+| `WAProto` | Compatibility re-export of the protocol buffers; the library itself imports `protococktail` directly |
 | `test` | Test suites and the TypeScript consumer check |
 
 Every `.js` module has a matching `.d.ts`, and every runtime export is typed.
+
+### Entry points
+
+The package `exports` map defines what can be imported:
+
+| Import | Use |
+| --- | --- |
+| `baileys-neo` | The public API: `makeWASocket`, utilities, types, builders, store |
+| `baileys-neo/WAProto` | The protocol buffers (`proto`), for code written against upstream Baileys |
+| `baileys-neo/src/...` | Individual modules, kept for existing deep imports; prefer the main entry |
+| `baileys-neo/package.json` | Package metadata |
+
+### Errors
+
+Every error Baileys-Neo throws is a [Boom](https://hapi.dev/module/boom/) error. `error.isBoom` is `true` and `error.output.statusCode` says what went wrong; `error.message` is unchanged.
+
+| Status | Meaning |
+| --- | --- |
+| 400 | Invalid argument from the caller |
+| 403 | A plugin used something its permissions do not allow |
+| 404 | A session, key or record was not found |
+| 408 | A plugin hook timed out |
+| 409 | Conflict: already registered, already running, or a path of the wrong kind |
+| 422 | Malformed protocol, crypto or auth data (`AuthDecryptError`, `AuthFileCorruptError`, `LTHashMismatchError`) |
+| 424 | A plugin dependency failed |
+| 428 | Precondition not met, such as a socket that is not open |
+| 501 | Missing optional dependency or unsupported runtime |
+| 502, 504 | Media server failure or upload timeout |
+
+Connection errors keep their `DisconnectReason` status codes. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` are still recognised with `instanceof`. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown.
 
 ---
 
@@ -1866,7 +1896,7 @@ The suites cover the auth states, image and FFmpeg backends, the media engine, t
 Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.16.2
+npm install github:nabilboubakri23-del/baileys-neo#v2.17.0
 ```
 
 ---

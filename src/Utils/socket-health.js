@@ -13,6 +13,7 @@
  * emits `status`, `issue`, `resolved`, `latency`, `disconnect` and `error` events, and
  * returns a plain `snapshot()` for dashboards and health endpoints.
  */
+import { Boom } from '@hapi/boom';
 import { EventEmitter } from 'node:events';
 import { S_WHATSAPP_NET } from '../WABinary/index.js';
 
@@ -247,8 +248,8 @@ export const createSocketHealthMonitor = (sock, options = {}) => {
 
     /** Send one ping to the server and record its round trip. Resolves with the latency in ms. */
     const ping = async () => {
-        if (typeof sock.query !== 'function') throw new Error('This socket does not support queries');
-        if (state.connection !== 'open') throw new Error('Socket is not open');
+        if (typeof sock.query !== 'function') throw new Boom('This socket does not support queries', { statusCode: 501 });
+        if (state.connection !== 'open') throw new Boom('Socket is not open', { statusCode: 428 });
         const started = now();
         try {
             await sock.query({

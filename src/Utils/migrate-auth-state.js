@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 /** Every record type that `migrateAuthState` will iterate. */
 const ALL_TYPES = [
     'pre-key',
@@ -34,7 +35,7 @@ const ALL_TYPES = [
  */
 export async function migrateAuthState({ from, to, batchSize = 100, skipExisting = true, logger, verify = true }) {
     if (!from.keys.list) {
-        throw new Error('migrateAuthState: source store does not implement `list(type)`. Upgrade the source adapter or supply the records manually.');
+        throw new Boom('migrateAuthState: source store does not implement `list(type)`. Upgrade the source adapter or supply the records manually.', { statusCode: 501 });
     }
     const result = {
         creds: { copied: false },

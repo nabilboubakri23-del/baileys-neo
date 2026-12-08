@@ -1,3 +1,4 @@
+import { Boom } from '@hapi/boom';
 /**
  * KeyedDB: a list kept sorted by a key, with O(1) lookup by id.
  * API compatible with @adiwajshing/keyed-db, the structure the original Baileys store used.
@@ -121,7 +122,7 @@ export class KeyedDB {
     deleteById(id, assertPresent = true) {
         const value = this.#byId.get(id);
         if (!value) {
-            if (assertPresent) throw new Error('Value not found');
+            if (assertPresent) throw new Boom('Value not found', { statusCode: 404 });
             return undefined;
         }
         this.#remove(value);

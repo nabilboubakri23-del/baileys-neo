@@ -17,6 +17,7 @@
  * without detection. Existing plaintext records are still read and are encrypted the next
  * time they are written; pass `requireEncryption: true` to refuse plaintext instead.
  */
+import { boomify } from '@hapi/boom';
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto';
 
 const PREFIX = 'neo-auth:v1';
@@ -27,6 +28,7 @@ const SCRYPT_OPTIONS = Object.freeze({ N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024
 const MIN_PASSPHRASE_LENGTH = 12;
 
 /** Thrown when a record cannot be decrypted: wrong key, edited data, or plaintext refused. */
+// Baileys-Neo (NABIL): library errors are Boom errors (statusCode 422, via boomify so the subclass survives); name and fields are unchanged
 export class AuthDecryptError extends Error {
     constructor(message, context, cause) {
         super(context ? `${message} (${context})` : message);
@@ -35,6 +37,7 @@ export class AuthDecryptError extends Error {
         if (cause) {
             this.cause = cause;
         }
+        boomify(this, { statusCode: 422 });
     }
 }
 

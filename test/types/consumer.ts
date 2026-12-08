@@ -394,3 +394,8 @@ const bizType: string | null = getInteractiveBizType({ interactiveMessage: { car
 void bizType;
 const missingMedia: number[] = getCarouselCardsWithoutMedia([{ header: { imageMessage: {} } }]);
 void missingMedia;
+
+// Baileys-Neo errors are Boom errors
+import type { Boom as BoomError } from '@hapi/boom';
+const decryptError: BoomError = new AuthDecryptError('wrong key');
+void decryptError.output.statusCode;

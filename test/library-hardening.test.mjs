@@ -1,0 +1,71 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+// Phase 1 guarantees: Boom errors only, no silent catch blocks, one internal protobuf source,
+// and a package `exports` map that keeps the documented import paths working.
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { createRequire } from 'node:module'
+import { Boom } from '@hapi/boom'
+
+const root = new URL('..', import.meta.url).pathname
+const walk = (dir) => readdirSync(dir).flatMap((name) => {
+	const path = join(dir, name)
+	return statSync(path).isDirectory() ? walk(path) : [path]
+})
+const sources = walk(join(root, 'src')).filter((file) => file.endsWith('.js') && !file.includes('/WAM/'))
+const ok = (label) => console.log(`ok ${label}`)
+const offenders = (pattern) => sources.flatMap((file) => readFileSync(file, 'utf8').split('\n')
+	.map((line, index) => pattern.test(line) ? `${relative(root, file)}:${index + 1}` : null)
+	.filter(Boolean))
+
+// 1 every library error is a Boom error (stack capture with `new Error().stack` is not an error)
+assert.deepEqual(offenders(/new Error\((?!\)\.stack)/), [], 'library code throws Boom errors')
+const plainClasses = sources.filter((file) => {
+	const text = readFileSync(file, 'utf8')
+	return /extends Error\b/.test(text) && !/boomify\(this/.test(text)
+}).map((file) => relative(root, file))
+assert.deepEqual(plainClasses, [], 'error classes become Boom errors')
+ok('errors: Boom only')
+
+// 2 no catch block swallows an error without a trace
+assert.deepEqual(offenders(/catch\s*(\([^)]*\))?\s*\{\s*\}/), [], 'no empty catch blocks')
+ok('errors: no empty catch blocks')
+
+// 3 library code takes protobufs from protococktail only; WAProto/ stays for consumers
+assert.deepEqual(offenders(/from '(\.\.\/)+WAProto\//), [], 'no internal WAProto imports')
+ok('protobuf: one internal source')
+
+// 4 the error classes stay recognisable and become Boom errors
+const { AuthDecryptError, LTHashMismatchError, AuthFileCorruptError } = await import('../src/Utils/index.js')
+for (const [ErrorClass, args, name] of [
+	[AuthDecryptError, ['wrong key', 'creds'], 'AuthDecryptError'],
+	[LTHashMismatchError, ['regular', 3], 'LTHashMismatchError'],
+	[AuthFileCorruptError, ['/tmp/x.json', new Error('bad json')], 'AuthFileCorruptError']
+]) {
+	const error = new ErrorClass(...args)
+	assert.ok(error instanceof ErrorClass && error instanceof Boom && error instanceof Error && error.isBoom)
+	assert.equal(error.name, name)
+	assert.equal(error.output.statusCode, 422)
+}
+ok('error classes: Boom with their own names')
+
+// 5 thrown errors carry a status code that says what went wrong
+const { makeStickerPack } = await import('../src/Utils/index.js')
+await assert.rejects(async () => makeStickerPack({ stickers: [] }), (error) => error.isBoom && error.output.statusCode === 400)
+const { decodeBinaryNode } = await import('../src/WABinary/index.js')
+await assert.rejects(async () => decodeBinaryNode(Buffer.from([248])), (error) => error.isBoom && error.output.statusCode === 422)
+ok('status codes: 400 for bad input, 422 for malformed protocol data')
+
+// 6 the exports map serves the entry point, WAProto and deep src imports
+const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+for (const key of ['.', './WAProto', './WAProto/index.js', './src/*', './package.json']) assert.ok(pkg.exports[key], `exports has ${key}`)
+const self = await import('baileys-neo')
+assert.equal(typeof self.makeWASocket, 'function')
+const deep = await import('baileys-neo/src/Utils/index.js')
+assert.equal(typeof deep.getInteractiveBizType, 'function')
+const waproto = await import('baileys-neo/WAProto/index.js')
+assert.equal(waproto.proto, self.proto, 'WAProto re-exports the same protobuf bindings')
+assert.equal(createRequire(import.meta.url)('baileys-neo/package.json').name, 'baileys-neo')
+ok('exports: entry, WAProto, deep src imports, package.json')
+
+console.log('ALL PASS library-hardening')
