@@ -6,6 +6,18 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3.5, packaging. By NABIL (NEO). Nothing here changes the API; the breaking packaging changes wait for v3.
+
+### Changed
+- No install script: the `preinstall` hook (`engine-requirements.js`), which ran in every consumer install, is replaced by a check on import that throws a 426 Boom on Node.js older than 20. `MIN_NODE_MAJOR` and `assertSupportedNode` are exported.
+- `sharp` peer range is `>=0.33.0` instead of `*`.
+
+### Added
+- `test/packaging.test.mjs`: what `npm pack` would publish is the library only, a declaration beside every module, every export target present with `types` first, no install scripts, bounded optional peers, tarball under 1 MB.
+
+### Deprecated
+- Deep imports through `baileys-neo/src/*`. They keep working in 2.x; v3 exposes only the package root and `baileys-neo/WAProto`.
+
 Phase 3.4, LID / PN and the reporting token (see `docs/ARCHITECTURE-AUDIT.md`, finding R1). By NABIL (NEO). These change what is sent to WhatsApp; each is listed in the new `docs/LIVE-CHECKS.md` for a check on a paired number before release.
 
 ### Fixed

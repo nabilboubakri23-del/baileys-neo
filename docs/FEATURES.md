@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 were complete; Phase 3.2 added the single send step and the message type registry, Phase 3.4 the LID / phone number pair helpers (349). `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
+Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 were complete; Phase 3.2 added the single send step and the message type registry, Phase 3.4 the LID / phone number pair helpers, Phase 3.5 the Node.js version check (351). `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
 
 ## When a feature is complete
 
@@ -33,8 +33,8 @@ Every category has a reference page and a test suite, named under its heading. A
 | Database | SQLite session storage and the in-memory store | 2 | 2 | 0 | 0 |
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 10 | 0 | 0 |
-| Compatibility | Server properties, platform ids, protocol limits | 8 | 8 | 0 | 0 |
-| **Total** | | **349** | **349** | **0** | **0** |
+| Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
+| **Total** | | **351** | **351** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -511,7 +511,7 @@ Reference: [Monitoring](api/monitoring.md). Tests: `test/monitoring-api.test.mjs
 
 Server properties, platform ids, protocol limits.
 
-Reference: [Compatibility](api/compatibility.md). Tests: `test/compatibility-api.test.mjs`.
+Reference: [Compatibility](api/compatibility.md). Tests: `test/compatibility-api.test.mjs`, `test/packaging.test.mjs`.
 
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -522,6 +522,8 @@ Reference: [Compatibility](api/compatibility.md). Tests: `test/compatibility-api
 | `getCompanionPlatformId` | Utils | Yes | Yes | No | Complete |
 | `getCompanionWebClientType` | Utils | Yes | Yes | No | Complete |
 | `getPlatformId` | Utils | Yes | Yes | No | Complete |
+| `MIN_NODE_MAJOR` | Utils | Yes | Yes | No | Complete |
+| `assertSupportedNode` | Utils | Yes | Yes | No | Complete |
 | `isWABusinessPlatform` | Utils | Yes | Yes | No | Complete |
 
 ## Internal exports
