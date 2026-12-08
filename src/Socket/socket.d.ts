@@ -49,6 +49,7 @@ export declare const makeSocket: (config: SocketConfig) => {
     rotateSignedPreKey: () => Promise<void>;
     refreshMediaConn: (forceGet?: boolean) => Promise<MediaConnInfo>;
     getMediaHost: () => string;
+    /** Asks for a pairing code for `phoneNumber` (international format). Throws 400 for bad input, 409 when already paired. */
     requestPairingCode: (phoneNumber: string, customPairingCode?: string) => Promise<string>;
     updateServerTimeOffset: ({ attrs }: BinaryNode) => void;
     sendUnifiedSession: () => Promise<void>;
@@ -57,10 +58,11 @@ export declare const makeSocket: (config: SocketConfig) => {
     waitForConnectionUpdate: (check: (u: Partial<import("../index.js").ConnectionState>) => Promise<boolean | undefined>, timeoutMs?: number) => Promise<void>;
     sendWAMBuffer: (wamBuffer: Buffer) => Promise<any>;
     executeUSyncQuery: (usyncQuery: USyncQuery) => Promise<import("../index.js").USyncQueryResult | undefined>;
+    /** Checks which phone numbers have a WhatsApp account; numbers without one are left out. */
     onWhatsApp: (...phoneNumber: string[]) => Promise<{
         jid: string;
         exists: boolean;
-    }[] | undefined>;
+    }[]>;
     fetchAccountReachoutTimelock: () => Promise<ReachoutTimelockState>;
     fetchNewChatMessageCap: () => Promise<NewChatMessageCapInfo>;
 };

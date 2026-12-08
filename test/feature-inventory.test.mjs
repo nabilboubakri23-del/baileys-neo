@@ -41,4 +41,24 @@ const stale = tableNames.filter((name) => !known.has(name))
 assert.deepEqual(stale, [], 'every listed API still exists')
 ok(`${tableNames.length} inventory rows match the code`)
 
+// 4 a category with a reference page documents and tests every one of its APIs
+let reviewed = 0
+for (const section of inventory.split(/^## /m).slice(1)) {
+	const reference = section.match(/^Reference: \[[^\]]+\]\((api\/[\w-]+\.md)\)\. Tests: ((?:`test\/[\w.-]+`(?:, )?)+)\.$/m)
+	if (!reference) continue
+	reviewed += 1
+	const category = section.slice(0, section.indexOf('\n'))
+	const page = readFileSync(join(root, 'docs', reference[1]), 'utf8')
+	const tests = [...reference[2].matchAll(/`(test\/[\w.-]+)`/g)].map((match) => readFileSync(join(root, match[1]), 'utf8')).join('\n')
+	const rows = [...section.matchAll(/^\| `([A-Za-z_$][\w$]*)` \| \w+ \| (\w+) \| (\w+) \| \w+ \| (\w+) \|$/gm)]
+	assert.ok(rows.length > 0, `${category}: has API rows`)
+	for (const [, name, documented, tested, status] of rows) {
+		assert.ok(page.includes(`\`${name}`), `${category}: ${name} is on ${reference[1]}`)
+		assert.ok(new RegExp(`\\b${name.replace('$', '\\$')}\\b`).test(tests), `${category}: ${name} is exercised by its tests`)
+		assert.deepEqual([documented, tested, status], ['Yes', 'Yes', 'Complete'], `${category}: ${name} is marked complete`)
+	}
+	ok(`${category}: ${rows.length} APIs documented and tested`)
+}
+assert.ok(reviewed > 0, 'at least one category has a reference page')
+
 console.log('ALL PASS feature-inventory')

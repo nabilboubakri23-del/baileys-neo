@@ -1,0 +1,9 @@
+# API Reference
+
+Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+
+One page per category of the [Feature Inventory](../FEATURES.md). Each page lists every public API of its category with its parameters, return value and errors, and names the test suite that covers it. Errors are Boom errors with the status codes in the README under [Errors](../../README.md#errors).
+
+| Category | Reference | Tests |
+| --- | --- | --- |
+| Connection | [connection.md](connection.md) | `test/connection-api.test.mjs` |

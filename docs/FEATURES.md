@@ -10,18 +10,18 @@ A feature is complete only when all of these hold. Having a function is not enou
 
 | Criterion | Meaning |
 | --- | --- |
-| Documented | The README (or a guide it links) explains what it does, its parameters, what it returns, and the errors it throws. |
+| Documented | The category's reference page in [`docs/api/`](api/README.md) explains what it does, its parameters, what it returns, and the errors it throws. |
 | Tested | `npm test` exercises its normal behaviour and its errors. |
 | Errors defined | Failures are Boom errors with the status codes in README, Errors; nothing fails silently. |
 | Live | Where the result shows on a phone, the live check records it in COMPATIBILITY.md. |
 
-The Documented and Tested columns below record whether the README and the test suites name the API today. That is the minimum: a named API can still lack parameters, return values or errors, and is reviewed in its category's workstream. Message types sent through `sendMessage` (text, media, polls, buttons, payments and the rest) are tracked payload by payload in [COMPATIBILITY.md](../COMPATIBILITY.md).
+For a category that has a reference page, Documented and Tested mean the full criteria above, and `test/feature-inventory.test.mjs` checks that every API of the category is on its page and in its test suite. For the categories not reviewed yet, the columns record only whether the README and the test suites name the API today. Message types sent through `sendMessage` (text, media, polls, buttons, payments and the rest) are tracked payload by payload in [COMPATIBILITY.md](../COMPATIBILITY.md).
 
 ## Summary
 
 | Category | Scope | APIs | Complete | Partial | Gap |
 | --- | --- | --- | --- | --- | --- |
-| Connection | Socket lifecycle, pairing, reconnection and session events | 24 | 9 | 4 | 11 |
+| Connection | Socket lifecycle, pairing, reconnection and session events | 24 | 24 | 0 | 0 |
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 7 | 2 | 4 |
 | Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat | 44 | 5 | 12 | 27 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 11 | 20 | 31 |
@@ -34,17 +34,17 @@ The Documented and Tested columns below record whether the README and the test s
 | Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **57** | **91** | **192** |
+| **Total** | | **340** | **72** | **87** | **181** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
 ## Phase 2 order
 
-Categories are taken one at a time, in order of impact on a bot built on the library. Each step is one pull request: README reference for every API in the category (parameters, return value, errors), tests for behaviour and errors, live check rows where a phone shows the result, and fixes for whatever the review finds. No new features unless the review finds a missing one that the category needs.
+Categories are taken one at a time, in order of impact on a bot built on the library. Each step is one pull request: a reference page in [`docs/api/`](api/README.md) for every API in the category (parameters, return value, errors), tests for behaviour and errors, live check rows where a phone shows the result, and fixes for whatever the review finds. No new features unless the review finds a missing one that the category needs.
 
 | Step | Category | Main gap |
 | --- | --- | --- |
-| 1 | Connection | Reconnect policy, pairing and lifecycle methods are not documented or tested together |
+| 1 | Connection | Done: [reference](api/connection.md) and `test/connection-api.test.mjs` |
 | 2 | Messaging | Receipts, presence, history and poll/event aggregation lack reference and tests |
 | 3 | Groups | Almost no group or community method is documented or tested |
 | 4 | Account and chats | Profile, privacy, labels and chat modifications are neither documented nor tested |
@@ -62,6 +62,8 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 
 Socket lifecycle, pairing, reconnection and session events.
 
+Reference: [Connection](api/connection.md). Tests: `test/connection-api.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
 | `makeWASocket` | entry | Yes | Yes | Yes | Complete |
@@ -71,23 +73,23 @@ Socket lifecycle, pairing, reconnection and session events.
 | `end` | sock | Yes | Yes | Yes | Complete |
 | `ev` | sock | Yes | Yes | Yes | Complete |
 | `findUserId` | sock | Yes | Yes | No | Complete |
-| `getStatus` | sock | No | Yes | No | Partial |
-| `logout` | sock | Yes | No | No | Partial |
-| `onUnexpectedError` | sock | No | No | No | Gap |
-| `onWhatsApp` | sock | No | No | No | Gap |
-| `registerConnectionEndHandler` | sock | No | No | No | Gap |
-| `registerSocketEndHandler` | sock | No | Yes | No | Partial |
-| `requestPairingCode` | sock | Yes | No | No | Partial |
-| `waitForConnectionUpdate` | sock | No | No | No | Gap |
-| `waitForMessage` | sock | No | No | No | Gap |
-| `waitForSocketOpen` | sock | No | No | No | Gap |
+| `getStatus` | sock | Yes | Yes | No | Complete |
+| `logout` | sock | Yes | Yes | No | Complete |
+| `onUnexpectedError` | sock | Yes | Yes | No | Complete |
+| `onWhatsApp` | sock | Yes | Yes | No | Complete |
+| `registerConnectionEndHandler` | sock | Yes | Yes | No | Complete |
+| `registerSocketEndHandler` | sock | Yes | Yes | No | Complete |
+| `requestPairingCode` | sock | Yes | Yes | No | Complete |
+| `waitForConnectionUpdate` | sock | Yes | Yes | No | Complete |
+| `waitForMessage` | sock | Yes | Yes | No | Complete |
+| `waitForSocketOpen` | sock | Yes | Yes | No | Complete |
 | `ws` | sock | Yes | Yes | No | Complete |
-| `bindWaitForConnectionUpdate` | Utils | No | No | No | Gap |
-| `bindWaitForEvent` | Utils | No | No | No | Gap |
+| `bindWaitForConnectionUpdate` | Utils | Yes | Yes | No | Complete |
+| `bindWaitForEvent` | Utils | Yes | Yes | No | Complete |
 | `Browsers` | Utils | Yes | Yes | Yes | Complete |
-| `defaultReconnectPolicy` | Utils | No | No | No | Gap |
-| `fetchLatestBaileysVersion` | Utils | No | No | No | Gap |
-| `fetchLatestWaWebVersion` | Utils | No | No | No | Gap |
+| `defaultReconnectPolicy` | Utils | Yes | Yes | No | Complete |
+| `fetchLatestBaileysVersion` | Utils | Yes | Yes | No | Complete |
+| `fetchLatestWaWebVersion` | Utils | Yes | Yes | No | Complete |
 
 ## Authentication
 

@@ -14,6 +14,17 @@ import { USyncQuery, USyncUser } from '../WAUSync/index.js';
 import { WebSocketClient } from './Client/index.js';
 import { executeWMexQuery } from './mex.js';
 /**
+ * Baileys-Neo (NABIL): an international phone number as digits only, or undefined when it is not one.
+ * Spaces, dashes, dots, brackets and one leading + are ignored; E.164 allows 7 to 15 digits.
+ */
+const normalizePhoneNumber = (value) => {
+    if (typeof value !== 'string') {
+        return undefined;
+    }
+    const digits = value.trim().replace(/^\+/, '').replace(/[\s\-.()]/g, '');
+    return /^[1-9]\d{6,14}$/.test(digits) ? digits : undefined;
+};
+/**
  * Connects to WA servers and performs:
  * - simple queries (no retry mechanism, wait for connection establishment)
  * - listen to messages and emit events
@@ -346,21 +357,33 @@ export const makeSocket = (config) => {
         const result = await query(iq);
         return usyncQuery.parseUSyncQueryResult(result);
     };
+    /**
+     * Checks which phone numbers have a WhatsApp account.
+     * Accepts numbers or phone number jids; LIDs are skipped with a warning.
+     * Returns one entry per number that has an account, and an empty array otherwise.
+     */
     const onWhatsApp = async (...phoneNumber) => {
         let usyncQuery = new USyncQuery();
         let contactEnabled = false;
         for (const jid of phoneNumber) {
+            if (typeof jid !== 'string' || !jid) {
+                throw new Boom(`onWhatsApp needs phone numbers as strings, got ${String(jid)}`, { statusCode: 400 });
+            }
             if (isLidUser(jid)) {
                 logger?.warn('LIDs are not supported with onWhatsApp');
                 continue;
             }
             else {
+                // Baileys-Neo (NABIL): reject what is not a phone number instead of querying '+abc'
+                const digits = normalizePhoneNumber(jid.split('@')[0]?.split(':')[0]);
+                if (!digits) {
+                    throw new Boom(`onWhatsApp needs phone numbers, got ${jid}`, { statusCode: 400 });
+                }
                 if (!contactEnabled) {
                     contactEnabled = true;
                     usyncQuery = usyncQuery.withContactProtocol();
                 }
-                const phone = `+${jid.replace('+', '').split('@')[0]?.split(':')[0]}`;
-                usyncQuery.withUser(new USyncUser().withPhone(phone));
+                usyncQuery.withUser(new USyncUser().withPhone(`+${digits}`));
             }
         }
         if (usyncQuery.users.length === 0) {
@@ -370,6 +393,7 @@ export const makeSocket = (config) => {
         if (results) {
             return results.list.filter(a => !!a.contact).map(({ contact, id }) => ({ jid: id, exists: contact }));
         }
+        return [];
     };
     const pnFromLIDUSync = async (jids) => {
         const usyncQuery = new USyncQuery().withLIDProtocol().withContext('background');
@@ -421,7 +445,7 @@ export const makeSocket = (config) => {
     connectionEndHandlers.push(() => {
         mediaConn = undefined;
     });
-    /** log & process any unexpected errors */
+    /** Logs an error that a background task could not hand to a caller. */
     const onUnexpectedError = (err, msg) => {
         logger.error({ err }, `unexpected error in '${msg}'`);
     };
@@ -955,6 +979,7 @@ export const makeSocket = (config) => {
         ev.removeAllListeners('connection.update');
         ev.destroy();
     };
+    /** Resolves when the websocket is open; rejects with 428 if it is closed or closing. */
     const waitForSocketOpen = async () => {
         if (ws.isOpen) {
             return;
@@ -1017,7 +1042,10 @@ export const makeSocket = (config) => {
         },
         content: [{ tag, attrs: {} }]
     });
-    /** logout & invalidate connection */
+    /**
+     * Unlinks this device from the account and closes the connection with `loggedOut` (401).
+     * The auth state cannot connect again afterwards.
+     */
     const logout = async (msg) => {
         const jid = authState.creds.me?.id;
         if (jid) {
@@ -1042,14 +1070,27 @@ export const makeSocket = (config) => {
         }
         void onConnectionEnd(new Boom(msg || 'Intentional Logout', { statusCode: DisconnectReason.loggedOut }), 'local');
     };
+    /**
+     * Asks WhatsApp for a pairing code to link this socket to `phoneNumber`.
+     * The number is in international format; spaces, dashes, brackets and a leading + are ignored.
+     * Throws 400 for an invalid number or custom code, and 409 when the session is already paired.
+     */
     const requestPairingCode = async (phoneNumber, customPairingCode) => {
-        const pairingCode = customPairingCode ?? bytesToCrockford(randomBytes(5));
-        if (customPairingCode && customPairingCode?.length !== 8) {
+        // Baileys-Neo (NABIL): validate before overwriting creds.me
+        const digits = normalizePhoneNumber(phoneNumber);
+        if (!digits) {
+            throw new Boom('Pairing needs a phone number in international format, digits only (for example 212600000000)', { statusCode: 400 });
+        }
+        if (customPairingCode !== undefined && !/^[A-Za-z0-9]{8}$/.test(customPairingCode)) {
             throw new Boom('Custom pairing code must be exactly 8 chars', { statusCode: 400 });
         }
+        if (authState.creds.registered) {
+            throw new Boom('This session is already paired; log out or use a new auth state to pair again', { statusCode: 409 });
+        }
+        const pairingCode = customPairingCode ?? bytesToCrockford(randomBytes(5));
         authState.creds.pairingCode = pairingCode;
         authState.creds.me = {
-            id: jidEncode(phoneNumber, 's.whatsapp.net'),
+            id: jidEncode(digits, 's.whatsapp.net'),
             name: '~'
         };
         ev.emit('creds.update', authState.creds);

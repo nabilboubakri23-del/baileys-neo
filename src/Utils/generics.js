@@ -174,8 +174,8 @@ export function bindWaitForEvent(ev, event) {
 }
 export const bindWaitForConnectionUpdate = (ev) => bindWaitForEvent(ev, 'connection.update');
 /**
- * utility that fetches latest baileys version from the master branch.
- * Use to ensure your WA connection is always on the latest version
+ * Fetches the WhatsApp Web version that upstream Baileys uses on its master branch.
+ * Never throws: on failure it returns the bundled version with `isLatest: false` and the `error`.
  */
 export const fetchLatestBaileysVersion = async (options = {}) => {
     const URL = 'https://raw.githubusercontent.com/WhiskeySockets/Baileys/master/src/Defaults/index.ts';
@@ -189,10 +189,8 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
             throw new Boom(`Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status });
         }
         const text = await response.text();
-        // Extract version from line 7 (const version = [...])
-        const lines = text.split('\n');
-        const versionLine = lines[6]; // Line 7 (0-indexed)
-        const versionMatch = versionLine.match(/const version = \[(\d+),\s*(\d+),\s*(\d+)\]/);
+        // Baileys-Neo (NABIL): search the whole file; a fixed line number breaks on any upstream edit
+        const versionMatch = text.match(/const version = \[(\d+),\s*(\d+),\s*(\d+)\]/);
         if (versionMatch) {
             const version = [parseInt(versionMatch[1]), parseInt(versionMatch[2]), parseInt(versionMatch[3])];
             return {
@@ -213,8 +211,8 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
     }
 };
 /**
- * A utility that fetches the latest web version of whatsapp.
- * Use to ensure your WA connection is always on the latest version
+ * Fetches the current WhatsApp Web version from web.whatsapp.com.
+ * Never throws: on failure it returns the bundled version with `isLatest: false` and the `error`.
  */
 export const fetchLatestWaWebVersion = async (options = {}) => {
     try {
@@ -226,9 +224,7 @@ export const fetchLatestWaWebVersion = async (options = {}) => {
             return {
                 version: baileysVersion,
                 isLatest: false,
-                error: {
-                    message: 'Could not find client revision in the fetched content'
-                }
+                error: new Boom('Could not find client revision in the fetched content', { statusCode: 422 })
             };
         }
         return {

@@ -139,7 +139,7 @@ export const createMockServer = (options = {}) => {
 		async close() {
 			sock.ws.socket.readyState = 3
 			try {
-				sock.end?.(undefined)
+				await sock.end?.(undefined)
 			} catch {
 				// test teardown: the socket was never opened
 			}

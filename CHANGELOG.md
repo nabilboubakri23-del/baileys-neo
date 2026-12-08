@@ -6,8 +6,21 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 2: API completeness, one category at a time.
+
 ### Added
-- Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code.
+- Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code, and checks that every API of a reviewed category is on its reference page and in its tests.
+- API reference in `docs/api/`, one page per category. First page: [Connection](docs/api/connection.md), covering all 24 connection APIs.
+- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`) and `test/connection-api.test.mjs`.
+
+### Changed
+- `requestPairingCode` accepts numbers written with spaces, dashes, dots, brackets or a leading `+`. It refuses a number that is not 7 to 15 digits or a custom code that is not 8 letters or digits (400), and an auth state that is already paired (409), before touching the credentials.
+- `onWhatsApp` refuses arguments that are not phone numbers (400) instead of querying them.
+
+### Fixed
+- `onWhatsApp` returns `[]` instead of `undefined` when WhatsApp sends no result list.
+- `fetchLatestBaileysVersion` finds the version anywhere in upstream's defaults file instead of on a fixed line.
+- `fetchLatestWaWebVersion` reports a page without a version as a Boom error (422) instead of a plain object.
 
 ## 2.17.0
 
