@@ -39,7 +39,7 @@ assert.equal(typeof lib.default, 'function')
 assert.equal(typeof lib.makeWASocket, 'function')
 
 // 5 required documents are present
-for (const doc of ['README.md', 'LICENSE', 'NOTICE.md', 'SECURITY.md', 'COMPATIBILITY.md', '.github/workflows/ci.yml', '.github/workflows/protocol.yml', 'test/protocol/snapshots.json', 'CHANGELOG.md', 'docs/FEATURES.md', 'docs/api/README.md']) assert.ok(existsSync(join(root, doc)), `${doc} exists`)
+for (const doc of ['README.md', 'LICENSE', 'NOTICE.md', 'SECURITY.md', 'COMPATIBILITY.md', '.github/workflows/ci.yml', '.github/workflows/protocol.yml', 'test/protocol/snapshots.json', 'CHANGELOG.md', 'docs/FEATURES.md', 'docs/ARCHITECTURE-AUDIT.md', 'docs/api/README.md']) assert.ok(existsSync(join(root, doc)), `${doc} exists`)
 assert.ok(readFileSync(join(root, 'README.md'), 'utf8').includes(`#v${pkg.version}`), 'README install line pins the current version')
 
 // 6 Baileys-Neo (NABIL): every file opens with its attribution line naming NABIL (NEO)
@@ -51,5 +51,15 @@ const attributed = [
 ]
 const unattributed = attributed.filter((file) => !readFileSync(file, 'utf8').split('\n', 6).join('\n').includes('NABIL'))
 assert.deepEqual(unattributed, [], 'every source, test and script names NABIL (NEO) in its first lines')
+
+// 7 Baileys-Neo (NABIL): the type definitions carry no `any`, and each socket layer extends the
+// one below it instead of repeating its members (audit findings S2 and T1)
+const declarations = walk(join(root, 'src')).filter((file) => file.endsWith('.d.ts'))
+const withAny = declarations.filter((file) => /\bany\b/.test(readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`/g, "''")))
+assert.deepEqual(withAny.map((file) => file.slice(root.length)), [], 'no `any` in src type definitions')
+const layers = [['chats', 'makeSocket'], ['groups', 'makeChatsSocket'], ['newsletter', 'makeGroupsSocket'], ['messages-send', 'makeNewsletterSocket'], ['messages-recv', 'makeMessagesSocket'], ['business', 'makeMessagesRecvSocket'], ['communities', 'makeBusinessSocket'], ['index', 'makeCommunitiesSocket']]
+for (const [layer, parent] of layers) {
+	assert.match(readFileSync(join(root, `src/Socket/${layer}.d.ts`), 'utf8'), new RegExp(`=> (Omit<)?ReturnType<typeof ${parent}>`), `src/Socket/${layer}.d.ts extends ${parent}`)
+}
 
 console.log('ALL PASS repo-hygiene')

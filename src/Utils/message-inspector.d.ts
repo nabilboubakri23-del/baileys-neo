@@ -57,11 +57,23 @@ export type InspectedMessageContextInfo = {
     fields?: string[];
 };
 
-export type InspectedNativeFlowButton = { name?: string; params?: any };
+/** A parsed JSON field; text that is not JSON comes back as `{ invalidJson }`. */
+export type InspectedJson = string | number | boolean | null | InspectedJson[] | { [key: string]: InspectedJson };
+export type InspectedNativeFlowButton = { name?: string; params?: InspectedJson };
+/** A button of a buttons or template message. */
+export type InspectedButton = {
+    id?: string;
+    text?: string;
+    type?: string;
+    nativeFlow?: InspectedNativeFlowButton;
+    quickReply?: { id?: string; text?: string };
+    url?: { url?: string; text?: string };
+    call?: { phone?: string; text?: string };
+};
 /** Native flow buttons sent with an interactive message (or its carousel cards). */
 export type InspectedNativeFlowMessage = {
     version?: number;
-    messageParams?: any;
+    messageParams?: InspectedJson;
     buttons?: InspectedNativeFlowButton[];
     cards?: InspectedNativeFlowMessage[];
 };
@@ -70,11 +82,12 @@ export type InspectedNativeFlow = InspectedNativeFlowMessage | InspectedResponse
 
 export type InspectedInteractive = {
     kind: 'interactive' | 'native-flow' | 'carousel' | 'shop' | 'collection' | 'buttons' | 'list' | 'template' | string;
-    header?: any;
+    /** The header of an interactive message, or the header type of a buttons message */
+    header?: string | { title?: string; subtitle?: string; hasMediaAttachment?: boolean; mediaType?: string };
     body?: string;
     footer?: string;
     cards?: InspectedInteractive[];
-    buttons?: any[];
+    buttons?: (InspectedButton | InspectedNativeFlowButton)[];
     sections?: { title?: string; rows?: { id?: string; title?: string; description?: string }[] }[];
     [field: string]: unknown;
 };
@@ -85,7 +98,7 @@ export type InspectedResponse = {
     selectedText?: string;
     name?: string;
     version?: number;
-    params?: any;
+    params?: InspectedJson;
     body?: string;
     title?: string;
     description?: string;

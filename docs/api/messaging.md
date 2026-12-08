@@ -141,7 +141,7 @@ Requests are de-duplicated through `placeholderResendCache` (socket option).
 | --- | --- |
 | `generateWAMessageContent(content, options)` | The `proto.Message` for `sendMessage` content. `options.upload` is required for media |
 | `generateWAMessage(jid, content, options)` | A full `WAMessage` (key, content, timestamp, `PENDING` status) ready for `relayMessage`. `options.userJid` is required |
-| `generateWAMessageFromContent(jid, message, options)` | A `WAMessage` around a built `proto.IMessage`. Options: `userJid`, `quoted`, `ephemeralExpiration`, `messageId`, `timestamp` |
+| `generateWAMessageFromContent(jid, message, options)` | A `WAMessage` around a built `proto.IMessage`. Options: `userJid`, `userLid`, `quoted`, `ephemeralExpiration`, `messageId`, `timestamp`. Quoting your own message names you by the id it was sent as, else by `userLid` in a LID chat, else by `userJid` |
 | `generateForwardMessageContent(message, force?)` | The content to forward `message`, with its forwarding score raised by one (not for your own message unless `force`) |
 | `generateMessageID()` | A 40-character id (`3EB0` and 36 hex digits) |
 | `generateMessageIDV2(userJid?)` | The 22-character id WhatsApp Web uses (`3EB0` and 18 hex digits) |

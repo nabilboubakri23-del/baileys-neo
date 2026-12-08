@@ -13,6 +13,7 @@ import { getBinaryNodeChild, getBinaryNodeChildren } from '../src/WABinary/index
 import { readFileSync as readSource } from 'node:fs'
 import { Button, detectMessageTypes, getMessageTypeEntry, MEDIA_KEYS, MESSAGE_ENTRY_POINTS, MESSAGE_MODIFIERS, MESSAGE_TYPES } from '../src/index.js'
 import { MessageBuilders } from '../src/Socket/message-builders.js'
+import { getMessageReportingToken } from '../src/Utils/reporting-utils.js'
 import { renderMessageDocs } from '../scripts/generate-message-docs.mjs'
 import { recordingLogger } from './helpers/mock-server.mjs'
 import { createE2EServer, GROUP, OTHER, PEER } from './helpers/peer.mjs'
@@ -83,7 +84,10 @@ const { sock } = e2e
 	const table = await sock.sendTable(PEER, 'Plans', ['Plan', 'Price'], [['Pro', '9']])
 	assert.ok(table.key?.id && table.message?.botForwardedMessage, 'a WAMessage')
 	assert.equal(table.messageId, table.key.id, 'messageId kept')
-	assert.equal(Object.keys(table).includes('messageId'), false, 'messageId is not enumerable')
+	// NABIL (NEO): preserve the enumerable id returned by the 2.x rich helpers, not just direct access.
+	assert.equal(Object.keys(table).includes('messageId'), true, 'legacy messageId remains enumerable')
+	assert.equal({ ...table }.messageId, table.key.id, 'object spread retains the legacy messageId')
+	assert.equal(JSON.parse(JSON.stringify(table)).messageId, table.key.id, 'JSON retains the legacy messageId')
 	const appended = await own
 	assert.equal(appended.messages[0].key.id, table.key.id, 'own-message event for an AI rich helper')
 
@@ -147,6 +151,20 @@ const { sock } = e2e
 	assert.equal(warnings.length, 1, 'one warning: core content with two types; none for a Neo handler')
 	assert.deepEqual(warnings[0].args[0].types, ['text', 'location'])
 	await warned.close()
+	// reporting token (audit finding R1): attached to every eligible message, over the unpadded protobuf
+	for (let round = 0; round < 8; round += 1) {
+		const before = e2e.sent.length
+		const sentText = await sock.sendMessage(PEER, { text: `report ${round}` })
+		const [{ node, message }] = await e2e.delivered(before)
+		const reporting = node.content.find((child) => child.tag === 'reporting')
+		assert.ok(reporting, `round ${round}: reporting token attached`)
+		const expected = await getMessageReportingToken(proto.Message.encode(message).finish(), message, { id: sentText.key.id, fromMe: true, remoteJid: PEER })
+		assert.deepEqual(Buffer.from(reporting.content[0].content), Buffer.from(expected.content[0].content), `round ${round}: token matches the delivered message`)
+	}
+	const reactionFrom = e2e.sent.length
+	await sock.sendMessage(PEER, { react: { key: prepared.key, text: '👍' } })
+	assert.equal((await e2e.delivered(reactionFrom))[0].node.content.some((child) => child.tag === 'reporting'), false, 'no token on a reaction')
+
 	ok('single send step: WAMessage results (messageId kept), own events, proto or WAMessage input, builders and handlers; registry order, coverage, docs and ambiguity warning')
 }
 
@@ -158,8 +176,8 @@ const { sock } = e2e
 		return typeof value
 	}
 	const plain = (message) => proto.Message.toObject(message, { longs: Number, enums: Number })
-	// transport nodes, and `reporting`, which today depends on the random padding (audit finding R1)
-	const transport = ['participants', 'enc', 'device-identity', 'plaintext', 'reporting']
+	// transport nodes
+	const transport = ['participants', 'enc', 'device-identity', 'plaintext']
 	const stanzaTags = (node) => (Array.isArray(node.content) ? node.content.map((child) => child.tag) : []).filter((tag) => !transport.includes(tag)).sort()
 	const current = {}
 	for (const [name, path] of Object.entries(SEND_PATHS)) {

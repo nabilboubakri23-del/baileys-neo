@@ -8,6 +8,7 @@ import { DEFAULT_CACHE_TTLS, KEY_BUNDLE_TYPE, MIN_PREKEY_COUNT, PLACEHOLDER_MAX_
 import { DisconnectReason, ReachoutTimelockEnforcementType, WAMessageStatus, WAMessageStubType } from '../Types/index.js';
 import { ACCOUNT_RESTRICTED_TEXT, aesDecryptCTR, aesEncryptGCM, cleanMessage, Curve, decodeMediaRetryNode, decodeMessageNode, decryptMessageAddon, decryptMessageNode, delay, derivePairingCodeKey, encodeBigEndian, encodeSignedDeviceIdentity, extractAddressingContext, extractE2ESessionFromRetryReceipt, getCallStatusFromNode, getHistoryMsg, getNextPreKeys, getStatusFromReceiptType, handleIdentityChange, hkdf, makeAddonParentLookup, MISSING_KEYS_ERROR_TEXT, NACK_REASONS, NO_MESSAGE_FOUND_ERROR_TEXT, SERVER_ERROR_CODES, toNumber, unixTimestampSeconds, xmppPreKey, xmppSignedPreKey } from '../Utils/index.js';
 import { makeLockManager } from '../Utils/lock-manager.js';
+import { getGroupNotificationLidPnPairs } from '../Utils/lid-pn.js';
 import { makeOfflineNodeProcessor } from '../Utils/offline-node-processor.js';
 import { buildAckStanza } from '../Utils/stanza-ack.js';
 import { commitTcTokenWithIndex, isTcTokenExpired, readTcTokenIndex, resolveIssuanceJid, resolveTcTokenJid, storeTcTokensFromIqResult, TC_TOKEN_INDEX_KEY } from '../Utils/tc-token-utils.js';
@@ -699,7 +700,8 @@ export const makeMessagesRecvSocket = (config) => {
         }
     };
     const handleGroupNotification = (fullNode, child, msg) => {
-        // TODO: Support PN/LID (Here is only LID now)
+        // Baileys-Neo (NABIL): stubs name the LID; the PN rides alongside (participantAlt, authorPn) and
+        // the pairs are stored by the w:gp2 case of processNotification
         const actingParticipantLid = fullNode.attrs.participant;
         const actingParticipantPn = fullNode.attrs.participant_pn;
         const actingParticipantUsername = fullNode.attrs.participant_username;
@@ -749,7 +751,6 @@ export const makeMessagesRecvSocket = (config) => {
                 const stubType = `GROUP_PARTICIPANT_${child.tag.toUpperCase()}`;
                 msg.messageStubType = WAMessageStubType[stubType];
                 const participants = getBinaryNodeChildren(child, 'participant').map(({ attrs }) => {
-                    // TODO: Store LID MAPPINGS
                     return {
                         id: attrs.jid,
                         phoneNumber: isLidUser(attrs.jid) && isPnUser(attrs.phone_number) ? attrs.phone_number : undefined,
@@ -815,7 +816,6 @@ export const makeMessagesRecvSocket = (config) => {
                 break;
             case 'revoked_membership_requests':
                 const isDenied = areJidsSameUser(affectedParticipantLid, actingParticipantLid);
-                // TODO: LIDMAPPING SUPPORT
                 msg.messageStubType = WAMessageStubType.GROUP_MEMBERSHIP_JOIN_APPROVAL_REQUEST_NON_ADMIN_ADD;
                 msg.messageStubParameters = [
                     JSON.stringify({ lid: affectedParticipantLid, pn: affectedParticipantPn }),
@@ -919,10 +919,23 @@ export const makeMessagesRecvSocket = (config) => {
             case 'mex':
                 await handleMexNotification(node);
                 break;
-            case 'w:gp2':
-                // TODO: HANDLE PARTICIPANT_PN
+            case 'w:gp2': {
                 handleGroupNotification(node, child, result);
+                // Baileys-Neo (NABIL): keep the LID / PN pairs the notification names (participant_pn,
+                // each participant's phone_number or lid), as for pairs from usync and messages
+                const pairs = getGroupNotificationLidPnPairs(node);
+                if (pairs.length > 0) {
+                    try {
+                        await signalRepository.lidMapping.storeLIDPNMappings(pairs);
+                        for (const pair of pairs)
+                            ev.emit('lid-mapping.update', pair);
+                    }
+                    catch (error) {
+                        logger.warn({ error, count: pairs.length }, 'failed to store LID / PN pairs from a group notification');
+                    }
+                }
                 break;
+            }
             case 'mediaretry':
                 const event = decodeMediaRetryNode(node);
                 ev.emit('messages.media-update', [event]);

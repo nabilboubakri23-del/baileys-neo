@@ -1,4 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
+// Baileys-Neo (NABIL): the Node.js version check runs first (it replaces the preinstall script)
+import './runtime-check.js';
 import makeWASocket from './Socket/index.js';
 export { proto } from 'protococktail';
 export * from './Utils/index.js';

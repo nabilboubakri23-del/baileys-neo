@@ -6,6 +6,62 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3 release hardening. By NABIL (NEO).
+
+### Fixed
+- CI installs a pinned Linux x64 FFmpeg 7.0.2 binary from the `b6.1.1` GitHub asset and verifies its SHA-256 before execution. Download retries are bounded; FFmpeg tests remain mandatory. The workflow no longer depends on parsing a mutable upstream README.
+- Rich helpers preserve the enumerable `messageId` property in 2.x, including object spread and JSON serialization, while returning a `WAMessage`. Regression tests cover all three access forms; `key.id` is the preferred API.
+
+Phase 3.7, standalone consumer verification. By NABIL (NEO). The consumer project installs Baileys-Neo independently from GitHub and from the packed npm artifact.
+
+### Added
+- `test/consumer-project/` is a separate Node.js ESM project with runtime and TypeScript smoke checks for the package root, `package.json`, `WAProto`, and the supported `src/*` compatibility export.
+- `npm run test:consumer` creates clean temporary consumers and installs the selected GitHub commit and `npm pack` tarball separately; CI tests both installation routes.
+
+Phase 3.6, stability. By NABIL (NEO). No public API or WhatsApp payload changes.
+
+### Added
+- `test/baileys-compat.test.mjs` compares every runtime export and value kind with the exact upstream Baileys version pinned for development; the upstream package is not a runtime dependency.
+- `test/media-matrix.test.mjs` covers encrypted upload metadata and protobuf output for image, video, audio, voice note, sticker and document media.
+- `test/lid-pn-stability.test.mjs` checks direct and group message decoding in both LID- and PN-addressing modes, plus decryption-address selection.
+- `scripts/benchmark-stability.mjs` measures message construction, protobuf decoding, app-state LTHash updates, bounded store throughput and retained memory. `benchmarks/stability-baseline.json` stores the measured reference; CI checks for regressions with a documented 6x allowance for runner variance.
+
+Phase 3.5, packaging. By NABIL (NEO). Nothing here changes the API; the breaking packaging changes wait for v3.
+
+### Changed
+- No install script: the `preinstall` hook (`engine-requirements.js`), which ran in every consumer install, is replaced by a check on import that throws a 426 Boom on Node.js older than 20. `MIN_NODE_MAJOR` and `assertSupportedNode` are exported.
+- `sharp` peer range is `>=0.33.0` instead of `*`.
+
+### Added
+- `test/packaging.test.mjs`: what `npm pack` would publish is the library only, a declaration beside every module, every export target present with `types` first, no install scripts, bounded optional peers, tarball under 1 MB.
+
+### Deprecated
+- Deep imports through `baileys-neo/src/*`. They keep working in 2.x; v3 exposes only the package root and `baileys-neo/WAProto`.
+
+Phase 3.4, LID / PN and the reporting token (see `docs/ARCHITECTURE-AUDIT.md`, finding R1). By NABIL (NEO). These change what is sent to WhatsApp; each is listed in the new `docs/LIVE-CHECKS.md` for a check on a paired number before release.
+
+### Fixed
+- Reporting token (R1, inherited from upstream): it was computed over the padded message bytes, which the field scan rejected, so `<reporting>` was attached to only a few messages. It is now computed over the message protobuf and attached to every eligible message; a test recomputes it from what the peer decrypts. The send-path snapshots now include `reporting` (26 deliveries).
+- Quoting your own message in a LID chat names your LID (`contextInfo.participant`) instead of your phone number; the id the message was sent as is used when the key carries it. `generateWAMessageFromContent` takes `userLid`, which `sendMessage` fills from `creds.me.lid`.
+
+### Added
+- LID / phone number pairs named by `groupMetadata`, `groupFetchAllParticipating` and `w:gp2` notifications are stored in `signalRepository.lidMapping` and announced with `lid-mapping.update`, as pairs from usync and messages already were. Helpers: `collectLidPnPairs`, `getGroupMetadataLidPnPairs`, `getGroupNotificationLidPnPairs`.
+- `test/lid-pn.test.mjs`; `docs/LIVE-CHECKS.md`, the list of changes to confirm on WhatsApp before a release.
+- Six LID / PN TODOs resolved; the three left are protocol questions listed in `docs/LIVE-CHECKS.md`.
+
+Phase 3.3, types (see `docs/ARCHITECTURE-AUDIT.md`, findings S2 and T1). By NABIL (NEO). Type definitions only; no runtime code changed.
+
+### Changed
+- Socket declarations from one source (S2): each layer's `.d.ts` now declares `ReturnType<typeof <layer below>> & { its own members }` instead of repeating every member of the layers beneath it. `src/Socket/*.d.ts` went from 1,947 to 572 lines; a compiler dump of all 200 socket members shows the same types as before except the stale copies listed below.
+- No `any` left in the type definitions (T1, 124 occurrences):
+  - `query` is `<T = BinaryNode>(node, timeoutMs?) => Promise<T>` (`sock.query<any>(...)` keeps the 2.x result); `sendWAMBuffer`, `issuePrivacyTokens`, `removeCoverPhoto`, `updateBussinesProfile` and `newsletterFetchMessages` resolve to `BinaryNode`; `groupAcceptInviteV4` and `communityAcceptInviteV4` to the group jid (`string`).
+  - `WAMessage.messageStubParameters` is `string[] | null`; `newsletter-settings.update` carries `{ name?, description? }` and the other settings; `creds.additionalData` is `Record<string, unknown>`; `extractImageThumb` returns a `Buffer` and numeric dimensions; `trimUndefined` keeps its argument's type.
+  - The inspector's parsed JSON is `InspectedJson`, its buttons `InspectedButton`; the media engine, health monitor, plugin host and `createMessageCompat` take the socket members they use (plugins default to `WASocket`); custom advanced types read their spec fields as `unknown`.
+- Stale copies corrected by the single source: `onWhatsApp`, `fetchStatus` and `fetchDisappearingDuration` resolve to an array (never `undefined`), and `newsletterFetchMessages` takes `since` and `after` as optional.
+
+### Added
+- `test/repo-hygiene.test.mjs` fails on an `any` in `src/**/*.d.ts` and on a socket layer that does not extend the layer below it; `test/types/consumer.ts` checks the precise results.
+
 Phase 3.2, unified message system (see `docs/ARCHITECTURE-AUDIT.md`, findings M1 to M5). By NABIL (NEO). No payload changed: the 64 send-path snapshots are identical apart from the return values listed below.
 
 ### Added
@@ -27,6 +83,11 @@ Phase 3.1, safety net (see `docs/ARCHITECTURE-AUDIT.md`). By NABIL (NEO). No lib
 
 ### Changed
 - `npm run protocol:update` also records the send-path snapshots.
+
+Phase 3 architecture audit. By NABIL (NEO).
+
+### Added
+- `docs/ARCHITECTURE-AUDIT.md`: Phase 3 architecture audit (structure, message paths, supported types, `any`, LID/PN TODOs, packaging, test gaps) and the phased plan that follows from it. By NABIL (NEO). No code changed.
 
 ## 2.18.0
 

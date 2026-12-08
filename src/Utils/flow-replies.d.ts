@@ -57,7 +57,7 @@ export declare const isFlowReply: (input: ReplyInput) => boolean;
 export declare const getFlowReplyId: (input: ReplyInput) => string | undefined;
 export declare const buildFlowReply: (spec?: FlowReplySpec) => proto.IMessage;
 
-export type FlowReplyHandler = (reply: FlowReply, message: ReplyInput, ...extra: any[]) => unknown;
+export type FlowReplyHandler = (reply: FlowReply, message: ReplyInput, ...extra: unknown[]) => unknown;
 
 export interface FlowReplyRouter {
     on(matcher: string | RegExp | ((reply: FlowReply) => boolean), handler: FlowReplyHandler): FlowReplyRouter;
@@ -65,7 +65,7 @@ export interface FlowReplyRouter {
     onFlow(token: string, handler: FlowReplyHandler): FlowReplyRouter;
     onFlow(handler: FlowReplyHandler): FlowReplyRouter;
     otherwise(handler: FlowReplyHandler): FlowReplyRouter;
-    handle(message: ReplyInput, ...extra: any[]): Promise<boolean>;
+    handle(message: ReplyInput, ...extra: unknown[]): Promise<boolean>;
 }
 
 export declare const createFlowReplyRouter: () => FlowReplyRouter;
