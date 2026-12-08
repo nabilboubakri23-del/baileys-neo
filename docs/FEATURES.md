@@ -23,7 +23,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | --- | --- | --- | --- | --- | --- |
 | Connection | Socket lifecycle, pairing, reconnection and session events | 24 | 24 | 0 | 0 |
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 7 | 2 | 4 |
-| Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat | 44 | 5 | 12 | 27 |
+| Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat | 44 | 44 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 11 | 20 | 31 |
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 10 | 18 | 15 |
 | Groups | Groups and communities | 42 | 1 | 4 | 37 |
@@ -34,7 +34,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **72** | **87** | **181** |
+| **Total** | | **340** | **111** | **75** | **154** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -45,7 +45,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | Step | Category | Main gap |
 | --- | --- | --- |
 | 1 | Connection | Done: [reference](api/connection.md) and `test/connection-api.test.mjs` |
-| 2 | Messaging | Receipts, presence, history and poll/event aggregation lack reference and tests |
+| 2 | Messaging | Done: [reference](api/messaging.md) and `test/messaging-api.test.mjs` |
 | 3 | Groups | Almost no group or community method is documented or tested |
 | 4 | Account and chats | Profile, privacy, labels and chat modifications are neither documented nor tested |
 | 5 | Channels | Documented, but no newsletter method has a test |
@@ -115,52 +115,54 @@ Auth states, credentials, encryption at rest, migration.
 
 Sending, receiving, receipts, presence, polls, edits, Keep in Chat.
 
+Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
-| `fetchMessageHistory` | sock | No | No | No | Gap |
-| `presenceSubscribe` | sock | No | No | No | Gap |
-| `readMessages` | sock | No | No | No | Gap |
-| `rejectCall` | sock | No | No | No | Gap |
+| `fetchMessageHistory` | sock | Yes | Yes | No | Complete |
+| `presenceSubscribe` | sock | Yes | Yes | No | Complete |
+| `readMessages` | sock | Yes | Yes | No | Complete |
+| `rejectCall` | sock | Yes | Yes | No | Complete |
 | `relayMessage` | sock | Yes | Yes | No | Complete |
-| `requestPlaceholderResend` | sock | No | No | No | Gap |
+| `requestPlaceholderResend` | sock | Yes | Yes | No | Complete |
 | `sendMessage` | sock | Yes | Yes | Yes | Complete |
-| `sendPresenceUpdate` | sock | No | No | No | Gap |
-| `sendReceipt` | sock | No | No | No | Gap |
-| `sendReceipts` | sock | No | No | No | Gap |
-| `sendStatusMentions` | sock | Yes | No | No | Partial |
-| `applyMessageFlags` | Utils | No | Yes | No | Partial |
+| `sendPresenceUpdate` | sock | Yes | Yes | No | Complete |
+| `sendReceipt` | sock | Yes | Yes | No | Complete |
+| `sendReceipts` | sock | Yes | Yes | No | Complete |
+| `sendStatusMentions` | sock | Yes | Yes | No | Complete |
+| `applyMessageFlags` | Utils | Yes | Yes | No | Complete |
 | `buildKeepInChatMessage` | Utils | Yes | Yes | No | Complete |
-| `cleanMessage` | Utils | No | Yes | No | Partial |
-| `decryptEventResponse` | Utils | No | No | No | Gap |
-| `decryptPollVote` | Utils | No | No | No | Gap |
-| `extractMessageContent` | Utils | No | No | No | Gap |
-| `generateForwardMessageContent` | Utils | No | No | No | Gap |
-| `generateMessageID` | Utils | No | No | No | Gap |
-| `generateMessageIDV2` | Utils | No | No | No | Gap |
-| `generateWAMessage` | Utils | No | No | No | Gap |
-| `generateWAMessageContent` | Utils | No | Yes | No | Partial |
-| `generateWAMessageFromContent` | Utils | No | No | No | Gap |
-| `getAggregateResponsesInEventMessage` | Utils | No | No | No | Gap |
-| `getAggregateVotesInPollMessage` | Utils | No | No | No | Gap |
-| `getContentType` | Utils | No | Yes | Yes | Partial |
-| `getKeepInChatEditAttribute` | Utils | No | Yes | No | Partial |
-| `hasMessageFlags` | Utils | No | No | No | Gap |
+| `cleanMessage` | Utils | Yes | Yes | No | Complete |
+| `decryptEventResponse` | Utils | Yes | Yes | No | Complete |
+| `decryptPollVote` | Utils | Yes | Yes | No | Complete |
+| `extractMessageContent` | Utils | Yes | Yes | No | Complete |
+| `generateForwardMessageContent` | Utils | Yes | Yes | No | Complete |
+| `generateMessageID` | Utils | Yes | Yes | No | Complete |
+| `generateMessageIDV2` | Utils | Yes | Yes | No | Complete |
+| `generateWAMessage` | Utils | Yes | Yes | No | Complete |
+| `generateWAMessageContent` | Utils | Yes | Yes | No | Complete |
+| `generateWAMessageFromContent` | Utils | Yes | Yes | No | Complete |
+| `getAggregateResponsesInEventMessage` | Utils | Yes | Yes | No | Complete |
+| `getAggregateVotesInPollMessage` | Utils | Yes | Yes | No | Complete |
+| `getContentType` | Utils | Yes | Yes | Yes | Complete |
+| `getKeepInChatEditAttribute` | Utils | Yes | Yes | No | Complete |
+| `hasMessageFlags` | Utils | Yes | Yes | No | Complete |
 | `isKeptInChat` | Utils | Yes | Yes | No | Complete |
-| `isRealMessage` | Utils | No | Yes | No | Partial |
-| `keepInChatUpdate` | Utils | No | No | No | Gap |
-| `KeepType` | Utils | No | Yes | No | Partial |
-| `MESSAGE_ALIASES` | Utils | No | No | No | Gap |
-| `MESSAGE_EDIT_WINDOW_SECONDS` | Utils | No | No | No | Gap |
-| `MESSAGE_FLAGS` | Utils | No | No | No | Gap |
-| `MESSAGE_WRAPPERS` | Utils | No | Yes | No | Partial |
-| `normalizeMessageAliases` | Utils | No | Yes | No | Partial |
-| `normalizeMessageContent` | Utils | No | Yes | No | Partial |
+| `isRealMessage` | Utils | Yes | Yes | No | Complete |
+| `keepInChatUpdate` | Utils | Yes | Yes | No | Complete |
+| `KeepType` | Utils | Yes | Yes | No | Complete |
+| `MESSAGE_ALIASES` | Utils | Yes | Yes | No | Complete |
+| `MESSAGE_EDIT_WINDOW_SECONDS` | Utils | Yes | Yes | No | Complete |
+| `MESSAGE_FLAGS` | Utils | Yes | Yes | No | Complete |
+| `MESSAGE_WRAPPERS` | Utils | Yes | Yes | No | Complete |
+| `normalizeMessageAliases` | Utils | Yes | Yes | No | Complete |
+| `normalizeMessageContent` | Utils | Yes | Yes | No | Complete |
 | `parseKeepInChat` | Utils | Yes | Yes | No | Complete |
-| `unwrapMessage` | Utils | No | Yes | No | Partial |
-| `updateMessageWithEventResponse` | Utils | No | No | No | Gap |
-| `updateMessageWithPollUpdate` | Utils | No | No | No | Gap |
-| `updateMessageWithReaction` | Utils | No | No | No | Gap |
-| `updateMessageWithReceipt` | Utils | No | No | No | Gap |
+| `unwrapMessage` | Utils | Yes | Yes | No | Complete |
+| `updateMessageWithEventResponse` | Utils | Yes | Yes | No | Complete |
+| `updateMessageWithPollUpdate` | Utils | Yes | Yes | No | Complete |
+| `updateMessageWithReaction` | Utils | Yes | Yes | No | Complete |
+| `updateMessageWithReceipt` | Utils | Yes | Yes | No | Complete |
 
 ## Interactive
 

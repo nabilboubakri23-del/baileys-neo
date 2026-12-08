@@ -226,7 +226,10 @@ async function processMessageAddon(message, { ev, creds, signalRepository, getMe
             const eventResponse = {
                 eventResponseMessageKey: message.key,
                 senderTimestampMs: result.message.timestampMs,
-                response: result.message
+                response: result.message,
+                // Baileys-Neo (NABIL): also the protobuf EventResponse fields, so stores can persist it as one
+                timestampMs: result.message.timestampMs,
+                eventResponseMessage: result.message
             };
             ev.emit('messages.update', [{ key: result.targetKey, update: { eventResponses: [eventResponse] } }]);
             break;

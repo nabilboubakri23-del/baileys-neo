@@ -48,7 +48,17 @@ export declare const updateMessageWithReaction: (msg: Pick<WAMessage, "reactions
 /** Update the message with a new poll update */
 export declare const updateMessageWithPollUpdate: (msg: Pick<WAMessage, "pollUpdates">, update: proto.IPollUpdate) => void;
 /** Update the message with a new event response */
-export declare const updateMessageWithEventResponse: (msg: Pick<WAMessage, "eventResponses">, update: proto.IEventResponse) => void;
+export declare const updateMessageWithEventResponse: (msg: Pick<WAMessage, "eventResponses">, update: EventResponseUpdate) => void;
+/**
+ * An event response as stored on a message: the protobuf `EventResponse`, or the shape
+ * `messages.update` emits (`response` holds the decrypted `EventResponseMessage`).
+ */
+export type EventResponseUpdate = proto.IEventResponse & {
+    response?: proto.Message.IEventResponseMessage | null;
+    senderTimestampMs?: number | { toNumber(): number } | null;
+    /** Legacy: the response type by name ('GOING', 'NOT_GOING', 'MAYBE'). */
+    eventResponse?: string;
+};
 type VoteAggregation = {
     name: string;
     voters: string[];
@@ -70,7 +80,9 @@ type ResponseAggregation = {
  * @param meId your jid
  * @returns A list of response types & their responders
  */
-export declare function getAggregateResponsesInEventMessage({ eventResponses }: Pick<WAMessage, 'eventResponses'>, meId?: string): ResponseAggregation[];
+export declare function getAggregateResponsesInEventMessage({ eventResponses }: {
+    eventResponses?: EventResponseUpdate[] | null;
+}, meId?: string): ResponseAggregation[];
 /** Given a list of message keys, aggregates them by chat & sender. Useful for sending read receipts in bulk */
 export declare const aggregateMessageKeysNotFromMe: (keys: WAMessageKey[]) => {
     jid: string;

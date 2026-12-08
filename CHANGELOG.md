@@ -10,17 +10,24 @@ Phase 2: API completeness, one category at a time.
 
 ### Added
 - Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code, and checks that every API of a reviewed category is on its reference page and in its tests.
-- API reference in `docs/api/`, one page per category. First page: [Connection](docs/api/connection.md), covering all 24 connection APIs.
-- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`) and `test/connection-api.test.mjs`.
+- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) and [Messaging](docs/api/messaging.md) (44 APIs).
+- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs` and `test/messaging-api.test.mjs`.
 
 ### Changed
 - `requestPairingCode` accepts numbers written with spaces, dashes, dots, brackets or a leading `+`. It refuses a number that is not 7 to 15 digits or a custom code that is not 8 letters or digits (400), and an auth state that is already paired (409), before touching the credentials.
 - `onWhatsApp` refuses arguments that are not phone numbers (400) instead of querying them.
+- `sendPresenceUpdate`, `presenceSubscribe`, `rejectCall`, `sendReceipt`, `fetchMessageHistory` and `sendStatusMentions` check their arguments and throw 400 with a clear message instead of failing inside the stanza builder. Calls that need a paired session throw 428 instead of a status-less error.
+- A received event response in `messages.update` also carries the protobuf `EventResponse` fields (`eventResponseMessage`, `timestampMs`), so it can be stored as one.
+- `generateForwardMessageContent` leaves out the original message secret; the forward gets its own when it is sent.
 
 ### Fixed
 - `onWhatsApp` returns `[]` instead of `undefined` when WhatsApp sends no result list.
 - `fetchLatestBaileysVersion` finds the version anywhere in upstream's defaults file instead of on a fixed line.
 - `fetchLatestWaWebVersion` reports a page without a version as a Boom error (422) instead of a plain object.
+- `getAggregateResponsesInEventMessage` counted no responses: it read a field the received responses do not have. It now reads every stored shape.
+- `getAggregateVotesInPollMessage` compares option hashes as hex, so a vote decoded as `Uint8Array` is counted and two hashes can no longer collide through UTF-8 decoding.
+- `generateWAMessageFromContent` no longer throws when a plain `conversation` is quoted or given a disappearing timer; it is sent as `extendedTextMessage`.
+- `generateForwardMessageContent` reads the content type with `getContentType` instead of taking the first key.
 
 ## 2.17.0
 

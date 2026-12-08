@@ -7,3 +7,4 @@ One page per category of the [Feature Inventory](../FEATURES.md). Each page list
 | Category | Reference | Tests |
 | --- | --- | --- |
 | Connection | [connection.md](connection.md) | `test/connection-api.test.mjs` |
+| Messaging | [messaging.md](messaging.md) | `test/messaging-api.test.mjs` |

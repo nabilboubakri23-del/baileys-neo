@@ -12,6 +12,8 @@ import { buildTcTokenFromJid } from '../Utils/tc-token-utils.js';
 import { assertNodeErrorFree, getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidNormalizedUser, reduceBinaryNodeToDictionary, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { USyncQuery, USyncUser } from '../WAUSync/index.js';
 import { makeSocket } from './socket.js';
+/** Presence types `sendPresenceUpdate` accepts. */
+const PRESENCE_TYPES = new Set(['available', 'unavailable', 'composing', 'recording', 'paused']);
 export const buildProfilePictureQueryContent = (type, tcTokenContent) => {
     const picture = { tag: 'picture', attrs: { type, query: 'url' } };
     if (tcTokenContent?.length) {
@@ -598,8 +600,22 @@ export const makeChatsSocket = (config) => {
         const child = getBinaryNodeChild(result, 'link_create');
         return child?.attrs?.token;
     };
+    /**
+     * 'available' or 'unavailable' sets the account's own presence; 'composing', 'recording' and
+     * 'paused' show a chat state in `toJid`.
+     */
     const sendPresenceUpdate = async (type, toJid) => {
         const me = authState.creds.me;
+        // Baileys-Neo (NABIL): explicit errors instead of a TypeError deep inside jidDecode
+        if (!PRESENCE_TYPES.has(type)) {
+            throw new Boom(`Unknown presence type: ${type}`, { statusCode: 400 });
+        }
+        if (!me?.id) {
+            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+        }
+        if (type !== 'available' && type !== 'unavailable' && !jidDecode(toJid)) {
+            throw new Boom(`sendPresenceUpdate('${type}') needs the chat jid`, { statusCode: 400 });
+        }
         const isAvailableType = type === 'available';
         if (isAvailableType || type === 'unavailable') {
             if (!me.name) {
@@ -641,6 +657,9 @@ export const makeChatsSocket = (config) => {
      * @param tcToken token for subscription, use if present
      */
     const presenceSubscribe = async (toJid) => {
+        if (!jidDecode(toJid)) {
+            throw new Boom('presenceSubscribe needs a jid', { statusCode: 400 });
+        }
         // Only include tctoken for user JIDs — groups/newsletters don't use tctokens
         const normalizedToJid = jidNormalizedUser(toJid);
         const isUserJid = isPnUser(normalizedToJid) || isLidUser(normalizedToJid);

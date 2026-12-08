@@ -4,7 +4,7 @@ import { randomBytes } from 'crypto';
 import { LRUCache } from 'lru-cache';
 import { proto } from 'protococktail';
 import { DEFAULT_CACHE_TTLS, KEY_BUNDLE_TYPE, MIN_PREKEY_COUNT, PLACEHOLDER_MAX_AGE_SECONDS, STATUS_EXPIRY_SECONDS } from '../Defaults/index.js';
-import { ReachoutTimelockEnforcementType, WAMessageStatus, WAMessageStubType } from '../Types/index.js';
+import { DisconnectReason, ReachoutTimelockEnforcementType, WAMessageStatus, WAMessageStubType } from '../Types/index.js';
 import { ACCOUNT_RESTRICTED_TEXT, aesDecryptCTR, aesEncryptGCM, cleanMessage, Curve, decodeMediaRetryNode, decodeMessageNode, decryptMessageAddon, decryptMessageNode, delay, derivePairingCodeKey, encodeBigEndian, encodeSignedDeviceIdentity, extractAddressingContext, extractE2ESessionFromRetryReceipt, getCallStatusFromNode, getHistoryMsg, getNextPreKeys, getStatusFromReceiptType, handleIdentityChange, hkdf, makeAddonParentLookup, MISSING_KEYS_ERROR_TEXT, NACK_REASONS, NO_MESSAGE_FOUND_ERROR_TEXT, SERVER_ERROR_CODES, toNumber, unixTimestampSeconds, xmppPreKey, xmppSignedPreKey } from '../Utils/index.js';
 import { makeLockManager } from '../Utils/lock-manager.js';
 import { makeOfflineNodeProcessor } from '../Utils/offline-node-processor.js';
@@ -99,9 +99,20 @@ export const makeMessagesRecvSocket = (config) => {
     /** In-flight identity refreshes — see handleIdentityChange M11 guard. */
     const inFlightIdentityRefreshes = new Set();
     let sendActiveReceipts = false;
+    /**
+     * Asks the phone for `count` messages older than `oldestMsgKey` in its chat.
+     * The messages arrive later through `messaging-history.set`. Returns the request message id.
+     */
     const fetchMessageHistory = async (count, oldestMsgKey, oldestMsgTimestamp) => {
         if (!authState.creds.me?.id) {
-            throw new Boom('Not authenticated');
+            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+        }
+        // Baileys-Neo (NABIL): refuse a request the phone cannot answer instead of sending it
+        if (!Number.isInteger(count) || count < 1) {
+            throw new Boom(`fetchMessageHistory needs a positive whole count, got ${count}`, { statusCode: 400 });
+        }
+        if (!oldestMsgKey?.remoteJid || !oldestMsgKey.id) {
+            throw new Boom('fetchMessageHistory needs the key (remoteJid and id) of the oldest message held', { statusCode: 400 });
         }
         const pdoMessage = {
             historySyncOnDemandRequest: {
@@ -115,9 +126,14 @@ export const makeMessagesRecvSocket = (config) => {
         };
         return sendPeerDataOperationMessage(pdoMessage);
     };
+    /**
+     * Asks the phone to resend a message that arrived as a placeholder ("Waiting for this message").
+     * Returns 'RESOLVED' when the message arrived in the meantime, otherwise the request message id
+     * (undefined when a request for this message is already running).
+     */
     const requestPlaceholderResend = async (messageKey, msgData) => {
         if (!authState.creds.me?.id) {
-            throw new Boom('Not authenticated');
+            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
         }
         // Guard against an undefined `messageKey.id`. Without this, the lock
         // would acquire on the empty-string id (serializing every
@@ -441,7 +457,14 @@ export const makeMessagesRecvSocket = (config) => {
         logger.debug({ recv: { tag: node.tag, attrs: node.attrs }, sent: stanza.attrs }, 'sent ack');
         await sendNode(stanza);
     };
+    /** Rejects an incoming call; `callId` and `callFrom` come from the `call` event. */
     const rejectCall = async (callId, callFrom) => {
+        if (!callId || !callFrom) {
+            throw new Boom('rejectCall needs the call id and the caller jid from the call event', { statusCode: 400 });
+        }
+        if (!authState.creds.me?.id) {
+            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+        }
         const stanza = {
             tag: 'call',
             attrs: {
