@@ -126,9 +126,9 @@ const check = async (name, jid, content, expectType, visual = false) => {
 
 const stamp = new Date().toISOString()
 const text = await check('text', targetJid, { text: `Baileys-Neo live check ${stamp}` }, 'extendedTextMessage')
-await check('poll', targetJid, { poll: { name: 'Baileys-Neo live check', values: ['A', 'B'], selectableCount: 1 } })
+await check('poll', targetJid, { poll: { name: 'Baileys-Neo live check', values: ['A', 'B'], selectableCount: 1 } }, '*')
 await check('flow reply', targetJid, { flowReply: { id: '.ping', text: 'Ping' } }, 'interactiveResponseMessage')
-await check('ephemeral wrapper', targetJid, { text: 'Baileys-Neo live check: ephemeral', ephemeral: true })
+await check('ephemeral wrapper', targetJid, { text: 'Baileys-Neo live check: ephemeral', ephemeral: true }, '*')
 
 // priority features: acceptance and delivery are automatic, the display is confirmed on the phone
 const quickReply = (text, id) => ({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: text, id }) })

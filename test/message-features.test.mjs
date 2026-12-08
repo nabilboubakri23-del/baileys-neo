@@ -62,6 +62,12 @@ assert.equal(m.templateMessage.interactiveMessageTemplate.body.text, 'menu')
 assert.equal(roundTrip(m).templateMessage.interactiveMessageTemplate.body.text, 'menu')
 assert.ok(applyMessageFlags({ interactiveMessage: {} }, { interactiveAsTemplate: true }).templateMessage.templateId.length > 10)
 assert.throws(() => applyMessageFlags({ extendedTextMessage: {} }, { interactiveAsTemplate: true }), /needs an interactive message/)
+// interactive builders (interactiveButtons) wrap in viewOnceMessage: converted inside the wrapper
+m = applyMessageFlags({ viewOnceMessage: { message: { messageContextInfo: { deviceListMetadataVersion: 2 }, interactiveMessage: { body: { text: 'menu' } } } } }, { interactiveAsTemplate: true, templateId: 'menu-2' })
+assert.equal(m.viewOnceMessage.message.templateMessage.templateId, 'menu-2')
+assert.equal(m.viewOnceMessage.message.templateMessage.interactiveMessageTemplate.body.text, 'menu')
+assert.equal(m.viewOnceMessage.message.interactiveMessage, undefined)
+assert.equal(m.viewOnceMessage.message.messageContextInfo.deviceListMetadataVersion, 2)
 ok('interactiveAsTemplate: templateMessage.interactiveMessageTemplate with templateId')
 
 // no flags: untouched

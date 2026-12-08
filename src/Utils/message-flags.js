@@ -95,17 +95,23 @@ export const applyMessageFlags = (m, content) => {
     }
     // 2. interactive message as template
     if (isOn(content, 'interactiveAsTemplate')) {
-        if (!message.interactiveMessage) {
+        // Baileys-Neo (NABIL): interactive builders wrap their output in viewOnceMessage; convert inside
+        // the wrapper (found by the live check: `interactiveButtons` + `interactiveAsTemplate` threw)
+        const wrapperKey = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension']
+            .find((key) => message[key]?.message?.interactiveMessage);
+        const holder = wrapperKey ? message[wrapperKey].message : message;
+        if (!holder.interactiveMessage) {
             throw new Boom('interactiveAsTemplate needs an interactive message', { statusCode: 400 });
         }
-        const { interactiveMessage, ...rest } = message;
-        message = {
+        const { interactiveMessage, ...rest } = holder;
+        const converted = {
             ...rest,
             templateMessage: {
                 templateId: typeof content.templateId === 'string' && content.templateId ? content.templateId : randomUUID(),
                 interactiveMessageTemplate: interactiveMessage
             }
         };
+        message = wrapperKey ? { ...message, [wrapperKey]: { ...message[wrapperKey], message: converted } } : converted;
     }
     // 3. Lottie sticker
     if (isOn(content, 'isLottie')) {
