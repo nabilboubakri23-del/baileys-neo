@@ -35,7 +35,7 @@ const SENDER_KEY_GROUP_ID = /^(?:\d+(?:-\d+)?@g\.us|(?:status|\d+)@broadcast)$/;
  */
 function normalizeDecryptError(error) {
     if (isSignalError(error, 'DUPLICATE_MESSAGE')) {
-        return new Boom(MISSING_KEYS_ERROR_TEXT, { data: { cause: error.message } });
+        return new Boom(MISSING_KEYS_ERROR_TEXT, { statusCode: 404, data: { cause: error.message } });
     }
     return error instanceof Error ? error : new Boom(String(error), { statusCode: 500 });
 }

@@ -17,10 +17,10 @@ export class KeyedDB {
      */
     constructor(spec, id) {
         if (typeof spec?.key !== 'function' || typeof spec?.compare !== 'function') {
-            throw new TypeError('KeyedDB needs { key(value), compare(a, b) }');
+            throw new Boom('KeyedDB needs { key(value), compare(a, b) }', { statusCode: 400 });
         }
         if (id !== undefined && typeof id !== 'function') {
-            throw new TypeError('KeyedDB id must be a function');
+            throw new Boom('KeyedDB id must be a function', { statusCode: 400 });
         }
         this.#spec = spec;
         this.#idOf = id || spec.key;

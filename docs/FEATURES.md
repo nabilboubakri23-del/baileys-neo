@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Phase 2 baseline, recorded on 2026-12-08 against v2.17.0. Every public function and constant of Baileys-Neo is listed here under one category. `test/feature-inventory.test.mjs` fails when an export is added without being listed, or when a listed name no longer exists.
+Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 are now complete. `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
 
 ## When a feature is complete
 
@@ -15,7 +15,7 @@ A feature is complete only when all of these hold. Having a function is not enou
 | Errors defined | Failures are Boom errors with the status codes in README, Errors; nothing fails silently. |
 | Live | Where the result shows on a phone, the live check records it in COMPATIBILITY.md. |
 
-For a category that has a reference page, Documented and Tested mean the full criteria above, and `test/feature-inventory.test.mjs` checks that every API of the category is on its page and in its test suite. For the categories not reviewed yet, the columns record only whether the README and the test suites name the API today. Message types sent through `sendMessage` (text, media, polls, buttons, payments and the rest) are tracked payload by payload in [COMPATIBILITY.md](../COMPATIBILITY.md).
+Every category has a reference page and a test suite, named under its heading. A new API is complete only when it is added to both. Message types sent through `sendMessage` (text, media, polls, buttons, payments and the rest) are tracked payload by payload in [COMPATIBILITY.md](../COMPATIBILITY.md).
 
 ## Summary
 
@@ -33,16 +33,16 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Database | SQLite session storage and the in-memory store | 2 | 2 | 0 | 0 |
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 10 | 0 | 0 |
-| Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 | 8 | 0 | 0 |
+| Compatibility | Server properties, platform ids, protocol limits | 8 | 8 | 0 | 0 |
 | **Total** | | **340** | **340** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
 ## Phase 2 order
 
-Categories are taken one at a time, in order of impact on a bot built on the library. Each step is one pull request: a reference page in [`docs/api/`](api/README.md) for every API in the category (parameters, return value, errors), tests for behaviour and errors, live check rows where a phone shows the result, and fixes for whatever the review finds. No new features unless the review finds a missing one that the category needs.
+Categories were taken one at a time, in order of impact on a bot built on the library. Each step was one pull request: a reference page in [`docs/api/`](api/README.md) for every API in the category (parameters, return value, errors), tests for behaviour and errors, live check rows where a phone shows the result, and fixes for whatever the review finds. No new features unless the review finds a missing one that the category needs.
 
-| Step | Category | Main gap |
+| Step | Category | Result |
 | --- | --- | --- |
 | 1 | Connection | Done: [reference](api/connection.md) and `test/connection-api.test.mjs` |
 | 2 | Messaging | Done: [reference](api/messaging.md) and `test/messaging-api.test.mjs` |

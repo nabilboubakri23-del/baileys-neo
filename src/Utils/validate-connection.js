@@ -133,7 +133,7 @@ export const configureSuccessfulPairing = (stanza, { advSecretKey, signedIdentit
     const deviceNode = getBinaryNodeChild(pairSuccessNode, 'device');
     const businessNode = getBinaryNodeChild(pairSuccessNode, 'biz');
     if (!deviceIdentityNode || !deviceNode) {
-        throw new Boom('Missing device-identity or device in pair success node', { data: stanza });
+        throw new Boom('Missing device-identity or device in pair success node', { statusCode: 422, data: stanza });
     }
     const bizName = businessNode?.attrs.name;
     const jid = deviceNode.attrs.jid;
@@ -145,7 +145,7 @@ export const configureSuccessfulPairing = (stanza, { advSecretKey, signedIdentit
     }
     const advSign = hmacSign(Buffer.concat([hmacPrefix, details]), Buffer.from(advSecretKey, 'base64'));
     if (Buffer.compare(hmac, advSign) !== 0) {
-        throw new Boom('Invalid account signature');
+        throw new Boom('Invalid account signature', { statusCode: 422 });
     }
     const account = proto.ADVSignedDeviceIdentity.decode(details);
     const { accountSignatureKey, accountSignature, details: deviceDetails } = account;
@@ -155,7 +155,7 @@ export const configureSuccessfulPairing = (stanza, { advSecretKey, signedIdentit
         : WA_ADV_ACCOUNT_SIG_PREFIX;
     const accountMsg = Buffer.concat([accountSignaturePrefix, deviceDetails, signedIdentityKey.public]);
     if (!Curve.verify(accountSignatureKey, accountMsg, accountSignature)) {
-        throw new Boom('Failed to verify account signature');
+        throw new Boom('Failed to verify account signature', { statusCode: 422 });
     }
     const deviceMsg = Buffer.concat([
         WA_ADV_DEVICE_SIG_PREFIX,

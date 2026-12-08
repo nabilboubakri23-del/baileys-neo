@@ -88,7 +88,7 @@ export const getImageProcessingLibrary = async () => {
             return cached;
         }
     }
-    throw new Boom('No image processing library available. Install one of: sharp, @napi-rs/image, jimp');
+    throw new Boom('No image processing library available. Install one of: sharp, @napi-rs/image, jimp', { statusCode: 501 });
 };
 
 /** Name of the backend in use ('sharp', '@napi-rs/image' or 'jimp'). */

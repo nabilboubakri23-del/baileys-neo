@@ -1650,7 +1650,7 @@ export const makeMessagesRecvSocket = (config) => {
             const { attrs } = node;
             const [infoChild] = getAllBinaryNodeChildren(node);
             if (!infoChild) {
-                throw new Boom('Missing call info in call node');
+                throw new Boom('Missing call info in call node', { statusCode: 422 });
             }
             const status = getCallStatusFromNode(infoChild);
             const callId = infoChild.attrs['call-id'];

@@ -60,7 +60,7 @@ export const getRawMediaUploadData = async (media, mediaType, logger) => {
 /** generates all the keys required to encrypt/decrypt & sign a media message */
 export async function getMediaKeys(buffer, mediaType) {
     if (!buffer) {
-        throw new Boom('Cannot derive from empty media key');
+        throw new Boom('Cannot derive from empty media key', { statusCode: 400 });
     }
     if (typeof buffer === 'string') {
         buffer = Buffer.from(buffer.replace('data:;base64,', ''), 'base64');
@@ -121,7 +121,7 @@ export const extractImageThumb = async (bufferOrFilePath, width = 32) => {
         };
     }
     else {
-        throw new Boom('No image processing library available');
+        throw new Boom('No image processing library available', { statusCode: 501 });
     }
 };
 export const encodeBase64EncodedStringForUpload = (b64) => encodeURIComponent(b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/\=+$/, ''));
@@ -161,7 +161,7 @@ export const generateProfilePicture = async (mediaUpload, dimensions) => {
         img = cropped.resize({ w, h, mode: lib.jimp.ResizeStrategy.BILINEAR }).getBuffer('image/jpeg', { quality: 50 });
     }
     else {
-        throw new Boom('No image processing library available');
+        throw new Boom('No image processing library available', { statusCode: 501 });
     }
     return {
         img: await img
@@ -386,6 +386,7 @@ export const encryptedStream = async (media, mediaType, { logger, saveOriginalFi
                 opts?.maxContentLength &&
                 fileLength + data.length > opts.maxContentLength) {
                 throw new Boom(`content length exceeded when encrypting "${type}"`, {
+                    statusCode: 413,
                     data: { media, type }
                 });
             }

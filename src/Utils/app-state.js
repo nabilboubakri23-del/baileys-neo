@@ -68,7 +68,7 @@ export const applyAppStatePage = async (name, page, initial, getKeys, options, h
         }
         catch (error) {
             if (error instanceof Error && error.name === 'AppStateKeyNotFound') {
-                throw new Boom('app-state sync key is missing', { data: { isMissingKey: true } });
+                throw new Boom('app-state sync key is missing', { statusCode: 404, data: { isMissingKey: true } });
             }
             if (error instanceof Error && error.name === 'LTHashMismatchError') {
                 throw new LTHashMismatchError(name, version);

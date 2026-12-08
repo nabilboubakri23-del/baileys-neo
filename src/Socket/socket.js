@@ -162,7 +162,7 @@ export const makeSocket = (config) => {
                 ws.on(`TAG:${msgId}`, onRecv);
                 ws.on('close', onErr);
                 ws.on('error', onErr);
-                return () => reject(new Boom('Query Cancelled'));
+                return () => reject(new Boom('Query Cancelled', { statusCode: 499 }));
             });
             return result;
         }

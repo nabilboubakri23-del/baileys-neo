@@ -995,7 +995,7 @@ export const downloadMediaMessage = async (message, type, options, ctx) => {
         let mediaType = contentType?.replace('Message', '');
         const media = mContent[contentType];
         if (!media || typeof media !== 'object' || (!('url' in media) && !('thumbnailDirectPath' in media))) {
-            throw new Boom(`"${contentType}" message is not a media message`);
+            throw new Boom(`"${contentType}" message is not a media message`, { statusCode: 400 });
         }
         let download;
         if ('thumbnailDirectPath' in media && !('url' in media)) {

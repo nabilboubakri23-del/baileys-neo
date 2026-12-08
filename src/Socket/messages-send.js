@@ -700,7 +700,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 }
                 const patched = await patchMessageBeforeSending(message);
                 if (Array.isArray(patched)) {
-                    throw new Boom('Per-jid patching is not supported in groups');
+                    throw new Boom('Per-jid patching is not supported in groups', { statusCode: 400 });
                 }
                 const bytes = encodeWAMessage(patched);
                 reportingMessage = patched;

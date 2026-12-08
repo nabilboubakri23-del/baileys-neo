@@ -59,6 +59,7 @@ for (const section of inventory.split(/^## /m).slice(1)) {
 	}
 	ok(`${category}: ${rows.length} APIs documented and tested`)
 }
-assert.ok(reviewed > 0, 'at least one category has a reference page')
+const categories = inventory.split(/^## /m).slice(1).filter((section) => /^\| `[A-Za-z_$][\w$]*` \| \w+ \|/m.test(section) && !section.startsWith('Internal exports'))
+assert.equal(reviewed, categories.length, 'every category has a reference page and tests')
 
 console.log('ALL PASS feature-inventory')

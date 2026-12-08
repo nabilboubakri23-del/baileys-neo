@@ -132,10 +132,10 @@ export function decodeMessageNode(stanza, meId, meLid) {
     const participant = stanza.attrs.participant;
     const recipient = stanza.attrs.recipient;
     if (!msgId) {
-        throw new Boom('Invalid message stanza: missing id attribute', { data: stanza });
+        throw new Boom('Invalid message stanza: missing id attribute', { statusCode: 422, data: stanza });
     }
     if (!from) {
-        throw new Boom('Invalid message stanza: missing from attribute', { data: stanza });
+        throw new Boom('Invalid message stanza: missing from attribute', { statusCode: 422, data: stanza });
     }
     const addressingContext = extractAddressingContext(stanza);
     const isMe = (jid) => areJidsSameUser(jid, meId);
@@ -144,7 +144,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
     if (isPnUser(from) || isLidUser(from) || isHostedLidUser(from) || isHostedPnUser(from) || isJidMetaAI(from)) {
         if (recipient && !isJidMetaAI(recipient)) {
             if (!isMe(from) && !isMeLid(from)) {
-                throw new Boom('receipient present, but msg not from me', { data: stanza });
+                throw new Boom('receipient present, but msg not from me', { statusCode: 422, data: stanza });
             }
             if (isMe(from) || isMeLid(from)) {
                 fromMe = true;
@@ -165,7 +165,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
     }
     else if (isJidGroup(from)) {
         if (!participant) {
-            throw new Boom('No participant in group message');
+            throw new Boom('No participant in group message', { statusCode: 422 });
         }
         if (isMe(participant) || isMeLid(participant)) {
             fromMe = true;
@@ -176,7 +176,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
     }
     else if (isJidBroadcast(from)) {
         if (!participant) {
-            throw new Boom('No participant in group message');
+            throw new Boom('No participant in group message', { statusCode: 422 });
         }
         const isParticipantMe = isMe(participant);
         if (isJidStatusBroadcast(from)) {
@@ -198,7 +198,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
         }
     }
     else {
-        throw new Boom('Unknown message type', { data: stanza });
+        throw new Boom('Unknown message type', { statusCode: 422, data: stanza });
     }
     const pushname = stanza?.attrs?.notify;
     const key = {
