@@ -1,0 +1,496 @@
+# Feature Inventory
+
+Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+
+Phase 2 baseline, recorded on 2026-12-08 against v2.17.0. Every public function and constant of Baileys-Neo is listed here under one category. `test/feature-inventory.test.mjs` fails when an export is added without being listed, or when a listed name no longer exists.
+
+## When a feature is complete
+
+A feature is complete only when all of these hold. Having a function is not enough.
+
+| Criterion | Meaning |
+| --- | --- |
+| Documented | The README (or a guide it links) explains what it does, its parameters, what it returns, and the errors it throws. |
+| Tested | `npm test` exercises its normal behaviour and its errors. |
+| Errors defined | Failures are Boom errors with the status codes in README, Errors; nothing fails silently. |
+| Live | Where the result shows on a phone, the live check records it in COMPATIBILITY.md. |
+
+The Documented and Tested columns below record whether the README and the test suites name the API today. That is the minimum: a named API can still lack parameters, return values or errors, and is reviewed in its category's workstream. Message types sent through `sendMessage` (text, media, polls, buttons, payments and the rest) are tracked payload by payload in [COMPATIBILITY.md](../COMPATIBILITY.md).
+
+## Summary
+
+| Category | Scope | APIs | Complete | Partial | Gap |
+| --- | --- | --- | --- | --- | --- |
+| Connection | Socket lifecycle, pairing, reconnection and session events | 24 | 9 | 4 | 11 |
+| Authentication | Auth states, credentials, encryption at rest, migration | 13 | 7 | 2 | 4 |
+| Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat | 44 | 5 | 12 | 27 |
+| Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 11 | 20 | 31 |
+| Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 10 | 18 | 15 |
+| Groups | Groups and communities | 42 | 1 | 4 | 37 |
+| Channels | Newsletters (channels) and status | 21 | 0 | 18 | 3 |
+| Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 1 | 1 | 35 |
+| Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 6 | 5 | 16 |
+| Database | SQLite session storage and the in-memory store | 2 | 2 | 0 | 0 |
+| Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
+| Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
+| Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
+| **Total** | | **340** | **57** | **91** | **192** |
+
+A further 164 exports are internal (see [Internal exports](#internal-exports)).
+
+## Phase 2 order
+
+Categories are taken one at a time, in order of impact on a bot built on the library. Each step is one pull request: README reference for every API in the category (parameters, return value, errors), tests for behaviour and errors, live check rows where a phone shows the result, and fixes for whatever the review finds. No new features unless the review finds a missing one that the category needs.
+
+| Step | Category | Main gap |
+| --- | --- | --- |
+| 1 | Connection | Reconnect policy, pairing and lifecycle methods are not documented or tested together |
+| 2 | Messaging | Receipts, presence, history and poll/event aggregation lack reference and tests |
+| 3 | Groups | Almost no group or community method is documented or tested |
+| 4 | Account and chats | Profile, privacy, labels and chat modifications are neither documented nor tested |
+| 5 | Channels | Documented, but no newsletter method has a test |
+| 6 | Media | Download, thumbnail and link preview helpers lack tests or reference |
+| 7 | Authentication | Signal key store and migration lack reference |
+| 8 | Database | Complete; review error and concurrency behaviour |
+| 9 | Interactive | Rich-content generators lack reference; payments need a payments-enabled live run |
+| 10 | Plugins | Host internals tested but not all documented |
+| 11 | Monitoring | Stream and server error codes are not documented |
+| 12 | Advanced | Business catalog and raw query methods lack reference and tests |
+| 13 | Compatibility | Server props and platform ids are undocumented |
+
+## Connection
+
+Socket lifecycle, pairing, reconnection and session events.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `makeWASocket` | entry | Yes | Yes | Yes | Complete |
+| `connect` | sock | Yes | Yes | Yes | Complete |
+| `destroy` | sock | Yes | Yes | No | Complete |
+| `disconnect` | sock | Yes | Yes | No | Complete |
+| `end` | sock | Yes | Yes | Yes | Complete |
+| `ev` | sock | Yes | Yes | Yes | Complete |
+| `findUserId` | sock | Yes | Yes | No | Complete |
+| `getStatus` | sock | No | Yes | No | Partial |
+| `logout` | sock | Yes | No | No | Partial |
+| `onUnexpectedError` | sock | No | No | No | Gap |
+| `onWhatsApp` | sock | No | No | No | Gap |
+| `registerConnectionEndHandler` | sock | No | No | No | Gap |
+| `registerSocketEndHandler` | sock | No | Yes | No | Partial |
+| `requestPairingCode` | sock | Yes | No | No | Partial |
+| `waitForConnectionUpdate` | sock | No | No | No | Gap |
+| `waitForMessage` | sock | No | No | No | Gap |
+| `waitForSocketOpen` | sock | No | No | No | Gap |
+| `ws` | sock | Yes | Yes | No | Complete |
+| `bindWaitForConnectionUpdate` | Utils | No | No | No | Gap |
+| `bindWaitForEvent` | Utils | No | No | No | Gap |
+| `Browsers` | Utils | Yes | Yes | Yes | Complete |
+| `defaultReconnectPolicy` | Utils | No | No | No | Gap |
+| `fetchLatestBaileysVersion` | Utils | No | No | No | Gap |
+| `fetchLatestWaWebVersion` | Utils | No | No | No | Gap |
+
+## Authentication
+
+Auth states, credentials, encryption at rest, migration.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `authState` | sock | Yes | Yes | No | Complete |
+| `AuthDecryptError` | Utils | Yes | Yes | No | Complete |
+| `AuthFileCorruptError` | Utils | Yes | Yes | No | Complete |
+| `BufferJSON` | Utils | No | No | No | Gap |
+| `createAuthCipher` | Utils | Yes | Yes | No | Complete |
+| `generateAuthKey` | Utils | Yes | Yes | No | Complete |
+| `initAuthCreds` | Utils | No | Yes | No | Partial |
+| `isEncryptedAuthValue` | Utils | No | Yes | No | Partial |
+| `makeCacheableSignalKeyStore` | Utils | No | No | No | Gap |
+| `migrateAuthState` | Utils | No | No | No | Gap |
+| `resolveAuthCipher` | Utils | No | No | No | Gap |
+| `useMultiFileAuthState` | Utils | Yes | Yes | No | Complete |
+| `useSingleFileAuthState` | Utils | Yes | Yes | Yes | Complete |
+
+## Messaging
+
+Sending, receiving, receipts, presence, polls, edits, Keep in Chat.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `fetchMessageHistory` | sock | No | No | No | Gap |
+| `presenceSubscribe` | sock | No | No | No | Gap |
+| `readMessages` | sock | No | No | No | Gap |
+| `rejectCall` | sock | No | No | No | Gap |
+| `relayMessage` | sock | Yes | Yes | No | Complete |
+| `requestPlaceholderResend` | sock | No | No | No | Gap |
+| `sendMessage` | sock | Yes | Yes | Yes | Complete |
+| `sendPresenceUpdate` | sock | No | No | No | Gap |
+| `sendReceipt` | sock | No | No | No | Gap |
+| `sendReceipts` | sock | No | No | No | Gap |
+| `sendStatusMentions` | sock | Yes | No | No | Partial |
+| `applyMessageFlags` | Utils | No | Yes | No | Partial |
+| `buildKeepInChatMessage` | Utils | Yes | Yes | No | Complete |
+| `cleanMessage` | Utils | No | Yes | No | Partial |
+| `decryptEventResponse` | Utils | No | No | No | Gap |
+| `decryptPollVote` | Utils | No | No | No | Gap |
+| `extractMessageContent` | Utils | No | No | No | Gap |
+| `generateForwardMessageContent` | Utils | No | No | No | Gap |
+| `generateMessageID` | Utils | No | No | No | Gap |
+| `generateMessageIDV2` | Utils | No | No | No | Gap |
+| `generateWAMessage` | Utils | No | No | No | Gap |
+| `generateWAMessageContent` | Utils | No | Yes | No | Partial |
+| `generateWAMessageFromContent` | Utils | No | No | No | Gap |
+| `getAggregateResponsesInEventMessage` | Utils | No | No | No | Gap |
+| `getAggregateVotesInPollMessage` | Utils | No | No | No | Gap |
+| `getContentType` | Utils | No | Yes | Yes | Partial |
+| `getKeepInChatEditAttribute` | Utils | No | Yes | No | Partial |
+| `hasMessageFlags` | Utils | No | No | No | Gap |
+| `isKeptInChat` | Utils | Yes | Yes | No | Complete |
+| `isRealMessage` | Utils | No | Yes | No | Partial |
+| `keepInChatUpdate` | Utils | No | No | No | Gap |
+| `KeepType` | Utils | No | Yes | No | Partial |
+| `MESSAGE_ALIASES` | Utils | No | No | No | Gap |
+| `MESSAGE_EDIT_WINDOW_SECONDS` | Utils | No | No | No | Gap |
+| `MESSAGE_FLAGS` | Utils | No | No | No | Gap |
+| `MESSAGE_WRAPPERS` | Utils | No | Yes | No | Partial |
+| `normalizeMessageAliases` | Utils | No | Yes | No | Partial |
+| `normalizeMessageContent` | Utils | No | Yes | No | Partial |
+| `parseKeepInChat` | Utils | Yes | Yes | No | Complete |
+| `unwrapMessage` | Utils | No | Yes | No | Partial |
+| `updateMessageWithEventResponse` | Utils | No | No | No | Gap |
+| `updateMessageWithPollUpdate` | Utils | No | No | No | Gap |
+| `updateMessageWithReaction` | Utils | No | No | No | Gap |
+| `updateMessageWithReceipt` | Utils | No | No | No | Gap |
+
+## Interactive
+
+Native flow, lists, carousels, flow replies, AI rich responses, payments.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `messageBuilders` | sock | Yes | No | No | Partial |
+| `sendCodeBlock` | sock | Yes | No | Yes | Partial |
+| `sendCodeBlockV2` | sock | Yes | No | No | Partial |
+| `sendLatex` | sock | No | No | No | Gap |
+| `sendLatexImage` | sock | No | No | No | Gap |
+| `sendLatexInlineImage` | sock | No | No | No | Gap |
+| `sendLink` | sock | Yes | No | No | Partial |
+| `sendLinkV2` | sock | No | No | No | Gap |
+| `sendList` | sock | Yes | No | No | Partial |
+| `sendRichMessage` | sock | Yes | No | No | Partial |
+| `sendTable` | sock | Yes | No | Yes | Partial |
+| `sendTableV2` | sock | Yes | No | No | Partial |
+| `sendUnifiedResponse` | sock | Yes | No | No | Partial |
+| `AIRich` | Builders | Yes | No | No | Partial |
+| `BaseBuilder` | Builders | Yes | Yes | No | Complete |
+| `buildBotForwardedMessage` | Utils | No | No | No | Gap |
+| `BUILDER_VERSION` | Builders | Yes | No | No | Partial |
+| `buildFlowReply` | Utils | Yes | Yes | No | Complete |
+| `buildInvoiceMessage` | Utils | No | No | No | Gap |
+| `buildPaymentInviteMessage` | Utils | No | No | No | Gap |
+| `buildRichContextInfo` | Utils | No | No | No | Gap |
+| `Button` | Builders | Yes | Yes | No | Complete |
+| `ButtonV2` | Builders | Yes | No | No | Partial |
+| `captureUnifiedResponse` | Utils | Yes | No | No | Partial |
+| `Carousel` | Builders | Yes | No | No | Partial |
+| `CodeHighlightType` | Utils | No | No | No | Gap |
+| `createFlowReplyRouter` | Utils | Yes | Yes | No | Complete |
+| `decodeUnifiedResponse` | Utils | No | Yes | No | Partial |
+| `extractIE` | Builders | No | No | No | Gap |
+| `FLOW_REPLY_KINDS` | Utils | No | No | No | Gap |
+| `generateCodeBlockContent` | Utils | No | No | No | Gap |
+| `generateCodeBlockContentV2` | Utils | No | No | No | Gap |
+| `generateLatexContent` | Utils | No | No | No | Gap |
+| `generateLatexImageContent` | Utils | No | No | No | Gap |
+| `generateLatexInlineImageContent` | Utils | No | No | No | Gap |
+| `generateLinkContent` | Utils | No | No | No | Gap |
+| `generateLinkContentV2` | Utils | No | No | No | Gap |
+| `generateListContent` | Utils | No | No | No | Gap |
+| `generateRichMessageContent` | Utils | No | No | No | Gap |
+| `generateTableContent` | Utils | No | No | No | Gap |
+| `generateTableContentV2` | Utils | No | Yes | No | Partial |
+| `generateUnifiedResponseContent` | Utils | No | No | No | Gap |
+| `getCarouselCardsWithoutMedia` | Utils | Yes | Yes | No | Complete |
+| `getFlowReplyId` | Utils | Yes | Yes | No | Complete |
+| `getInteractiveBizType` | Utils | No | Yes | No | Partial |
+| `getInvoiceAttachment` | Utils | Yes | Yes | No | Complete |
+| `getPaymentSupport` | Utils | Yes | Yes | No | Complete |
+| `InvoiceAttachmentType` | Utils | No | No | No | Gap |
+| `isFlowReply` | Utils | Yes | Yes | No | Complete |
+| `NATIVE_FLOW_BUTTON_MAP` | Utils | No | No | No | Gap |
+| `parseFlowReply` | Utils | Yes | Yes | No | Complete |
+| `parsePaymentMessage` | Utils | Yes | Yes | No | Complete |
+| `PAYMENT_SERVICES` | Utils | No | No | No | Gap |
+| `PaymentInviteType` | Utils | No | No | No | Gap |
+| `PaymentServiceType` | Utils | No | Yes | No | Partial |
+| `resolveInvoiceAttachmentType` | Utils | No | No | No | Gap |
+| `RichSubMessageType` | Utils | No | No | No | Gap |
+| `tokenizeCode` | Utils | No | No | No | Gap |
+| `tokenizeCodeV2` | Utils | No | No | No | Gap |
+| `toNativeFlowButton` | Utils | No | Yes | No | Partial |
+| `toNativeFlowButtons` | Utils | No | Yes | No | Partial |
+| `toTableMetadataV2` | Utils | No | No | No | Gap |
+
+## Media
+
+Upload, download, thumbnails, stickers, albums, FFmpeg, link previews.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `getMediaHost` | sock | No | No | No | Gap |
+| `getMediaUrl` | sock | No | No | No | Gap |
+| `refreshMediaConn` | sock | No | No | No | Gap |
+| `updateMediaMessage` | sock | Yes | Yes | No | Complete |
+| `waUploadToServer` | sock | Yes | Yes | No | Complete |
+| `ALBUM_MEDIA_TYPES` | Utils | No | Yes | No | Partial |
+| `assertMediaContent` | Utils | No | No | No | Gap |
+| `assertPublicHttpUrl` | Utils | No | No | No | Gap |
+| `createMediaEngine` | Utils | Yes | Yes | No | Complete |
+| `createMediaEngineFromSocket` | Utils | Yes | Yes | No | Complete |
+| `DEFAULT_MAX_ALBUM_ITEMS` | Utils | No | No | No | Gap |
+| `describeMediaSource` | Utils | No | Yes | No | Partial |
+| `detectMediaType` | Utils | No | Yes | No | Partial |
+| `detectMessageMediaType` | Utils | No | Yes | No | Partial |
+| `downloadContentFromMessage` | Utils | Yes | No | No | Partial |
+| `downloadMediaMessage` | Utils | No | Yes | No | Partial |
+| `extensionForMediaMessage` | Utils | No | No | No | Gap |
+| `extractImageThumb` | Utils | No | Yes | No | Partial |
+| `extractUrlFromText` | Utils | No | No | No | Gap |
+| `extractVideoThumb` | Utils | Yes | Yes | No | Complete |
+| `FFMPEG_TIMEOUT_MS` | Utils | No | No | No | Gap |
+| `generateLinkPreviewIfRequired` | Utils | No | No | No | Gap |
+| `generateProfilePicture` | Utils | No | Yes | No | Partial |
+| `generateThumbnail` | Utils | No | Yes | No | Partial |
+| `getAudioDuration` | Utils | No | No | No | Gap |
+| `getAudioWaveform` | Utils | No | No | No | Gap |
+| `getImageProcessingLibrary` | Utils | No | Yes | No | Partial |
+| `getImageProcessingLibraryName` | Utils | Yes | Yes | No | Complete |
+| `getUrlInfo` | Utils | No | No | No | Gap |
+| `getWAUploadToServer` | Utils | No | Yes | No | Partial |
+| `IMAGE_PROCESSING_LIBRARIES` | Utils | No | Yes | No | Partial |
+| `isAnimatedWebP` | Utils | No | Yes | No | Partial |
+| `isWebP` | Utils | No | Yes | No | Partial |
+| `isWhatsAppMediaHost` | Utils | No | No | No | Gap |
+| `makeStickerPack` | Utils | Yes | Yes | No | Complete |
+| `MEDIA_ENGINE_TYPES` | Utils | No | Yes | No | Partial |
+| `normalizeMediaContent` | Utils | No | Yes | No | Partial |
+| `prepareStickerPackMessage` | Utils | No | Yes | No | Partial |
+| `prepareWAMessageMedia` | Utils | Yes | Yes | No | Complete |
+| `runFFmpeg` | Utils | Yes | Yes | No | Complete |
+| `setImageProcessingLibrary` | Utils | Yes | Yes | No | Complete |
+| `STICKER_PACK_MAX_STICKERS` | Utils | No | No | No | Gap |
+| `toMediaSource` | Utils | No | Yes | No | Partial |
+
+## Groups
+
+Groups and communities.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `communityAcceptInvite` | sock | No | No | No | Gap |
+| `communityAcceptInviteV4` | sock | No | No | No | Gap |
+| `communityCreate` | sock | Yes | No | No | Partial |
+| `communityCreateGroup` | sock | Yes | No | No | Partial |
+| `communityFetchAllParticipating` | sock | No | No | No | Gap |
+| `communityFetchLinkedGroups` | sock | No | No | No | Gap |
+| `communityGetInviteInfo` | sock | No | No | No | Gap |
+| `communityInviteCode` | sock | Yes | No | No | Partial |
+| `communityJoinApprovalMode` | sock | No | No | No | Gap |
+| `communityLeave` | sock | Yes | No | No | Partial |
+| `communityLinkGroup` | sock | No | No | No | Gap |
+| `communityMemberAddMode` | sock | No | No | No | Gap |
+| `communityMetadata` | sock | No | No | No | Gap |
+| `communityParticipantsUpdate` | sock | No | No | No | Gap |
+| `communityRequestParticipantsList` | sock | No | No | No | Gap |
+| `communityRequestParticipantsUpdate` | sock | No | No | No | Gap |
+| `communityRevokeInvite` | sock | No | No | No | Gap |
+| `communityRevokeInviteV4` | sock | No | No | No | Gap |
+| `communitySettingUpdate` | sock | No | No | No | Gap |
+| `communityToggleEphemeral` | sock | No | No | No | Gap |
+| `communityUnlinkGroup` | sock | No | No | No | Gap |
+| `communityUpdateDescription` | sock | No | No | No | Gap |
+| `communityUpdateSubject` | sock | No | No | No | Gap |
+| `groupAcceptInvite` | sock | No | No | No | Gap |
+| `groupAcceptInviteV4` | sock | No | No | No | Gap |
+| `groupCreate` | sock | No | No | No | Gap |
+| `groupFetchAllParticipating` | sock | No | No | No | Gap |
+| `groupGetInviteInfo` | sock | No | No | No | Gap |
+| `groupInviteCode` | sock | No | No | No | Gap |
+| `groupJoinApprovalMode` | sock | No | No | No | Gap |
+| `groupLeave` | sock | No | No | No | Gap |
+| `groupMemberAddMode` | sock | No | No | No | Gap |
+| `groupMetadata` | sock | Yes | Yes | No | Complete |
+| `groupParticipantsUpdate` | sock | No | No | No | Gap |
+| `groupRequestParticipantsList` | sock | No | No | No | Gap |
+| `groupRequestParticipantsUpdate` | sock | No | No | No | Gap |
+| `groupRevokeInvite` | sock | No | No | No | Gap |
+| `groupRevokeInviteV4` | sock | No | No | No | Gap |
+| `groupSettingUpdate` | sock | No | No | No | Gap |
+| `groupToggleEphemeral` | sock | No | No | No | Gap |
+| `groupUpdateDescription` | sock | No | No | No | Gap |
+| `groupUpdateSubject` | sock | No | No | No | Gap |
+
+## Channels
+
+Newsletters (channels) and status.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `newsletterAdminCount` | sock | Yes | No | No | Partial |
+| `newsletterChangeOwner` | sock | Yes | No | No | Partial |
+| `newsletterCreate` | sock | Yes | No | No | Partial |
+| `newsletterDelete` | sock | Yes | No | No | Partial |
+| `newsletterDemote` | sock | Yes | No | No | Partial |
+| `newsletterFetchAllSubscribe` | sock | No | No | No | Gap |
+| `newsletterFetchMessages` | sock | Yes | No | No | Partial |
+| `newsletterFollow` | sock | Yes | No | No | Partial |
+| `newsletterMetadata` | sock | Yes | No | No | Partial |
+| `newsletterMute` | sock | Yes | No | No | Partial |
+| `newsletterReactMessage` | sock | Yes | No | No | Partial |
+| `newsletterRemovePicture` | sock | Yes | No | No | Partial |
+| `newsletterSubscribers` | sock | Yes | No | No | Partial |
+| `newsletterUnfollow` | sock | Yes | No | No | Partial |
+| `newsletterUnmute` | sock | Yes | No | No | Partial |
+| `newsletterUpdate` | sock | No | No | No | Gap |
+| `newsletterUpdateDescription` | sock | Yes | No | No | Partial |
+| `newsletterUpdateName` | sock | Yes | No | No | Partial |
+| `newsletterUpdatePicture` | sock | Yes | No | No | Partial |
+| `subscribeNewsletterUpdates` | sock | Yes | No | No | Partial |
+| `encodeNewsletterMessage` | Utils | No | No | No | Gap |
+
+## Account and chats
+
+Profile, privacy, blocklist, chat modifications, labels, contacts, app state.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `addChatLabel` | sock | No | No | No | Gap |
+| `addLabel` | sock | No | No | No | Gap |
+| `addMessageLabel` | sock | No | No | No | Gap |
+| `addOrEditContact` | sock | No | No | No | Gap |
+| `addOrEditQuickReply` | sock | No | No | No | Gap |
+| `chatModify` | sock | No | No | No | Gap |
+| `fetchBlocklist` | sock | No | No | No | Gap |
+| `fetchDisappearingDuration` | sock | No | No | No | Gap |
+| `fetchPrivacySettings` | sock | No | No | No | Gap |
+| `fetchStatus` | sock | No | No | No | Gap |
+| `getBusinessProfile` | sock | No | No | No | Gap |
+| `profilePictureUrl` | sock | No | No | No | Gap |
+| `removeChatLabel` | sock | No | No | No | Gap |
+| `removeContact` | sock | No | No | No | Gap |
+| `removeMessageLabel` | sock | No | No | No | Gap |
+| `removeProfilePicture` | sock | No | No | No | Gap |
+| `removeQuickReply` | sock | No | No | No | Gap |
+| `resyncAppState` | sock | No | No | No | Gap |
+| `star` | sock | No | No | No | Gap |
+| `updateBlockStatus` | sock | No | No | No | Gap |
+| `updateCallPrivacy` | sock | No | No | No | Gap |
+| `updateDefaultDisappearingMode` | sock | No | No | No | Gap |
+| `updateDisableLinkPreviewsPrivacy` | sock | No | No | No | Gap |
+| `updateGroupsAddPrivacy` | sock | No | No | No | Gap |
+| `updateLastSeenPrivacy` | sock | No | No | No | Gap |
+| `updateMemberLabel` | sock | No | No | No | Gap |
+| `updateMessagesPrivacy` | sock | No | No | No | Gap |
+| `updateOnlinePrivacy` | sock | No | No | No | Gap |
+| `updateProfileName` | sock | No | No | No | Gap |
+| `updateProfilePicture` | sock | No | No | No | Gap |
+| `updateProfilePicturePrivacy` | sock | No | No | No | Gap |
+| `updateProfileStatus` | sock | No | No | No | Gap |
+| `updateReadReceiptsPrivacy` | sock | No | No | No | Gap |
+| `updateStatusPrivacy` | sock | No | No | No | Gap |
+| `getChatId` | Utils | No | No | No | Gap |
+| `getMessageLabelNodes` | Utils | No | Yes | No | Partial |
+| `LTHashMismatchError` | Utils | Yes | Yes | No | Complete |
+
+## Advanced
+
+Message compatibility layer, inspector, business catalog, raw queries.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `createCallLink` | sock | No | No | No | Gap |
+| `executeUSyncQuery` | sock | No | No | No | Gap |
+| `getBotListV2` | sock | No | No | No | Gap |
+| `getCatalog` | sock | No | No | No | Gap |
+| `getCollections` | sock | No | No | No | Gap |
+| `getOrderDetails` | sock | No | No | No | Gap |
+| `messageCompat` | sock | Yes | Yes | No | Complete |
+| `productCreate` | sock | No | No | No | Gap |
+| `productDelete` | sock | No | No | No | Gap |
+| `productUpdate` | sock | No | No | No | Gap |
+| `query` | sock | Yes | Yes | No | Complete |
+| `removeCoverPhoto` | sock | No | No | No | Gap |
+| `sendAdvancedMessage` | sock | Yes | Yes | No | Complete |
+| `sendNode` | sock | Yes | No | No | Partial |
+| `sendPeerDataOperationMessage` | sock | No | No | No | Gap |
+| `sendRawMessage` | sock | Yes | No | No | Partial |
+| `updateBussinesProfile` | sock | No | No | No | Gap |
+| `updateCoverPhoto` | sock | No | No | No | Gap |
+| `ADVANCED_MESSAGE_TYPES` | Utils | No | Yes | No | Partial |
+| `buildAdvancedMessage` | Utils | No | Yes | No | Partial |
+| `createMessageCompat` | Utils | No | Yes | No | Partial |
+| `formatInspection` | Utils | Yes | Yes | No | Complete |
+| `inspectContextInfo` | Utils | No | No | No | Gap |
+| `inspectMedia` | Utils | No | No | No | Gap |
+| `inspectMessage` | Utils | Yes | Yes | Yes | Complete |
+| `LT_HASH_ANTI_TAMPERING` | Utils | No | No | No | Gap |
+| `parseAdvancedMessage` | Utils | Yes | Yes | No | Complete |
+
+## Database
+
+SQLite session storage and the in-memory store.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `makeInMemoryStore` | Store | Yes | Yes | No | Complete |
+| `useSqliteAuthState` | Utils | Yes | Yes | No | Complete |
+
+## Plugins
+
+Plugin host, permissions, lifecycle.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `plugins` | entry | Yes | Yes | No | Complete |
+| `createPluginHost` | Utils | No | Yes | No | Partial |
+| `definePlugin` | Utils | No | Yes | No | Partial |
+| `getRegisteredPlugins` | Utils | No | Yes | No | Partial |
+| `PLUGIN_PERMISSIONS` | Utils | No | Yes | No | Partial |
+| `registerPlugin` | Utils | Yes | Yes | No | Complete |
+| `unregisterPlugin` | Utils | Yes | Yes | No | Complete |
+
+## Monitoring
+
+Socket health, logging, stream and server error codes.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `logger` | sock | Yes | Yes | Yes | Complete |
+| `ACCOUNT_RESTRICTED_TEXT` | Utils | No | No | No | Gap |
+| `createSocketHealthMonitor` | Utils | Yes | Yes | No | Complete |
+| `DEFAULT_SOCKET_HEALTH_OPTIONS` | Utils | No | Yes | No | Partial |
+| `getCodeFromWSError` | Utils | No | No | No | Gap |
+| `getErrorCodeFromStreamError` | Utils | No | No | No | Gap |
+| `NACK_REASONS` | Utils | No | No | No | Gap |
+| `SERVER_ERROR_CODES` | Utils | No | No | No | Gap |
+| `SOCKET_HEALTH_ISSUES` | Utils | No | Yes | No | Partial |
+| `SOCKET_HEALTH_STATUSES` | Utils | No | Yes | No | Partial |
+
+## Compatibility
+
+Server properties, platform ids, protocol limits.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `fetchAccountReachoutTimelock` | sock | No | No | No | Gap |
+| `fetchNewChatMessageCap` | sock | No | No | No | Gap |
+| `serverProps` | sock | No | No | No | Gap |
+| `CompanionWebClientType` | Utils | No | No | No | Gap |
+| `getCompanionPlatformId` | Utils | No | No | No | Gap |
+| `getCompanionWebClientType` | Utils | No | No | No | Gap |
+| `getPlatformId` | Utils | No | No | No | Gap |
+| `isWABusinessPlatform` | Utils | No | No | No | Gap |
+
+## Internal exports
+
+Exported for code written against upstream Baileys: protocol, Signal, Noise, app-state sync and crypto internals. They are not part of the supported API, are not documented individually, and may move behind a subpath in 3.0.0. The protocol modules re-exported from the main entry (`Types`, `Defaults`, `WABinary`, `WAM`, `WAUSync`) are type definitions and wire-format tools in the same position.
+
+`__testOnly_ivForCounter`, `addTransactionCapability`, `aesDecrypt`, `aesDecryptCTR`, `aesDecryptGCM`, `aesDecryptWithIV`, `aesEncrypt`, `aesEncryptCTR`, `aesEncryptGCM`, `aesEncrypWithIV`, `aggregateMessageKeysNotFromMe`, `appPatch`, `appStatePatchMutex`, `assertMeId`, `assertSessions`, `BASH_KEYWORDS`, `buildAckStanza`, `buildAddonJidCandidates`, `buildPairingQRData`, `bytesToCrockford`, `chatModificationToAppPatch`, `cleanDirtyBits`, `configureSuccessfulPairing`, `createParticipantNodes`, `createSignalIdentity`, `Curve`, `debouncedTimeout`, `decodeMediaRetryNode`, `decodeMessageNode`, `decodePatches`, `decodeSyncdMutations`, `decodeSyncdPatch`, `decodeSyncdSnapshot`, `DECRYPTION_RETRY_CONFIG`, `decryptMediaRetryData`, `decryptMessageAddon`, `decryptMessageNode`, `DEF_MEDIA_HOST`, `delay`, `delayCancellable`, `derivePairingCodeKey`, `devicesMutex`, `digestKeyBundle`, `downloadAndProcessHistorySyncNotification`, `downloadEncryptedContent`, `downloadExternalBlob`, `downloadExternalPatch`, `downloadHistory`, `encodeBase64EncodedStringForUpload`, `encodeBigEndian`, `encodeSignedDeviceIdentity`, `encodeSyncdPatch`, `encodeWAMessage`, `encryptedStream`, `encryptMediaRetryRequest`, `ensureLTHashStateVersion`, `extractAddressingContext`, `extractDeviceJids`, `extractE2ESessionFromRetryReceipt`, `extractSyncdPatches`, `generateLoginNode`, `generateMdTagPrefix`, `generateMessageTag`, `generateOrGetPreKeys`, `generateParticipantHashV2`, `generateRegistrationId`, `generateRegistrationNode`, `generateSignalPubKey`, `get`, `getCallStatusFromNode`, `getDecryptionJid`, `getDevice`, `getHistoryMsg`, `getHttpStream`, `getKeyAuthor`, `getMediaKeys`, `getMessageAddonEnvelope`, `getMessageAddonKind`, `getMessageSecret`, `getNextPreKeys`, `getNextPreKeysNode`, `getPreKeys`, `getRawMediaUploadData`, `getStatusCodeForMediaRetry`, `getStatusFromReceiptType`, `getStream`, `getUrlFromDirectPath`, `getUSyncDevices`, `GO_KEYWORDS`, `handleIdentityChange`, `hasNonNullishProperty`, `hkdf`, `hkdfInfoKey`, `hmacSign`, `isAppStateSyncIrrecoverable`, `isMissingKeyError`, `isStringNullOrEmpty`, `issuePrivacyTokens`, `JS_KEYWORDS`, `KeyedDB`, `LANGUAGE_KEYWORDS`, `LUA_KEYWORDS`, `makeAddonParentLookup`, `makeEventBuffer`, `makeLtHashGenerator`, `makeNoiseHandler`, `makeOrderedDictionary`, `MAX_SYNC_ATTEMPTS`, `md5`, `mediaMessageSHA256B64`, `messageMutex`, `messageRetryManager`, `MessageRetryManager`, `messageSecretCrypto`, `MISSING_KEYS_ERROR_TEXT`, `newLTHashState`, `NO_MESSAGE_FOUND_ERROR_TEXT`, `nodeMessageSecretCrypto`, `notificationMutex`, `ObjectRepository`, `parseAndInjectE2ESessions`, `placeholderResendCache`, `prepareDisappearingMessageSettingContent`, `processHistoryMessage`, `processSyncAction`, `promiseTimeout`, `PYTHON_KEYWORDS`, `receiptMutex`, `RetryReason`, `rotateSignedPreKey`, `runDetached`, `SECRET_ENC_TYPE`, `sendMessageAck`, `sendRetryRequest`, `sendUnifiedSession`, `sendWAMBuffer`, `sha256`, `shouldIncrementChatUnread`, `signalRepository`, `signedKeyPair`, `toBuffer`, `toMessageSecretBytes`, `toNumber`, `toReadable`, `trimUndefined`, `type`, `unixTimestampSeconds`, `unpadRandomMax16`, `unwrapDeviceSentMessage`, `updateServerTimeOffset`, `uploadPreKeys`, `uploadPreKeysToServerIfRequired`, `uploadWithNodeHttp`, `upsertMessage`, `userDevicesCache`, `verifyNoiseCertificateChain`, `waChatKey`, `waLabelAssociationKey`, `wamBuffer`, `waMessageID`, `wasmMessageSecretCrypto`, `writeRandomPadMax16`, `xmppPreKey`, `xmppSignedPreKey`
