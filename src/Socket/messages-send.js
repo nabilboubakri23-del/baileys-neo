@@ -245,7 +245,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         }
         const result = await sock.executeUSyncQuery(query);
         if (result) {
-            // TODO: LID MAP this stuff (lid protocol will now return lid with devices)
+            // Baileys-Neo (NABIL): the LID protocol answers with each user's LID; store the pairs
             const lidResults = result.list.filter(a => !!a.lid);
             if (lidResults.length > 0) {
                 logger.trace('Storing LID maps from device call');
@@ -946,7 +946,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 reportingMessage?.messageContextInfo?.messageSecret &&
                 shouldIncludeReportingToken(reportingMessage)) {
                 try {
-                    const encoded = encodeWAMessage(reportingMessage);
+                    // Baileys-Neo (NABIL): the token is computed over the message protobuf itself;
+                    // encodeWAMessage adds random padding, which the field scan rejected, so the
+                    // token was attached to only a few messages (audit finding R1)
+                    const encoded = proto.Message.encode(reportingMessage).finish();
                     const reportingKey = {
                         id: msgId,
                         fromMe: true,
@@ -1265,7 +1268,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         const { messageId, quoted, content, additionalNodes = [], ...relayOptions } = options;
         const fullMsg = message.key && message.message
             ? message
-            : generateWAMessageFromContent(jid, message, { quoted, userJid: authState.creds.me.id, messageId });
+            : generateWAMessageFromContent(jid, message, { quoted, userJid: authState.creds.me.id, userLid: authState.creds.me?.lid, messageId });
         const nodes = [...additionalNodes, ...(content ? getLabelNodes(jid, content, fullMsg.message) : [])];
         await relayMessage(jid, fullMsg.message, { ...relayOptions, messageId: fullMsg.key.id, additionalNodes: nodes });
         emitOwnMessage(fullMsg);
@@ -1543,6 +1546,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 const generationOptions = {
                     logger,
                     userJid,
+                    userLid: authState.creds.me?.lid,
                     getUrlInfo: text => getUrlInfo(text, {
                         thumbnailWidth: linkPreviewImageThumbnailWidth,
                         fetchOpts: {

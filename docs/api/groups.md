@@ -12,6 +12,7 @@ Every method checks its arguments before anything is sent and throws 400 with th
 - [Invites](#invites): `groupInviteCode`, `groupRevokeInvite`, `groupAcceptInvite`, `groupGetInviteInfo`, `groupRevokeInviteV4`, `groupAcceptInviteV4`
 - [Settings](#settings): `groupToggleEphemeral`, `groupSettingUpdate`, `groupMemberAddMode`, `groupJoinApprovalMode`
 - [Communities](#communities): every `community*` method
+- [LID and phone number pairs](#lid-and-phone-number-pairs): `collectLidPnPairs`, `getGroupMetadataLidPnPairs`, `getGroupNotificationLidPnPairs`
 
 ## Group metadata
 
@@ -35,6 +36,8 @@ Returns the group's `GroupMetadata`:
 Throws 400 for a jid that is not `…@g.us`, the server's status (for example 404 for an unknown group or one you left), or 422 for a malformed answer.
 
 Pass `cachedGroupMetadata` to the socket to avoid a query on every group message.
+
+The LID / phone number pairs the metadata names (owner, subject and description owners, participants) are stored in the LID mapping store and announced with `lid-mapping.update`; `groupFetchAllParticipating` and group notifications do the same.
 
 ### `groupFetchAllParticipating()`
 
@@ -119,3 +122,17 @@ A community is a parent group that links groups together and has an announcement
 | `communityJoinApprovalMode(jid, mode)` | `'on'` or `'off'` for joining the community |
 
 The README section [Community API](../../README.md#community-api) has more examples.
+
+## LID and phone number pairs
+
+WhatsApp names a user by phone number (`@s.whatsapp.net`) or by LID (`@lid`). The socket stores each pair it learns in `signalRepository.lidMapping` and emits `lid-mapping.update`; these helpers find the pairs.
+
+| Function | Returns |
+| --- | --- |
+| `collectLidPnPairs(candidates)` | Valid `{ lid, pn }` pairs, without device parts and duplicates; a pair given in either order is accepted |
+| `getGroupMetadataLidPnPairs(metadata)` | The pairs a `GroupMetadata` names |
+| `getGroupNotificationLidPnPairs(node)` | The pairs a `w:gp2` notification names (`participant` and `participant_pn`, each participant's `phone_number` or `lid`) |
+
+```js
+getGroupMetadataLidPnPairs(await sock.groupMetadata(jid)) // [{ lid: '1000…@lid', pn: '2126…@s.whatsapp.net' }, …]
+```

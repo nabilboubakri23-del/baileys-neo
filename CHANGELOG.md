@@ -6,6 +6,43 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3.7, standalone consumer verification. By NABIL (NEO). The consumer project installs Baileys-Neo independently from GitHub and from the packed npm artifact.
+
+### Added
+- `test/consumer-project/` is a separate Node.js ESM project with runtime and TypeScript smoke checks for the package root, `package.json`, `WAProto`, and the supported `src/*` compatibility export.
+- `npm run test:consumer` creates clean temporary consumers and installs the selected GitHub commit and `npm pack` tarball separately; CI tests both installation routes.
+
+Phase 3.6, stability. By NABIL (NEO). No public API or WhatsApp payload changes.
+
+### Added
+- `test/baileys-compat.test.mjs` compares every runtime export and value kind with the exact upstream Baileys version pinned for development; the upstream package is not a runtime dependency.
+- `test/media-matrix.test.mjs` covers encrypted upload metadata and protobuf output for image, video, audio, voice note, sticker and document media.
+- `test/lid-pn-stability.test.mjs` checks direct and group message decoding in both LID- and PN-addressing modes, plus decryption-address selection.
+- `scripts/benchmark-stability.mjs` measures message construction, protobuf decoding, app-state LTHash updates, bounded store throughput and retained memory. `benchmarks/stability-baseline.json` stores the measured reference; CI checks for regressions with a documented 6x allowance for runner variance.
+
+Phase 3.5, packaging. By NABIL (NEO). Nothing here changes the API; the breaking packaging changes wait for v3.
+
+### Changed
+- No install script: the `preinstall` hook (`engine-requirements.js`), which ran in every consumer install, is replaced by a check on import that throws a 426 Boom on Node.js older than 20. `MIN_NODE_MAJOR` and `assertSupportedNode` are exported.
+- `sharp` peer range is `>=0.33.0` instead of `*`.
+
+### Added
+- `test/packaging.test.mjs`: what `npm pack` would publish is the library only, a declaration beside every module, every export target present with `types` first, no install scripts, bounded optional peers, tarball under 1 MB.
+
+### Deprecated
+- Deep imports through `baileys-neo/src/*`. They keep working in 2.x; v3 exposes only the package root and `baileys-neo/WAProto`.
+
+Phase 3.4, LID / PN and the reporting token (see `docs/ARCHITECTURE-AUDIT.md`, finding R1). By NABIL (NEO). These change what is sent to WhatsApp; each is listed in the new `docs/LIVE-CHECKS.md` for a check on a paired number before release.
+
+### Fixed
+- Reporting token (R1, inherited from upstream): it was computed over the padded message bytes, which the field scan rejected, so `<reporting>` was attached to only a few messages. It is now computed over the message protobuf and attached to every eligible message; a test recomputes it from what the peer decrypts. The send-path snapshots now include `reporting` (26 deliveries).
+- Quoting your own message in a LID chat names your LID (`contextInfo.participant`) instead of your phone number; the id the message was sent as is used when the key carries it. `generateWAMessageFromContent` takes `userLid`, which `sendMessage` fills from `creds.me.lid`.
+
+### Added
+- LID / phone number pairs named by `groupMetadata`, `groupFetchAllParticipating` and `w:gp2` notifications are stored in `signalRepository.lidMapping` and announced with `lid-mapping.update`, as pairs from usync and messages already were. Helpers: `collectLidPnPairs`, `getGroupMetadataLidPnPairs`, `getGroupNotificationLidPnPairs`.
+- `test/lid-pn.test.mjs`; `docs/LIVE-CHECKS.md`, the list of changes to confirm on WhatsApp before a release.
+- Six LID / PN TODOs resolved; the three left are protocol questions listed in `docs/LIVE-CHECKS.md`.
+
 Phase 3.3, types (see `docs/ARCHITECTURE-AUDIT.md`, findings S2 and T1). By NABIL (NEO). Type definitions only; no runtime code changed.
 
 ### Changed

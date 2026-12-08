@@ -3,12 +3,31 @@ import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import { WAMessageAddressingMode, WAMessageStubType } from '../Types/index.js';
 import { generateMessageIDV2, unixTimestampSeconds } from '../Utils/index.js';
+import { collectLidPnPairs, getGroupMetadataLidPnPairs } from '../Utils/lid-pn.js';
 import { getBinaryNodeChild, getBinaryNodeChildren, getBinaryNodeChildString, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
 import { makeChatsSocket } from './chats.js';
 import { assertExpiration, assertGroupJid, assertInviteMessage, assertOneOf, assertOptionalParticipants, assertParticipants, assertText, GROUP_SETTINGS, JOIN_APPROVAL_MODES, MEMBER_ADD_MODES, normalizeInviteCode, PARTICIPANT_ACTIONS, parseGroupParticipant, parseParticipantResults, REQUEST_ACTIONS } from './group-validation.js';
 export const makeGroupsSocket = (config) => {
     const sock = makeChatsSocket(config);
-    const { authState, ev, query, upsertMessage } = sock;
+    const { authState, ev, query, upsertMessage, signalRepository } = sock;
+    const logger = config.logger;
+    /**
+     * Baileys-Neo (NABIL): store the LID / PN pairs group metadata names (owner, participants) and
+     * announce them with `lid-mapping.update`, as the socket does for pairs from usync and messages.
+     * Best effort: a store failure is logged and the metadata is still returned.
+     */
+    const learnLidPnPairs = async (pairs) => {
+        if (pairs.length === 0)
+            return;
+        try {
+            await signalRepository.lidMapping.storeLIDPNMappings(pairs);
+            for (const pair of pairs)
+                ev.emit('lid-mapping.update', pair);
+        }
+        catch (error) {
+            logger?.warn({ error, count: pairs.length }, 'failed to store LID / PN pairs from group metadata');
+        }
+    };
     const groupQuery = async (jid, type, content) => query({
         tag: 'iq',
         attrs: {
@@ -22,7 +41,9 @@ export const makeGroupsSocket = (config) => {
     const groupMetadata = async (jid) => {
         assertGroupJid('groupMetadata', jid);
         const result = await groupQuery(jid, 'get', [{ tag: 'query', attrs: { request: 'interactive' } }]);
-        return extractGroupMetadata(result);
+        const metadata = extractGroupMetadata(result);
+        await learnLidPnPairs(getGroupMetadataLidPnPairs(metadata));
+        return metadata;
     };
     const groupFetchAllParticipating = async () => {
         const result = await query({
@@ -56,7 +77,8 @@ export const makeGroupsSocket = (config) => {
                 data[meta.id] = meta;
             }
         }
-        // TODO: properly parse LID / PN DATA
+        // Baileys-Neo (NABIL): the LID / PN pairs of every group, stored once for the whole list
+        await learnLidPnPairs(collectLidPnPairs(Object.values(data).flatMap(getGroupMetadataLidPnPairs)));
         sock.ev.emit('groups.update', Object.values(data));
         return data;
     };
