@@ -27,14 +27,14 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 11 | 20 | 31 |
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 10 | 18 | 15 |
 | Groups | Groups and communities | 42 | 42 | 0 | 0 |
-| Channels | Newsletters (channels) and status | 21 | 0 | 18 | 3 |
+| Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
 | Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 6 | 5 | 16 |
 | Database | SQLite session storage and the in-memory store | 2 | 2 | 0 | 0 |
 | Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **188** | **70** | **82** |
+| **Total** | | **340** | **209** | **52** | **79** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -48,7 +48,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | 2 | Messaging | Done: [reference](api/messaging.md) and `test/messaging-api.test.mjs` |
 | 3 | Groups | Done: [reference](api/groups.md) and `test/groups-api.test.mjs` |
 | 4 | Account and chats | Done: [reference](api/account.md) and `test/account-api.test.mjs` |
-| 5 | Channels | Documented, but no newsletter method has a test |
+| 5 | Channels | Done: [reference](api/channels.md) and `test/channels-api.test.mjs` |
 | 6 | Media | Download, thumbnail and link preview helpers lack tests or reference |
 | 7 | Authentication | Signal key store and migration lack reference |
 | 8 | Database | Complete; review error and concurrency behaviour |
@@ -338,29 +338,31 @@ Reference: [Groups and Communities](api/groups.md). Tests: `test/groups-api.test
 
 Newsletters (channels) and status.
 
+Reference: [Channels](api/channels.md). Tests: `test/channels-api.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
-| `newsletterAdminCount` | sock | Yes | No | No | Partial |
-| `newsletterChangeOwner` | sock | Yes | No | No | Partial |
-| `newsletterCreate` | sock | Yes | No | No | Partial |
-| `newsletterDelete` | sock | Yes | No | No | Partial |
-| `newsletterDemote` | sock | Yes | No | No | Partial |
-| `newsletterFetchAllSubscribe` | sock | No | No | No | Gap |
-| `newsletterFetchMessages` | sock | Yes | No | No | Partial |
-| `newsletterFollow` | sock | Yes | No | No | Partial |
-| `newsletterMetadata` | sock | Yes | No | No | Partial |
-| `newsletterMute` | sock | Yes | No | No | Partial |
-| `newsletterReactMessage` | sock | Yes | No | No | Partial |
-| `newsletterRemovePicture` | sock | Yes | No | No | Partial |
-| `newsletterSubscribers` | sock | Yes | No | No | Partial |
-| `newsletterUnfollow` | sock | Yes | No | No | Partial |
-| `newsletterUnmute` | sock | Yes | No | No | Partial |
-| `newsletterUpdate` | sock | No | No | No | Gap |
-| `newsletterUpdateDescription` | sock | Yes | No | No | Partial |
-| `newsletterUpdateName` | sock | Yes | No | No | Partial |
-| `newsletterUpdatePicture` | sock | Yes | No | No | Partial |
-| `subscribeNewsletterUpdates` | sock | Yes | No | No | Partial |
-| `encodeNewsletterMessage` | Utils | No | No | No | Gap |
+| `newsletterAdminCount` | sock | Yes | Yes | No | Complete |
+| `newsletterChangeOwner` | sock | Yes | Yes | No | Complete |
+| `newsletterCreate` | sock | Yes | Yes | No | Complete |
+| `newsletterDelete` | sock | Yes | Yes | No | Complete |
+| `newsletterDemote` | sock | Yes | Yes | No | Complete |
+| `newsletterFetchAllSubscribe` | sock | Yes | Yes | No | Complete |
+| `newsletterFetchMessages` | sock | Yes | Yes | No | Complete |
+| `newsletterFollow` | sock | Yes | Yes | No | Complete |
+| `newsletterMetadata` | sock | Yes | Yes | No | Complete |
+| `newsletterMute` | sock | Yes | Yes | No | Complete |
+| `newsletterReactMessage` | sock | Yes | Yes | No | Complete |
+| `newsletterRemovePicture` | sock | Yes | Yes | No | Complete |
+| `newsletterSubscribers` | sock | Yes | Yes | No | Complete |
+| `newsletterUnfollow` | sock | Yes | Yes | No | Complete |
+| `newsletterUnmute` | sock | Yes | Yes | No | Complete |
+| `newsletterUpdate` | sock | Yes | Yes | No | Complete |
+| `newsletterUpdateDescription` | sock | Yes | Yes | No | Complete |
+| `newsletterUpdateName` | sock | Yes | Yes | No | Complete |
+| `newsletterUpdatePicture` | sock | Yes | Yes | No | Complete |
+| `subscribeNewsletterUpdates` | sock | Yes | Yes | No | Complete |
+| `encodeNewsletterMessage` | Utils | Yes | Yes | No | Complete |
 
 ## Account and chats
 

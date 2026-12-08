@@ -26,8 +26,10 @@ export const executeWMexQuery = async (variables, queryId, dataPath, query, gene
         if (data.errors && data.errors.length > 0) {
             const errorMessages = data.errors.map((err) => err.message || 'Unknown error').join(', ');
             const firstError = data.errors[0];
-            const errorCode = firstError.extensions?.error_code || 400;
-            throw new Boom(`GraphQL server error: ${errorMessages}`, { statusCode: errorCode, data: firstError });
+            // Baileys-Neo (NABIL): keep an HTTP-like error code as the status; anything else is 400
+            const errorCode = Number(firstError.extensions?.error_code);
+            const statusCode = errorCode >= 400 && errorCode < 600 ? errorCode : 400;
+            throw new Boom(`GraphQL server error: ${errorMessages}`, { statusCode, data: firstError });
         }
         const response = dataPath ? data?.data?.[dataPath] : data?.data;
         if (typeof response !== 'undefined') {
@@ -37,5 +39,5 @@ export const executeWMexQuery = async (variables, queryId, dataPath, query, gene
     const action = (dataPath || '').startsWith('xwa2_')
         ? dataPath.substring(5).replace(/_/g, ' ')
         : dataPath?.replace(/_/g, ' ');
-    throw new Boom(`Failed to ${action}, unexpected response structure.`, { statusCode: 400, data: result });
+    throw new Boom(`Failed to ${action}, unexpected response structure.`, { statusCode: 422, data: result });
 };

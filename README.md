@@ -41,7 +41,7 @@
 - **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp) · [Keep in Chat](#keep-in-chat) · [Payment Invitation](#payment-invitation) · [Invoice](#invoice) · [Flow Reply Helpers](#flow-reply-helpers)
 - **Core Modules:** [Message Compatibility Layer](#message-compatibility-layer) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
-- **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md)
+- **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md) · [Channels](docs/api/channels.md)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
 - **Project:** [Feature Inventory](docs/FEATURES.md) · [Changelog](CHANGELOG.md) · [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
 
@@ -1661,7 +1661,7 @@ await sock.sendMessage('1234567890@newsletter', { video: { url: './clip.mp4' }, 
 await sock.sendMessage('1234567890@newsletter', { audio: { url: './note.ogg' }, ptt: true, mimetype: 'audio/ogg; codecs=opus' })
 ```
 
-Full newsletter management via MEX GraphQL queries and direct protocol nodes. All methods are available on the socket object.
+Full newsletter management via MEX GraphQL queries and direct protocol nodes. All methods are available on the socket object; parameters, return values and errors are in the [Channels reference](docs/api/channels.md).
 
 ### Management
 
@@ -1676,12 +1676,12 @@ const result = await sock.newsletterCreate('My Channel', 'Channel description');
 // By invite code
 const meta = await sock.newsletterMetadata('invite', 'abc123');
 // By newsletter ID
-const meta = await sock.newsletterMetadata('id', '1234567890@newsletter');
+const meta = await sock.newsletterMetadata('jid', '1234567890@newsletter');
 ```
 
 **Get Subscribers Count:**
 ```js
-const count = await sock.newsletterSubscribers('1234567890@newsletter');
+const { subscribers } = await sock.newsletterSubscribers('1234567890@newsletter');
 ```
 
 **Delete Newsletter:**

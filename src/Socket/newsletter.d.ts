@@ -16,7 +16,8 @@ export declare const makeNewsletterSocket: (config: SocketConfig) => {
     newsletterUpdatePicture: (jid: string, content: WAMediaUpload) => Promise<unknown>;
     newsletterRemovePicture: (jid: string) => Promise<unknown>;
     newsletterReactMessage: (jid: string, serverId: string, reaction?: string) => Promise<void>;
-    newsletterFetchMessages: (jid: string, count: number, since: number, after: number) => Promise<any>;
+    /** The raw `message_updates` answer: `<messages>` with one `<message server_id>` per post. */
+    newsletterFetchMessages: (jid: string, count: number, since?: number, after?: number) => Promise<import("../WABinary/index.js").BinaryNode>;
     subscribeNewsletterUpdates: (jid: string) => Promise<{
         duration: string;
     } | null>;
@@ -27,7 +28,7 @@ export declare const makeNewsletterSocket: (config: SocketConfig) => {
     /** Baileys-Neo: every newsletter (channel) this account follows */
     newsletterFetchAllSubscribe: () => Promise<unknown>;
     groupMetadata: (jid: string) => Promise<import("../index.js").GroupMetadata>;
-    groupCreate: (subject: string, participants: string[]) => Promise<import("../index.js").GroupMetadata>;
+    groupCreate: (subject: string, participants?: string[]) => Promise<import("../index.js").GroupMetadata>;
     groupLeave: (id: string) => Promise<void>;
     groupUpdateSubject: (jid: string, subject: string) => Promise<void>;
     groupRequestParticipantsList: (jid: string) => Promise<{
