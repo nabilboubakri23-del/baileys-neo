@@ -1841,10 +1841,13 @@ Every push and pull request runs the suites and the type check on Node 20, 22 an
 **Live check.** Payload tests prove a message is built correctly; the live check proves WhatsApp accepts, delivers and hands it over. It sends each feature from a dedicated sender account and follows it through server acknowledgement, delivery receipt and, with a receiver account, arrival as the expected message type:
 
 ```bash
-NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair     # once per test account
+NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair     # sender, once
+NEO_PAIR_FILE=./receiver.json NEO_PAIR_PHONE=2126yyyyyyyy npm run live:pair   # receiver, once
 NEO_LIVE_SESSION=./sender.json NEO_LIVE_KEY=... \
 NEO_LIVE_RECEIVER_SESSION=./receiver.json NEO_LIVE_RECEIVER_KEY=... npm run test:live
 ```
+
+Each account gets its own file (default `./live-<phone>.json`) and its own key, printed once after pairing succeeds. The script never opens an existing file with a new key, and a failed pairing leaves no file behind.
 
 Priority features (AI rich responses, native flow, carousel, payments, Keep in Chat, interactive as template) are marked `visual` in the report: their display is confirmed on the receiving phone before the result is recorded in [COMPATIBILITY.md](COMPATIBILITY.md#live-verification-priority). `NEO_LIVE_ONLY` runs a subset by name.
 

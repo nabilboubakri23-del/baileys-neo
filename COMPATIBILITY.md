@@ -131,7 +131,7 @@ Features studied from [itsliaaa/baileys](https://github.com/itsliaaa/baileys) an
 
 ## Recording a live result
 
-1. Pair two dedicated test accounts (sender and receiver) into encrypted single-file sessions: `NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair`.
+1. Pair two dedicated test accounts (sender and receiver) into encrypted single-file sessions: `NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair`. Without `NEO_PAIR_FILE` the session goes to `./live-<phone>.json`; an existing file is never overwritten or opened with a new key, and a failed pairing leaves no file behind. The key is printed once, after pairing succeeds.
 2. Run `npm run test:live` with `NEO_LIVE_SESSION` and `NEO_LIVE_RECEIVER_SESSION` (or the **Live WhatsApp check** workflow, which keeps the JSON report as an artifact).
 3. Each feature is reported as `received` (the receiver got the expected message type), `delivered`, `server ack`, `sent` or `fail`; rows marked `visual` need the phone check above.
 4. Replace *pending* with the date, the WhatsApp Web version and the status, for example `2026-12-07, 2.3000.x, received, displayed (Android)`.
