@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export type NewsletterMediaHandle = {
     handle: string;
     directPath?: string | null;

@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { makeKeyedMutex } from './make-mutex.js';
 const refKey = (r) => `${r.namespace}\0${r.id}`;
 /**

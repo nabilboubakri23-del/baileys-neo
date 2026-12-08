@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { SocketConfig, WAMediaUpload } from '../Types/index.js';
 import type { NewsletterMetadata, NewsletterUpdate } from '../Types/index.js';
 export declare const makeNewsletterSocket: (config: SocketConfig) => {

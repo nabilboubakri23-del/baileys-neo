@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 /**
  * Minimal ZIP writer (deflate), enough for WhatsApp sticker packs. No dependencies.
  *

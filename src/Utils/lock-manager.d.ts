@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 /**
  * One unit of locking — a (namespace, id) pair. The `namespace` is usually a
  * {@link SignalDataType} when locking a real record, but the lock manager also

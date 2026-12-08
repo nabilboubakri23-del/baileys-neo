@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 /**
  * makeInMemoryStore: chats, contacts, messages, groups, presences and labels kept in memory
  * from the socket's events. Optional; nothing in Baileys-Neo uses it on its own.

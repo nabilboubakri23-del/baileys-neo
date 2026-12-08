@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 import { processAppStatePatch, processAppStateSnapshot } from '@whiskeysockets/baileys-core';
 import { proto } from 'protococktail';

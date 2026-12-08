@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { KeyPair } from '../Types/index.js';
 export { md5, hkdf } from '@whiskeysockets/baileys-core';
 /** prefix version byte to the pub keys, required for some curve crypto functions */

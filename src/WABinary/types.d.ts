@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import * as constants from './constants.js';
 /**
  * the binary node WA uses internally for communication

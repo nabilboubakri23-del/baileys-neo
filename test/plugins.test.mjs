@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Plugin Architecture: lifecycle, isolation, dependencies, cleanup, and a real socket.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'

@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export declare class SenderMessageKey {
     private readonly iteration;
     private readonly iv;

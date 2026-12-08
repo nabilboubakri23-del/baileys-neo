@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 /**
  * Builds an ACK stanza for a received node.
  * Pure function -- no I/O, no side effects.

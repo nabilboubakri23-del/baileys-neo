@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { DisconnectReason } from '../Types/index.js';
 /** Status codes after which reconnecting cannot help: the session is gone or another client took over. */
 const FATAL_STATUS_CODES = new Set([

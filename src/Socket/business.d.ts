@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { GetCatalogOptions, ProductCreate, ProductUpdate, SocketConfig, WAMediaUpload } from '../Types/index.js';
 import type { UpdateBussinesProfileProps } from '../Types/Bussines.js';
 import { type BinaryNode } from '../WABinary/index.js';

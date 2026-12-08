@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { useSingleFileAuthState, useMultiFileAuthState } from '../src/index.js'
 import { tmpdir } from 'os'
 import { rmSync, existsSync, writeFileSync, readFileSync } from 'fs'

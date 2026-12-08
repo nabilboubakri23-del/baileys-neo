@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { calculateMAC } from './legacy-crypto.js';
 import { SenderMessageKey } from './sender-message-key.js';
 export class SenderChainKey {

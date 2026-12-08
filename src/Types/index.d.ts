@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export * from './Auth.js';
 export * from './GroupMetadata.js';
 export * from './Chat.js';

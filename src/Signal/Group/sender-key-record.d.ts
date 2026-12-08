@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import './legacy-crypto.js';
 import { SenderKeyState } from './sender-key-state.js';
 export interface SenderKeyStateStructure {

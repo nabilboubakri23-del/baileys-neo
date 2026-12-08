@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { ReconnectContext } from '../Types/index.js';
 /**
  * The reconnect policy sockets created with `autoConnect: false` use by default.

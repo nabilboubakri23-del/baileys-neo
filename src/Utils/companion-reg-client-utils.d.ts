@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { WABrowserDescription } from '../Types/index.js';
 export declare enum CompanionWebClientType {
     UNKNOWN = 0,

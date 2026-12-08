@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
 import { proto } from 'protococktail';
 import type { MessageGenerationOptionsFromContent, MessageRelayOptions, NativeFlowButtonIcon, WAMediaUpload, WAMediaUploadFunction, WAMessage } from '../Types/index.js';

@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import NodeCache from '@cacheable/node-cache';
 import { Boom } from '@hapi/boom';
 import type { LRUCache } from 'lru-cache';

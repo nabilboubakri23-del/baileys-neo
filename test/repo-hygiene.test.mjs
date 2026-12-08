@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Repository hygiene: typings, package metadata and source cleanliness.
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
@@ -37,5 +38,15 @@ assert.equal(typeof lib.makeWASocket, 'function')
 // 5 required documents are present
 for (const doc of ['README.md', 'LICENSE', 'NOTICE.md', 'SECURITY.md', 'COMPATIBILITY.md', '.github/workflows/ci.yml', '.github/workflows/protocol.yml', 'test/protocol/snapshots.json', 'CHANGELOG.md', 'docs/FEATURES.md', 'docs/api/README.md']) assert.ok(existsSync(join(root, doc)), `${doc} exists`)
 assert.ok(readFileSync(join(root, 'README.md'), 'utf8').includes(`#v${pkg.version}`), 'README install line pins the current version')
+
+// 6 Baileys-Neo (NABIL): every file opens with its attribution line naming NABIL (NEO)
+const attributed = [
+	...walk(join(root, 'src')).filter((file) => /\.(js|d\.ts)$/.test(file)),
+	...walk(join(root, 'test')).filter((file) => /\.(mjs|js|ts)$/.test(file) && !file.includes('/fixtures/')),
+	...walk(join(root, 'scripts')),
+	...walk(join(root, 'WAProto'))
+]
+const unattributed = attributed.filter((file) => !readFileSync(file, 'utf8').split('\n', 6).join('\n').includes('NABIL'))
+assert.deepEqual(unattributed, [], 'every source, test and script names NABIL (NEO) in its first lines')
 
 console.log('ALL PASS repo-hygiene')

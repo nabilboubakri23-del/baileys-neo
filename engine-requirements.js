@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 const major = parseInt(process.versions.node.split('.')[0], 10);
 
 if (major < 20) {

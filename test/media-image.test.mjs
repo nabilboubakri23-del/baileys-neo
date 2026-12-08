@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // @napi-rs/image backend: selection, thumbnails, profile pictures, BaseBuilder.resize.
 import assert from 'node:assert/strict'
 import { Transformer } from '@napi-rs/image'

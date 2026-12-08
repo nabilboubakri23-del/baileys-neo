@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 import { getBinaryNodeChild, S_WHATSAPP_NET } from '../WABinary/index.js';
 const wMexQuery = (variables, queryId, query, generateMessageTag) => {

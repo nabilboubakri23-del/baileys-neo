@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { proto } from 'protococktail';
 import type { Chat, Contact, LIDMapping, WAMessage } from '../Types/index.js';
 import type { ILogger } from './logger.js';

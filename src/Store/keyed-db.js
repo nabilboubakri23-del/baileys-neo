@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 /**
  * KeyedDB: a list kept sorted by a key, with O(1) lookup by id.

@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 type KeyPairType = {
     pubKey: Uint8Array;
     privKey: Uint8Array;

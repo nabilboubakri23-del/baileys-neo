@@ -1,3 +1,4 @@
+// Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
 import { createPluginHost } from '../Utils/plugins.js';
 import { makeCommunitiesSocket } from './communities.js';

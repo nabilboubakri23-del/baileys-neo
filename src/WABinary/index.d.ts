@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export * from './encode.js';
 export * from './decode.js';
 export * from './generic-utils.js';

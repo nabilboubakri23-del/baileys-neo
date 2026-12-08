@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 /**
  * Sticker pack messages: converts stickers to WebP, zips them with the tray icon,
  * uploads the pack (encrypted, or raw for channels) and its thumbnail.

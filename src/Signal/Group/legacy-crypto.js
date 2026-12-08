@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 /**
  * The libsignal-node 6.x primitives the deprecated `Signal/Group` modules were
  * written against, kept with their Buffer-returning shapes and implemented on

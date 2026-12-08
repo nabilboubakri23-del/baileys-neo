@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 export async function requestWaWebVersion(options = {}) {
     const defaultHeaders = {
         'sec-fetch-site': 'none',

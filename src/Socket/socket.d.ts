@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { Boom } from '@hapi/boom';
 import { type AuthenticationCreds, type MediaConnInfo, type NewChatMessageCapInfo, type ReachoutTimelockState, type SocketConfig, type SocketStatus } from '../Types/index.js';
 import { type BinaryNode } from '../WABinary/index.js';

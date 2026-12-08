@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
 import type { NeoExternalAdReply } from './Types/index.js';
 /** Fields accepted by {@link createExternalAdReply}; every field is optional and extra fields are kept. */

@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export declare const TAGS: {
     LIST_EMPTY: number;
     DICTIONARY_0: number;

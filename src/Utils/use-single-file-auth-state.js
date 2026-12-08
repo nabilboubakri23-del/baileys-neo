@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 /*
  * Single file auth state for Baileys-Neo.
  *

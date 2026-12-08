@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Newsletter media: server thumbnail/transcode flags, thumbnail fields, audio info.
 import assert from 'node:assert/strict'
 import https from 'node:https'

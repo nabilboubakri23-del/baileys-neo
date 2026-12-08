@@ -1,2 +1,3 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { BinaryNode, BinaryNodeCodingOptions } from './types.js';
 export declare const encodeBinaryNode: (node: BinaryNode, opts?: Pick<BinaryNodeCodingOptions, "TAGS" | "TOKEN_MAP">, buffer?: number[]) => Buffer;

@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Socket Health Monitor: disconnects, transport and event stalls, latency, ping failures,
 // reconnect storms, error log, status transitions, lifecycle, and a real socket attach.
 import assert from 'node:assert/strict'

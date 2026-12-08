@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on itsliaaa/baileys, MIT (see NOTICE.md).
 /*
  * SQLite auth state for Baileys-Neo.
  *

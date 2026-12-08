@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions: compile-only consumer check (`npm run test:types`).
 // Nothing here runs; it proves the public types accept the documented usage.
 import makeWASocket, {

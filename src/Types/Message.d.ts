@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { StickerPackContent } from '../Utils/sticker-pack.js';
 import type { InvoiceContent, PaymentInviteContent } from '../Utils/payment-messages.js';
 import type { FlowReplySpec } from '../Utils/flow-replies.js';

@@ -1,3 +1,4 @@
+// Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
 /** Every record type that `migrateAuthState` will iterate. */
 const ALL_TYPES = [

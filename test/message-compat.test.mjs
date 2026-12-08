@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Message Compatibility Layer: one spec for every type, built into the payloads the library
 // already sends, checked with the Message Inspector, and read back with parseAdvancedMessage.
 import assert from 'node:assert/strict'

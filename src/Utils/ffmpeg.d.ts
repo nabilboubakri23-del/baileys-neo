@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
 import type { Readable } from 'stream';
 /** Default time limit for one FFmpeg run, in ms. */

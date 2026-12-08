@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { EventInputType } from './constants.js';
 export declare class BinaryInfo {
     protocolVersion: number;

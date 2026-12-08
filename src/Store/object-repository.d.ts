@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
 /** Map-backed repository (used for labels). */
 export declare class ObjectRepository<T extends object> {

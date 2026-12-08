@@ -1,3 +1,4 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // FFmpeg runner (spawn): video thumbnails, errors, timeout, cancel, stdin input.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -9,6 +10,11 @@ import { extractVideoThumb, generateThumbnail, runFFmpeg } from '../src/index.js
 const ok = (name) => console.log('ok', name)
 
 if (spawnSync('ffmpeg', ['-version']).error) {
+	// Baileys-Neo (NABIL): CI sets REQUIRE_FFMPEG so a missing binary fails instead of skipping
+	if (process.env.REQUIRE_FFMPEG) {
+		console.error('ffmpeg tests: ffmpeg is required (REQUIRE_FFMPEG is set) but not installed')
+		process.exit(1)
+	}
 	console.log('SKIP ffmpeg tests: ffmpeg is not installed')
 	process.exit(0)
 }
