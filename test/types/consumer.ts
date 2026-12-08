@@ -2,6 +2,7 @@
 // Nothing here runs; it proves the public types accept the documented usage.
 import makeWASocket, {
     AIRich,
+    getInteractiveBizType,
     BUILDER_VERSION,
     Button,
     ButtonV2,
@@ -386,3 +387,7 @@ async function securityAndAliases(sock: ReturnType<typeof makeWASocket>, msg: WA
     registerPlugin({ name: 'bad', permissions: ['root'], initialize() {} })
 }
 void securityAndAliases
+
+// interactive biz node type (carousels included)
+const bizType: string | null = getInteractiveBizType({ interactiveMessage: { carouselMessage: { cards: [] } } });
+void bizType;
