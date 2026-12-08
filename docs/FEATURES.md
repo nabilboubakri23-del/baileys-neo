@@ -32,9 +32,9 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 6 | 5 | 16 |
 | Database | SQLite session storage and the in-memory store | 2 | 2 | 0 | 0 |
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
-| Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
+| Monitoring | Socket health, logging, stream and server error codes | 10 | 10 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **303** | **8** | **29** |
+| **Total** | | **340** | **311** | **5** | **24** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -54,7 +54,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | 8 | Database | Done: [reference](api/database.md) and `test/database-api.test.mjs` |
 | 9 | Interactive | Done: [reference](api/interactive.md) and `test/interactive-api.test.mjs` |
 | 10 | Plugins | Done: [reference](api/plugins.md) and `test/plugins-api.test.mjs` |
-| 11 | Monitoring | Stream and server error codes are not documented |
+| 11 | Monitoring | Done: [reference](api/monitoring.md) and `test/monitoring-api.test.mjs` |
 | 12 | Advanced | Business catalog and raw query methods lack reference and tests |
 | 13 | Compatibility | Server props and platform ids are undocumented |
 
@@ -481,18 +481,20 @@ Reference: [Plugins](api/plugins.md). Tests: `test/plugins-api.test.mjs`, `test/
 
 Socket health, logging, stream and server error codes.
 
+Reference: [Monitoring](api/monitoring.md). Tests: `test/monitoring-api.test.mjs`, `test/socket-health.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
 | `logger` | sock | Yes | Yes | Yes | Complete |
-| `ACCOUNT_RESTRICTED_TEXT` | Utils | No | No | No | Gap |
+| `ACCOUNT_RESTRICTED_TEXT` | Utils | Yes | Yes | No | Complete |
 | `createSocketHealthMonitor` | Utils | Yes | Yes | No | Complete |
-| `DEFAULT_SOCKET_HEALTH_OPTIONS` | Utils | No | Yes | No | Partial |
-| `getCodeFromWSError` | Utils | No | No | No | Gap |
-| `getErrorCodeFromStreamError` | Utils | No | No | No | Gap |
-| `NACK_REASONS` | Utils | No | No | No | Gap |
-| `SERVER_ERROR_CODES` | Utils | No | No | No | Gap |
-| `SOCKET_HEALTH_ISSUES` | Utils | No | Yes | No | Partial |
-| `SOCKET_HEALTH_STATUSES` | Utils | No | Yes | No | Partial |
+| `DEFAULT_SOCKET_HEALTH_OPTIONS` | Utils | Yes | Yes | No | Complete |
+| `getCodeFromWSError` | Utils | Yes | Yes | No | Complete |
+| `getErrorCodeFromStreamError` | Utils | Yes | Yes | No | Complete |
+| `NACK_REASONS` | Utils | Yes | Yes | No | Complete |
+| `SERVER_ERROR_CODES` | Utils | Yes | Yes | No | Complete |
+| `SOCKET_HEALTH_ISSUES` | Utils | Yes | Yes | No | Complete |
+| `SOCKET_HEALTH_STATUSES` | Utils | Yes | Yes | No | Complete |
 
 ## Compatibility
 

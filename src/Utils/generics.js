@@ -329,7 +329,7 @@ export const getCodeFromWSError = (error) => {
     }
     else if (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    error?.code?.startsWith('E') ||
+    (typeof error?.code === 'string' && error.code.startsWith('E')) ||
         error?.message?.includes('timed out')) {
         // handle ETIMEOUT, ENOTFOUND etc
         statusCode = 408;

@@ -16,3 +16,4 @@ One page per category of the [Feature Inventory](../FEATURES.md). Each page list
 | Database | [database.md](database.md) | `test/database-api.test.mjs`, `test/sqlite-auth-state.test.mjs`, `test/in-memory-store.test.mjs` |
 | Interactive messages | [interactive.md](interactive.md) | `test/interactive-api.test.mjs`, `test/commerce-replies.test.mjs`, `test/interactive-biz.test.mjs`, `test/message-compat.test.mjs` |
 | Plugins | [plugins.md](plugins.md) | `test/plugins-api.test.mjs`, `test/plugins.test.mjs`, `test/security-compat.test.mjs` |
+| Monitoring | [monitoring.md](monitoring.md) | `test/monitoring-api.test.mjs`, `test/socket-health.test.mjs` |

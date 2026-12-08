@@ -64,7 +64,7 @@ export const DEFAULT_SOCKET_HEALTH_OPTIONS = Object.freeze({
 
 const positiveNumber = (name, value, allowZero = false) => {
     if (!(Number.isFinite(value) && (allowZero ? value >= 0 : value > 0))) {
-        throw new TypeError(`${name} must be a ${allowZero ? 'non-negative' : 'positive'} number`);
+        throw new Boom(`${name} must be a ${allowZero ? 'non-negative' : 'positive'} number`, { statusCode: 400 });
     }
 };
 
@@ -84,11 +84,11 @@ const percentile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.ceil((
  */
 export const createSocketHealthMonitor = (sock, options = {}) => {
     if (!sock?.ev || typeof sock.ev.on !== 'function') {
-        throw new TypeError('createSocketHealthMonitor requires a socket with an event emitter (sock.ev)');
+        throw new Boom('createSocketHealthMonitor requires a socket with an event emitter (sock.ev)', { statusCode: 400 });
     }
     const { logger = sock.logger, now = Date.now, autoStart = true, ...overrides } = options;
     for (const key of Object.keys(overrides)) {
-        if (!(key in DEFAULT_SOCKET_HEALTH_OPTIONS)) throw new TypeError(`Unknown socket health option: ${key}`);
+        if (!(key in DEFAULT_SOCKET_HEALTH_OPTIONS)) throw new Boom(`Unknown socket health option: ${key}`, { statusCode: 400 });
     }
     const config = { ...DEFAULT_SOCKET_HEALTH_OPTIONS, ...overrides };
     positiveNumber('checkIntervalMs', config.checkIntervalMs);
