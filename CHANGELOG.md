@@ -84,6 +84,11 @@ Phase 3.1, safety net (see `docs/ARCHITECTURE-AUDIT.md`). By NABIL (NEO). No lib
 ### Changed
 - `npm run protocol:update` also records the send-path snapshots.
 
+Phase 3 architecture audit. By NABIL (NEO).
+
+### Added
+- `docs/ARCHITECTURE-AUDIT.md`: Phase 3 architecture audit (structure, message paths, supported types, `any`, LID/PN TODOs, packaging, test gaps) and the phased plan that follows from it. By NABIL (NEO). No code changed.
+
 ## 2.18.0
 
 Released by NABIL (NEO). Phase 2: API completeness. Every category of the feature inventory was reviewed: all 340 public APIs are documented, tested and have defined errors (57 were at the start). No payload sent to WhatsApp changed; protocol snapshots are unchanged.
