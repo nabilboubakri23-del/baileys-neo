@@ -6,6 +6,12 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3.7, standalone consumer verification. By NABIL (NEO). The consumer project installs Baileys-Neo independently from GitHub and from the packed npm artifact.
+
+### Added
+- `test/consumer-project/` is a separate Node.js ESM project with runtime and TypeScript smoke checks for the package root, `package.json`, `WAProto`, and the supported `src/*` compatibility export.
+- `npm run test:consumer` creates clean temporary consumers and installs the selected GitHub commit and `npm pack` tarball separately; CI tests both installation routes.
+
 Phase 3.6, stability. By NABIL (NEO). No public API or WhatsApp payload changes.
 
 ### Added
