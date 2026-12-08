@@ -7,6 +7,7 @@ import { messageAssociationTypes } from '../Types/MessageAssociation.js';
 import { aggregateMessageKeysNotFromMe, assertMediaContent, assertMeId, bindWaitForEvent, decryptMediaRetryData, downloadContentFromMessage, downloadMediaMessage, encodeNewsletterMessage, encodeSignedDeviceIdentity, encodeWAMessage, encryptMediaRetryRequest, extractDeviceJids, generateMessageIDV2, generateParticipantHashV2, generateWAMessage, generateWAMessageFromContent, getContentType, getStatusCodeForMediaRetry, getUrlFromDirectPath, getWAUploadToServer, MessageRetryManager, normalizeMessageAliases, normalizeMessageContent, parseAndInjectE2ESessions, promiseTimeout, runDetached, unixTimestampSeconds } from '../Utils/index.js';
 import { getUrlInfo } from '../Utils/link-preview.js';
 import { getKeepInChatEditAttribute } from '../Utils/keep-in-chat.js';
+import { getInteractiveBizType } from '../Utils/interactive-biz.js';
 import { applyMessageFlags } from '../Utils/message-flags.js';
 import { getMessageLabelNodes } from '../Utils/message-labels.js';
 import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
@@ -20,26 +21,8 @@ import { MessageBuilders } from './message-builders.js';
 import { createMessageCompat } from '../Utils/message-compat.js';
 import { makeNewsletterSocket } from './newsletter.js';
 // ---- Baileys-Neo: business node type for buttons / lists / native flow messages ----
-const NATIVE_FLOW_BUTTON_MAP = {
-    review_and_pay: 'order_details',
-    review_order: 'order_status',
-    payment_info: 'payment_info',
-    payment_status: 'payment_status',
-    payment_method: 'payment_method'
-};
-const getButtonType = (message) => {
-    const msg = normalizeMessageContent(message) || message;
-    if (msg?.buttonsMessage || msg?.listMessage)
-        return msg.listMessage ? 'list' : 'buttons';
-    const vm = msg?.viewOnceMessage?.message || msg?.viewOnceMessageV2?.message;
-    const im = vm?.interactiveMessage || msg?.interactiveMessage || msg?.templateMessage?.interactiveMessageTemplate;
-    if (!im?.nativeFlowMessage)
-        return null;
-    const btnName = im.nativeFlowMessage?.buttons?.[0]?.name;
-    if (btnName && NATIVE_FLOW_BUTTON_MAP[btnName])
-        return NATIVE_FLOW_BUTTON_MAP[btnName];
-    return 'interactive';
-};
+// Baileys-Neo (NABIL): biz node type moved to Utils/interactive-biz.js (now covers carousels)
+const getButtonType = getInteractiveBizType;
 /** Baileys-Neo: ai / secureMetaServiceLabel nodes (see Utils/message-labels.js). */
 const getLabelNodes = (jid, content, message) => getMessageLabelNodes(jid, content, message, { hasBizNode: !!getButtonType(message) });
 const { AssociationType } = proto.MessageAssociation;
