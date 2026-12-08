@@ -24,6 +24,12 @@ import { createMockServer, recordingLogger } from './helpers/mock-server.mjs'
 
 const ok = (label) => console.log(`ok ${label}`)
 const statusOf = (error) => error?.output?.statusCode
+/** Array.fromAsync, which Node 20 lacks. */
+const collect = async (iterable) => {
+	const items = []
+	for await (const item of iterable) items.push(item)
+	return items
+}
 const rejectsWith = (promise, statusCode, pattern) =>
 	assert.rejects(promise, (error) => {
 		assert.equal(statusOf(error), statusCode, `status ${statusCode}: ${error?.message}`)
@@ -123,7 +129,7 @@ const dir = await mkdtemp(join(tmpdir(), 'neo-auth-'))
 	await cached.set({ session: { a: null } })
 	assert.deepEqual(await cached.get('session', ['a']), {}, 'a deleted value is gone, not cached as null')
 	backing.set('session.c', { n: 3 })
-	assert.deepEqual([...(await Array.fromAsync(cached.list('session')))], [['c', { n: 3 }]], 'list passes through to the store')
+	assert.deepEqual([...(await collect(cached.list('session')))], [['c', { n: 3 }]], 'list passes through to the store')
 	assert.equal(cached.listIds, undefined, 'listIds only when the store has it')
 	const failing = makeCacheableSignalKeyStore({ get: async () => ({}), set: async () => { throw new Error('disk full') } })
 	await assert.rejects(failing.set({ session: { x: { n: 1 } } }), /disk full/)
