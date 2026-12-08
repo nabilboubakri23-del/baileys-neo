@@ -1,7 +1,7 @@
 // Biz node type for outgoing interactive messages, carousels included (NABIL).
 import assert from 'node:assert/strict'
 import { getAdditionalNode } from '../src/WABinary/index.js'
-import { getInteractiveBizType } from '../src/Utils/index.js'
+import { getCarouselCardsWithoutMedia, getInteractiveBizType } from '../src/Utils/index.js'
 
 const ok = (name) => console.log(`ok ${name}`)
 const quickReply = { name: 'quick_reply', buttonParamsJson: '{}' }
@@ -30,5 +30,16 @@ assert.equal(getInteractiveBizType({ buttonsMessage: {} }), 'buttons')
 assert.equal(getInteractiveBizType({ extendedTextMessage: { text: 'hi' } }), null)
 assert.equal(getInteractiveBizType({ interactiveMessage: { nativeFlowMessage: { buttons: [{ name: 'constructor' }] } } }), 'interactive')
 ok('native flow, template, list, buttons, plain text; inherited names ignored')
+
+// cards without an image or video header (shown as an empty bubble on Android)
+assert.deepEqual(getCarouselCardsWithoutMedia([
+    { header: { title: 'A' } },
+    { header: { imageMessage: { url: 'https://example.com/a.jpg' } } },
+    { header: { videoMessage: { url: 'https://example.com/b.mp4' } } },
+    {},
+    null
+]), [0, 3, 4])
+assert.deepEqual(getCarouselCardsWithoutMedia(undefined), [])
+ok('carousel cards without media are reported by index')
 
 console.log('ALL PASS interactive-biz')

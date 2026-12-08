@@ -2,6 +2,7 @@
 // Nothing here runs; it proves the public types accept the documented usage.
 import makeWASocket, {
     AIRich,
+    getCarouselCardsWithoutMedia,
     getInteractiveBizType,
     BUILDER_VERSION,
     Button,
@@ -391,3 +392,5 @@ void securityAndAliases
 // interactive biz node type (carousels included)
 const bizType: string | null = getInteractiveBizType({ interactiveMessage: { carouselMessage: { cards: [] } } });
 void bizType;
+const missingMedia: number[] = getCarouselCardsWithoutMedia([{ header: { imageMessage: {} } }]);
+void missingMedia;
