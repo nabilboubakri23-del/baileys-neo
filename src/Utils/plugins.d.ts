@@ -1,4 +1,6 @@
-import type { BaileysEventMap } from '../Types/index.js';
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+import type { BaileysEventEmitter, BaileysEventMap } from '../Types/index.js';
+import type { WASocket } from '../index.js';
 import type { ILogger } from './logger.js';
 import type { AdvancedTypeBuilder } from './message-compat.js';
 
@@ -23,9 +25,9 @@ export type PluginStatus = 'pending' | 'initializing' | 'ready' | 'failed' | 'de
 export type PluginStage = 'initialize' | 'onConnect' | 'onDisconnect' | 'destroy' | 'setTimeout' | 'setInterval' | 'event process' | `event ${string}`;
 
 /** The socket as a plugin sees it: every function callable, nothing replaceable. */
-export type PluginSocket<TSock = any> = Readonly<TSock>;
+export type PluginSocket<TSock = WASocket> = Readonly<TSock>;
 
-export interface PluginContext<TSock = any> {
+export interface PluginContext<TSock = WASocket> {
     readonly name: string;
     readonly version?: string;
     /** Permissions this plugin was granted. */
@@ -41,8 +43,8 @@ export interface PluginContext<TSock = any> {
     /** Listen to a socket event; removed automatically on destroy. Returns an unsubscribe function. */
     on<E extends keyof BaileysEventMap>(event: E, handler: (data: BaileysEventMap[E]) => void | Promise<void>): () => void;
     off<E extends keyof BaileysEventMap>(event: E, handler: (data: BaileysEventMap[E]) => void | Promise<void>): boolean;
-    setTimeout(fn: (...args: any[]) => void, ms?: number, ...args: any[]): ReturnType<typeof setTimeout>;
-    setInterval(fn: (...args: any[]) => void, ms?: number, ...args: any[]): ReturnType<typeof setInterval>;
+    setTimeout<TArgs extends unknown[]>(fn: (...args: TArgs) => void, ms?: number, ...args: TArgs): ReturnType<typeof setTimeout>;
+    setInterval<TArgs extends unknown[]>(fn: (...args: TArgs) => void, ms?: number, ...args: TArgs): ReturnType<typeof setInterval>;
     clearTimeout(handle: ReturnType<typeof setTimeout>): void;
     clearInterval(handle: ReturnType<typeof setInterval>): void;
     /** Share an API: other plugins read it with ctx.use(name), the app with sock.plugins.api(name). */
@@ -58,7 +60,7 @@ export interface DisconnectInfo {
     date?: Date;
 }
 
-export interface BaileysPlugin<TSock = any> {
+export interface BaileysPlugin<TSock = WASocket> {
     /** Lower-case name, optionally scoped: 'neo-extension', '@neo/commands'. */
     name: string;
     version?: string;
@@ -125,8 +127,8 @@ export interface PluginHostOptions {
     policy?: PluginPolicy;
 }
 
-export declare const definePlugin: <TSock = any>(plugin: BaileysPlugin<TSock>) => Readonly<BaileysPlugin<TSock>>;
+export declare const definePlugin: <TSock = WASocket>(plugin: BaileysPlugin<TSock>) => Readonly<BaileysPlugin<TSock>>;
 export declare const registerPlugin: (plugin: BaileysPlugin, options?: { replace?: boolean }) => () => boolean;
 export declare const unregisterPlugin: (name: string) => boolean;
 export declare const getRegisteredPlugins: () => string[];
-export declare const createPluginHost: (sock: { ev: any; [key: string]: any }, options?: PluginHostOptions) => PluginHost;
+export declare const createPluginHost: (sock: object & { ev: BaileysEventEmitter }, options?: PluginHostOptions) => PluginHost;

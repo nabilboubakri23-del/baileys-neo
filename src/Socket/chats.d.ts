@@ -1,4 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+import { makeSocket } from './socket.js';
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import type { BotListInfo, CacheStore, ChatModification, MessageUpsertType, SocketConfig, WABusinessProfile, WAMediaUpload, WAMessage, WAPatchCreate, WAPresence, WAPrivacyCallValue, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Types/index.js';
@@ -7,7 +8,7 @@ import type { LabelActionBody } from '../Types/Label.js';
 import { type BinaryNode } from '../WABinary/index.js';
 import { USyncQuery } from '../WAUSync/index.js';
 export declare const buildProfilePictureQueryContent: (type: "preview" | "image", tcTokenContent?: BinaryNode[]) => BinaryNode[];
-export declare const makeChatsSocket: (config: SocketConfig) => {
+export declare const makeChatsSocket: (config: SocketConfig) => ReturnType<typeof makeSocket> & {
     serverProps: {
         /** AB prop 10518: gate tctoken on 1:1 messages. Default true (safe: avoids 463). */
         privacyTokenOn1to1: boolean;
@@ -75,54 +76,4 @@ export declare const makeChatsSocket: (config: SocketConfig) => {
     }[], star: boolean) => Promise<void>;
     addOrEditQuickReply: (quickReply: QuickReplyAction) => Promise<void>;
     removeQuickReply: (timestamp: string) => Promise<void>;
-    type: "md";
-    ws: import("./Client/index.js").WebSocketClient;
-    ev: import("../index.js").BaileysEventEmitter & {
-        process(handler: (events: Partial<import("../index.js").BaileysEventMap>) => void | Promise<void>): () => void;
-        buffer(): void;
-        createBufferedFunction<A extends any[], T>(work: (...args: A) => Promise<T>): (...args: A) => Promise<T>;
-        flush(): boolean;
-        isBuffering(): boolean;
-        destroy(): void;
-    };
-    authState: {
-        creds: import("../index.js").AuthenticationCreds;
-        keys: import("../index.js").SignalKeyStoreWithRecordTransaction;
-    };
-    signalRepository: import("../index.js").SignalRepositoryWithLIDStore;
-    user: import("../index.js").Contact | undefined;
-    generateMessageTag: () => string;
-    query: (node: BinaryNode, timeoutMs?: number) => Promise<any>;
-    waitForMessage: <T>(msgId: string, timeoutMs?: number | undefined) => Promise<T>;
-    waitForSocketOpen: () => Promise<void>;
-    sendRawMessage: (data: Uint8Array | Buffer) => Promise<void>;
-    sendNode: (frame: BinaryNode) => Promise<void>;
-    logout: (msg?: string) => Promise<void>;
-    end: (error: Error | undefined) => Promise<void>;
-    connect: () => Promise<void>;
-    disconnect: (error?: Error) => Promise<void>;
-    destroy: (error?: Error) => Promise<void>;
-    getStatus: () => import("../index.js").SocketStatus;
-    registerSocketEndHandler: (handler: (error: Error | undefined) => void | Promise<void>) => void;
-    registerConnectionEndHandler: (handler: (error: Error | undefined) => void | Promise<void>) => void;
-    onUnexpectedError: (err: Error | Boom, msg: string) => void;
-    uploadPreKeys: (count?: number) => Promise<void>;
-    uploadPreKeysToServerIfRequired: () => Promise<void>;
-    digestKeyBundle: () => Promise<void>;
-    rotateSignedPreKey: () => Promise<void>;
-    refreshMediaConn: (forceGet?: boolean) => Promise<import("../index.js").MediaConnInfo>;
-    getMediaHost: () => string;
-    requestPairingCode: (phoneNumber: string, customPairingCode?: string) => Promise<string>;
-    updateServerTimeOffset: ({ attrs }: BinaryNode) => void;
-    sendUnifiedSession: () => Promise<void>;
-    wamBuffer: import("../index.js").BinaryInfo;
-    waitForConnectionUpdate: (check: (u: Partial<import("../index.js").ConnectionState>) => Promise<boolean | undefined>, timeoutMs?: number) => Promise<void>;
-    sendWAMBuffer: (wamBuffer: Buffer) => Promise<any>;
-    executeUSyncQuery: (usyncQuery: USyncQuery) => Promise<import("../index.js").USyncQueryResult | undefined>;
-    onWhatsApp: (...phoneNumber: string[]) => Promise<{
-        jid: string;
-        exists: boolean;
-    }[] | undefined>;
-    fetchAccountReachoutTimelock: () => Promise<import("../index.js").ReachoutTimelockState>;
-    fetchNewChatMessageCap: () => Promise<import("../index.js").NewChatMessageCapInfo>;
 };

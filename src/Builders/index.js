@@ -9,6 +9,19 @@ import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
 
 const BUILDER_VERSION = '4.5';
 
+/**
+ * Baileys-Neo (NABIL): builders send through the socket's single send step (sendPreparedMessage)
+ * when the client has one, so they get the same label nodes and own-message event as sendMessage;
+ * a client with only relayMessage keeps working as before.
+ */
+const relayBuilt = async (client, msg, options) => {
+    if (typeof client.sendPreparedMessage === 'function') {
+        return client.sendPreparedMessage(msg.key.remoteJid, msg, options);
+    }
+    await client.relayMessage(msg.key.remoteJid, msg.message, { messageId: msg.key.id, ...options });
+    return msg;
+};
+
 function extractIE(text, { extract = true, hyperlink = true, citation = true, latex = true } = {}) {
     if (!extract) {
         return { text, ie: [] };
@@ -354,8 +367,7 @@ class Button extends BaseBuilder {
 
     async send(jid, { ...options } = {}) {
         const msg = await this.build(jid, options);
-        await this.#client.relayMessage(msg.key.remoteJid, msg.message, {
-            messageId: msg.key.id,
+        await relayBuilt(this.#client, msg, {
             additionalNodes: [
                 {
                     tag: 'biz',
@@ -479,8 +491,7 @@ class ButtonV2 extends BaseBuilder {
     async send(jid, { ...options } = {}) {
         if (this._buttons.length < 1) throw new Boom('ButtonV2 requires at least one button', { statusCode: 400 });
         const msg = await this.build(jid, options);
-        await this.#client.relayMessage(msg.key.remoteJid, msg.message, {
-            messageId: msg.key.id,
+        await relayBuilt(this.#client, msg, {
             additionalNodes: [
                 {
                     tag: 'biz',
@@ -542,8 +553,7 @@ class Carousel extends BaseBuilder {
     async send(jid, { ...options } = {}) {
         if (this._cards.length < 1) throw new Boom('Carousel requires at least one card', { statusCode: 400 });
         const msg = this.build(jid, options);
-        await this.#client.relayMessage(msg.key.remoteJid, msg.message, {
-            messageId: msg.key.id,
+        await relayBuilt(this.#client, msg, {
             additionalNodes: [
                 {
                     tag: 'biz',
@@ -953,6 +963,11 @@ class AIRich extends BaseBuilder {
 
     async send(jid, { forwarded, includesUnifiedResponse, includesSubmessages, ...options } = {}) {
         const msg = this.build({ forwarded, includesUnifiedResponse, includesSubmessages, ...options });
+        // Baileys-Neo (NABIL): through the socket's single send step; still resolves to the message id
+        if (typeof this.#client.sendPreparedMessage === 'function') {
+            const { quoted, quotedParticipant, ...relayOptions } = options;
+            return (await this.#client.sendPreparedMessage(jid, msg, relayOptions)).key.id;
+        }
         return await this.#client.relayMessage(jid, msg, { ...options });
     }
 

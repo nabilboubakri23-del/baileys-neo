@@ -4,7 +4,7 @@ import { type Transform } from 'stream';
 import type { AnyMediaMessageContent, AnyMessageContent, MessageContentGenerationOptions, MessageGenerationOptions, MessageGenerationOptionsFromContent, MessageUserReceipt, WAMessage, WAMessageContent, WAMessageKey } from '../Types/index.js';
 import type { ILogger } from './logger.js';
 import { type MediaDownloadOptions } from './messages-media.js';
-type ExtractByKey<T, K extends PropertyKey> = T extends Record<K, any> ? T : never;
+type ExtractByKey<T, K extends PropertyKey> = T extends Record<K, unknown> ? T : never;
 /**
  * Uses a regex to test whether the string contains a URL, and returns the URL if it does.
  * @param text eg. hello https://google.com

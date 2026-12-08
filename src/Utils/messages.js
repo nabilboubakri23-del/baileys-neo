@@ -5,7 +5,7 @@ import { promises as fs } from 'fs';
 import { proto } from 'protococktail';
 import { CALL_AUDIO_PREFIX, CALL_VIDEO_PREFIX, MEDIA_KEYS, URL_REGEX, WA_DEFAULT_EPHEMERAL } from '../Defaults/index.js';
 import { WAMessageStatus } from '../Types/index.js';
-import { isJidGroup, isJidNewsletter, isJidStatusBroadcast, jidNormalizedUser } from '../WABinary/index.js';
+import { isJidGroup, isJidNewsletter, isJidStatusBroadcast, isLidUser, jidNormalizedUser } from '../WABinary/index.js';
 import { sha256 } from './crypto.js';
 import { generateMessageIDV2, getKeyAuthor, unixTimestampSeconds } from './generics.js';
 import { downloadContentFromMessage, encryptedStream, generateThumbnail, getAudioDuration, getAudioWaveform, getRawMediaUploadData } from './messages-media.js';
@@ -680,10 +680,13 @@ export const generateWAMessageFromContent = (jid, message, options) => {
     const innerMessage = normalizeMessageContent(message);
     const key = getContentType(innerMessage);
     const timestamp = unixTimestampSeconds(options.timestamp);
-    const { quoted, userJid } = options;
+    const { quoted, userJid, userLid } = options;
     if (quoted && !isJidNewsletter(jid)) {
+        // Baileys-Neo (NABIL): one's own quoted message is attributed in the addressing its chat
+        // uses: the participant it was sent as, else the LID in a LID chat, else the phone number
+        const quotedInLidChat = quoted.key.addressingMode === 'lid' || isLidUser(quoted.key.remoteJid) || isLidUser(quoted.key.participant);
         const participant = quoted.key.fromMe
-            ? userJid // TODO: Add support for LIDs
+            ? quoted.key.participant || (quotedInLidChat && userLid ? userLid : userJid)
             : quoted.participant || quoted.key.participant || quoted.key.remoteJid;
         let quotedMsg = normalizeMessageContent(quoted.message);
         const msgType = getContentType(quotedMsg);
@@ -733,7 +736,8 @@ export const generateWAMessageFromContent = (jid, message, options) => {
         message: message,
         messageTimestamp: timestamp,
         messageStubParameters: [],
-        participant: isJidGroup(jid) || isJidStatusBroadcast(jid) ? userJid : undefined, // TODO: Add support for LIDs
+        // the local copy names the sender by the id the socket signs in as; the wire carries no participant here
+        participant: isJidGroup(jid) || isJidStatusBroadcast(jid) ? userJid : undefined,
         status: WAMessageStatus.PENDING
     };
     return proto.WebMessageInfo.fromObject(messageJSON);

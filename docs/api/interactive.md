@@ -54,7 +54,7 @@ WhatsApp shows these only where its payments service runs (UPI in India, PIX in 
 
 ## AI rich responses
 
-Messages in the shape of a Meta AI answer: tables, lists, highlighted code, links with sources, LaTeX. Each `send…` method builds the content, sends it with `relayMessage` and returns `{ message, messageId }`; the matching `generate…Content` function returns the same without sending. `quoted` is an optional message to reply to. See the README under [AI Rich Response Messages](../../README.md#ai-rich-response-messages).
+Messages in the shape of a Meta AI answer: tables, lists, highlighted code, links with sources, LaTeX. Each `send…` method builds the content, sends it through `sendPreparedMessage` and returns the sent `WAMessage`, which still carries `messageId` (deprecated, the same as `key.id`) for code written against the earlier `{ message, messageId }` result; the matching `generate…Content` function returns `{ message, messageId }` without sending. `quoted` is an optional message to reply to. See the README under [AI Rich Response Messages](../../README.md#ai-rich-response-messages).
 
 | Send method | Generator | Content |
 | --- | --- | --- |

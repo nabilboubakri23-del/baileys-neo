@@ -1,0 +1,12 @@
+{
+  "name": "baileys-neo-consumer-smoke",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke": "node ./smoke.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

@@ -400,3 +400,32 @@ void missingMedia;
 import type { Boom as BoomError } from '@hapi/boom';
 const decryptError: BoomError = new AuthDecryptError('wrong key');
 void decryptError.output.statusCode;
+
+// Baileys-Neo (NABIL): Phase 3.3, precise types: no `any` in the results, and each socket layer
+// builds on the one below it
+import type { BinaryNode } from '../../src/index.js';
+import type { makeSocket } from '../../src/Socket/socket.js';
+import type { makeChatsSocket } from '../../src/Socket/chats.js';
+import type { makeCommunitiesSocket } from '../../src/Socket/communities.js';
+async function preciseTypes(sock: WASocket, msg: WAMessage) {
+    const reply = await sock.query({ tag: 'iq', attrs: {} })
+    assertType<Equal<typeof reply, BinaryNode>>(true)
+    const loose = await sock.query<{ attrs: Record<string, string> }>({ tag: 'iq', attrs: {} })
+    void loose.attrs
+    assertType<Equal<Awaited<ReturnType<WASocket['groupAcceptInviteV4']>>, string>>(true)
+    assertType<Equal<Awaited<ReturnType<WASocket['onWhatsApp']>>, { jid: string; exists: boolean }[]>>(true)
+    assertType<Equal<Awaited<ReturnType<WASocket['issuePrivacyTokens']>>, BinaryNode>>(true)
+    assertType<Equal<WAMessage['messageStubParameters'], string[] | null | undefined>>(true)
+    const table = await sock.sendTable('x@s.whatsapp.net', 'T', ['a'], [['1']])
+    const tableId: string = table.messageId
+    const sent: WAMessage = table
+    void tableId; void sent; void msg
+    const prepared: WAMessage = await sock.sendPreparedMessage('x@s.whatsapp.net', { conversation: 'hi' })
+    void prepared
+    // every layer has the members of the layer below it, with the same types
+    assertType<ReturnType<typeof makeSocket> extends Pick<ReturnType<typeof makeChatsSocket>, keyof ReturnType<typeof makeSocket>> ? true : false>(true)
+    const communities = {} as ReturnType<typeof makeCommunitiesSocket>
+    const base: Omit<ReturnType<typeof makeSocket>, 'user'> = communities
+    void base
+}
+void preciseTypes

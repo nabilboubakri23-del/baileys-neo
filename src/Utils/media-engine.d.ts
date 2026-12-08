@@ -3,6 +3,9 @@ import type { Readable } from 'stream';
 import type { proto } from 'protococktail';
 import type { AnyMediaMessageContent, MessageContentGenerationOptions, MiscMessageGenerationOptions, WAMediaUploadFunction, WAMessage, WAMediaUpload } from '../Types/index.js';
 import type { MediaDownloadOptions } from './messages-media.js';
+import type { AnyMessageContent } from '../Types/index.js';
+import type { downloadMediaMessage } from './messages.js';
+import type { ILogger } from './logger.js';
 
 export type UnifiedMediaType = 'image' | 'video' | 'audio' | 'sticker' | 'document';
 export type AlbumMediaType = 'image' | 'video';
@@ -49,8 +52,9 @@ export type MediaDownloadEngineOptions = MediaDownloadOptions & {
 
 export type MediaEngineOptions = {
     upload: WAMediaUploadFunction;
-    reupload?: (message: WAMessage, ...args: any[]) => Promise<WAMessage>;
-    send?: (jid: string, content: any, options?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
+    /** Device-assisted re-upload, usually `sock.updateMediaMessage` */
+    reupload?: (message: WAMessage) => Promise<WAMessage>;
+    send?: (jid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
     defaults?: Partial<MessageContentGenerationOptions>;
     /** Maximum size in bytes per media type, checked for buffers, data URLs and local files. */
     limits?: Partial<Record<UnifiedMediaType, number>>;
@@ -58,7 +62,7 @@ export type MediaEngineOptions = {
     concurrency?: number;
     maxAlbumItems?: number;
     onEvent?: (event: MediaEngineEvent) => void;
-    downloader?: (message: WAMessage, type: 'buffer' | 'stream', options: MediaDownloadOptions, ctx?: any) => Promise<Buffer | Readable>;
+    downloader?: (message: WAMessage, type: 'buffer' | 'stream', options: MediaDownloadOptions, ctx?: Parameters<typeof downloadMediaMessage>[3]) => Promise<Buffer | Readable>;
 };
 
 export type PreparedAlbum = {
@@ -82,7 +86,7 @@ export type MediaEngine = {
     };
     toContent: (message: WAMessage, options?: MediaDownloadEngineOptions) => Promise<AnyMediaMessageContent>;
     rehost: (message: WAMessage, options?: MediaPrepareOptions & { overrides?: Record<string, unknown>; download?: MediaDownloadEngineOptions }) => Promise<proto.Message>;
-    reupload: (message: WAMessage, ...args: any[]) => Promise<WAMessage>;
+    reupload: (message: WAMessage) => Promise<WAMessage>;
     send: (jid: string, content: UnifiedMediaInput, options?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
     sendAlbum: (jid: string, items: UnifiedMediaInput[], options?: MiscMessageGenerationOptions & { contextInfo?: proto.IContextInfo }) => Promise<WAMessage | undefined>;
 };
@@ -95,7 +99,7 @@ export declare const createMediaEngine: (options: MediaEngineOptions) => MediaEn
 export declare const createMediaEngineFromSocket: (sock: {
     waUploadToServer: WAMediaUploadFunction;
     updateMediaMessage?: (message: WAMessage) => Promise<WAMessage>;
-    sendMessage?: (jid: string, content: any, options?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
-    downloadMediaMessage?: (...args: any[]) => Promise<Buffer | Readable>;
-    logger?: any;
+    sendMessage?: (jid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
+    downloadMediaMessage?: typeof downloadMediaMessage;
+    logger?: ILogger;
 }, options?: Omit<MediaEngineOptions, 'upload'>) => MediaEngine;
