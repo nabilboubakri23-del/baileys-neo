@@ -82,8 +82,9 @@ jobs:
       - name: Runtime dependencies have no high or critical advisories
         run: npm audit --omit=dev --audit-level=high
 
+  # NABIL (NEO): keep the required ruleset context "Package"; standalone checks remain below.
   package:
-    name: Package & standalone consumer
+    name: Package
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: test

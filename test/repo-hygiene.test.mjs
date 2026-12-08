@@ -62,4 +62,12 @@ for (const [layer, parent] of layers) {
 	assert.match(readFileSync(join(root, `src/Socket/${layer}.d.ts`), 'utf8'), new RegExp(`=> (Omit<)?ReturnType<typeof ${parent}>`), `src/Socket/${layer}.d.ts extends ${parent}`)
 }
 
+// NABIL (NEO): required check names are part of the main ruleset, not cosmetic labels.
+const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
+assert.match(ci, /name: Node \$\{\{ matrix\.node \}\}/, 'keep the required Node matrix check names')
+assert.match(ci, /^\s+name: Dependency audit$/m, 'keep the required dependency-audit check name')
+assert.match(ci, /^  package:\n    name: Package$/m, 'keep the required Package check name')
+assert.match(ci, /REQUIRE_FFMPEG: '1'/, 'FFmpeg tests may not silently skip in CI')
+assert.match(ci, /FFMPEG_SHA256: [a-f0-9]{64}\n/, 'the CI FFmpeg download has a pinned SHA-256')
+
 console.log('ALL PASS repo-hygiene')
