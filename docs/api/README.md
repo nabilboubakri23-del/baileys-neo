@@ -12,3 +12,4 @@ One page per category of the [Feature Inventory](../FEATURES.md). Each page list
 | Account and chats | [account.md](account.md) | `test/account-api.test.mjs` |
 | Channels | [channels.md](channels.md) | `test/channels-api.test.mjs` |
 | Media | [media.md](media.md) | `test/media-api.test.mjs`, `test/media-engine.test.mjs`, `test/media-image.test.mjs`, `test/ffmpeg.test.mjs`, `test/library-fixes.test.mjs` |
+| Authentication | [auth.md](auth.md) | `test/auth-api.test.mjs`, `test/single-file-auth-state.test.mjs`, `test/security-compat.test.mjs` |

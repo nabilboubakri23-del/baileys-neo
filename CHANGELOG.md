@@ -10,8 +10,8 @@ Phase 2: API completeness, one category at a time.
 
 ### Added
 - Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code, and checks that every API of a reviewed category is on its reference page and in its tests.
-- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs), [Channels](docs/api/channels.md) (21 APIs) and [Media](docs/api/media.md) (43 APIs).
-- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs`, `test/channels-api.test.mjs` and `test/media-api.test.mjs`.
+- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs), [Channels](docs/api/channels.md) (21 APIs), [Media](docs/api/media.md) (43 APIs) and [Authentication](docs/api/auth.md) (13 APIs).
+- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs`, `test/channels-api.test.mjs`, `test/media-api.test.mjs` and `test/auth-api.test.mjs`.
 
 ### Changed
 - `requestPairingCode` accepts numbers written with spaces, dashes, dots, brackets or a leading `+`. It refuses a number that is not 7 to 15 digits or a custom code that is not 8 letters or digits (400), and an auth state that is already paired (409), before touching the credentials.
@@ -30,6 +30,8 @@ Phase 2: API completeness, one category at a time.
 - `getUrlInfo` checks the address before loading `link-preview-js`, and a missing `link-preview-js` is a 501 naming the package. An empty text returns `undefined`.
 - `extensionForMediaMessage` returns the extension without a dot for every type (location and product thumbnails returned `'.jpeg'`), reads the content type rather than the first key, and returns `undefined` without a mimetype instead of throwing.
 - A missing FFmpeg binary and a forced image library that is not installed are 501 (missing optional dependency) instead of 500.
+- `createAuthCipher` and `resolveAuthCipher` throw Boom 400 errors instead of `TypeError` for a missing, short or wrong-sized key; messages are unchanged.
+- `migrateAuthState` checks that `from` and `to` are auth states and that `batchSize` is a positive whole number (400).
 - Group and community participants share one parser: community members now carry `phoneNumber`, `lid` and `username` like group members.
 
 ### Fixed

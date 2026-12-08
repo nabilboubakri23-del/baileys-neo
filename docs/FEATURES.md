@@ -22,7 +22,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Category | Scope | APIs | Complete | Partial | Gap |
 | --- | --- | --- | --- | --- | --- |
 | Connection | Socket lifecycle, pairing, reconnection and session events | 24 | 24 | 0 | 0 |
-| Authentication | Auth states, credentials, encryption at rest, migration | 13 | 7 | 2 | 4 |
+| Authentication | Auth states, credentials, encryption at rest, migration | 13 | 13 | 0 | 0 |
 | Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat | 44 | 44 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 11 | 20 | 31 |
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 43 | 0 | 0 |
@@ -34,7 +34,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **242** | **34** | **64** |
+| **Total** | | **340** | **248** | **32** | **60** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -50,7 +50,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | 4 | Account and chats | Done: [reference](api/account.md) and `test/account-api.test.mjs` |
 | 5 | Channels | Done: [reference](api/channels.md) and `test/channels-api.test.mjs` |
 | 6 | Media | Done: [reference](api/media.md) and `test/media-api.test.mjs` |
-| 7 | Authentication | Signal key store and migration lack reference |
+| 7 | Authentication | Done: [reference](api/auth.md) and `test/auth-api.test.mjs` |
 | 8 | Database | Complete; review error and concurrency behaviour |
 | 9 | Interactive | Rich-content generators lack reference; payments need a payments-enabled live run |
 | 10 | Plugins | Host internals tested but not all documented |
@@ -95,19 +95,21 @@ Reference: [Connection](api/connection.md). Tests: `test/connection-api.test.mjs
 
 Auth states, credentials, encryption at rest, migration.
 
+Reference: [Authentication](api/auth.md). Tests: `test/auth-api.test.mjs`, `test/single-file-auth-state.test.mjs`, `test/security-compat.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
 | `authState` | sock | Yes | Yes | No | Complete |
 | `AuthDecryptError` | Utils | Yes | Yes | No | Complete |
 | `AuthFileCorruptError` | Utils | Yes | Yes | No | Complete |
-| `BufferJSON` | Utils | No | No | No | Gap |
+| `BufferJSON` | Utils | Yes | Yes | No | Complete |
 | `createAuthCipher` | Utils | Yes | Yes | No | Complete |
 | `generateAuthKey` | Utils | Yes | Yes | No | Complete |
-| `initAuthCreds` | Utils | No | Yes | No | Partial |
-| `isEncryptedAuthValue` | Utils | No | Yes | No | Partial |
-| `makeCacheableSignalKeyStore` | Utils | No | No | No | Gap |
-| `migrateAuthState` | Utils | No | No | No | Gap |
-| `resolveAuthCipher` | Utils | No | No | No | Gap |
+| `initAuthCreds` | Utils | Yes | Yes | No | Complete |
+| `isEncryptedAuthValue` | Utils | Yes | Yes | No | Complete |
+| `makeCacheableSignalKeyStore` | Utils | Yes | Yes | No | Complete |
+| `migrateAuthState` | Utils | Yes | Yes | No | Complete |
+| `resolveAuthCipher` | Utils | Yes | Yes | No | Complete |
 | `useMultiFileAuthState` | Utils | Yes | Yes | No | Complete |
 | `useSingleFileAuthState` | Utils | Yes | Yes | Yes | Complete |
 

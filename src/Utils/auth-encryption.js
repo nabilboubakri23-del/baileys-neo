@@ -17,7 +17,7 @@
  * without detection. Existing plaintext records are still read and are encrypted the next
  * time they are written; pass `requireEncryption: true` to refuse plaintext instead.
  */
-import { boomify } from '@hapi/boom';
+import { Boom, boomify } from '@hapi/boom';
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto';
 
 const PREFIX = 'neo-auth:v1';
@@ -51,7 +51,7 @@ const fromB64 = (text) => Buffer.from(text, 'base64url');
 const asRawKey = (secret) => {
     if (Buffer.isBuffer(secret) || secret instanceof Uint8Array) {
         if (secret.length !== KEY_LENGTH) {
-            throw new TypeError(`encryptionKey must be ${KEY_LENGTH} bytes, got ${secret.length}`);
+            throw new Boom(`encryptionKey must be ${KEY_LENGTH} bytes, got ${secret.length}`, { statusCode: 400 });
         }
         return Buffer.from(secret);
     }
@@ -77,14 +77,14 @@ export const isEncryptedAuthValue = (text) => typeof text === 'string' && text.s
  */
 export const createAuthCipher = (secret, { requireEncryption = false } = {}) => {
     if (secret === undefined || secret === null || secret === '') {
-        throw new TypeError('createAuthCipher needs a key or a passphrase');
+        throw new Boom('createAuthCipher needs a key or a passphrase', { statusCode: 400 });
     }
     const rawKey = typeof secret === 'string' || secret instanceof Uint8Array ? asRawKey(secret) : undefined;
     if (!rawKey && typeof secret !== 'string') {
-        throw new TypeError('encryptionKey must be a string, a Buffer or a Uint8Array');
+        throw new Boom('encryptionKey must be a string, a Buffer or a Uint8Array', { statusCode: 400 });
     }
     if (!rawKey && secret.length < MIN_PASSPHRASE_LENGTH) {
-        throw new TypeError(`an encryption passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters; use generateAuthKey() for a random key`);
+        throw new Boom(`an encryption passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters; use generateAuthKey() for a random key`, { statusCode: 400 });
     }
     const passphrase = rawKey ? undefined : secret;
     const derived = new Map();
@@ -167,7 +167,7 @@ export const resolveAuthCipher = (options = {}) => {
         return createAuthCipher(options.encryptionKey, { requireEncryption: !!options.requireEncryption });
     }
     if (options.requireEncryption) {
-        throw new TypeError('requireEncryption needs an encryptionKey');
+        throw new Boom('requireEncryption needs an encryptionKey', { statusCode: 400 });
     }
     return undefined;
 };
