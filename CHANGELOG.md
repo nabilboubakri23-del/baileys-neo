@@ -6,6 +6,14 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3.6, stability. By NABIL (NEO). No public API or WhatsApp payload changes.
+
+### Added
+- `test/baileys-compat.test.mjs` compares every runtime export and value kind with the exact upstream Baileys version pinned for development; the upstream package is not a runtime dependency.
+- `test/media-matrix.test.mjs` covers encrypted upload metadata and protobuf output for image, video, audio, voice note, sticker and document media.
+- `test/lid-pn-stability.test.mjs` checks direct and group message decoding in both LID- and PN-addressing modes, plus decryption-address selection.
+- `scripts/benchmark-stability.mjs` measures message construction, protobuf decoding, app-state LTHash updates, bounded store throughput and retained memory. `benchmarks/stability-baseline.json` stores the measured reference; CI checks for regressions with a documented 6x allowance for runner variance.
+
 Phase 3.5, packaging. By NABIL (NEO). Nothing here changes the API; the breaking packaging changes wait for v3.
 
 ### Changed
