@@ -24,7 +24,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Connection | Socket lifecycle, pairing, reconnection and session events | 24 | 24 | 0 | 0 |
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 13 | 0 | 0 |
 | Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat | 44 | 44 | 0 | 0 |
-| Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 11 | 20 | 31 |
+| Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 43 | 0 | 0 |
 | Groups | Groups and communities | 42 | 42 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
@@ -34,7 +34,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **248** | **32** | **60** |
+| **Total** | | **340** | **299** | **12** | **29** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -52,7 +52,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | 6 | Media | Done: [reference](api/media.md) and `test/media-api.test.mjs` |
 | 7 | Authentication | Done: [reference](api/auth.md) and `test/auth-api.test.mjs` |
 | 8 | Database | Done: [reference](api/database.md) and `test/database-api.test.mjs` |
-| 9 | Interactive | Rich-content generators lack reference; payments need a payments-enabled live run |
+| 9 | Interactive | Done: [reference](api/interactive.md) and `test/interactive-api.test.mjs` |
 | 10 | Plugins | Host internals tested but not all documented |
 | 11 | Monitoring | Stream and server error codes are not documented |
 | 12 | Advanced | Business catalog and raw query methods lack reference and tests |
@@ -170,70 +170,72 @@ Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`.
 
 Native flow, lists, carousels, flow replies, AI rich responses, payments.
 
+Reference: [Interactive Messages](api/interactive.md). Tests: `test/interactive-api.test.mjs`, `test/commerce-replies.test.mjs`, `test/interactive-biz.test.mjs`, `test/message-compat.test.mjs`, `test/media-image.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
-| `messageBuilders` | sock | Yes | No | No | Partial |
-| `sendCodeBlock` | sock | Yes | No | Yes | Partial |
-| `sendCodeBlockV2` | sock | Yes | No | No | Partial |
-| `sendLatex` | sock | No | No | No | Gap |
-| `sendLatexImage` | sock | No | No | No | Gap |
-| `sendLatexInlineImage` | sock | No | No | No | Gap |
-| `sendLink` | sock | Yes | No | No | Partial |
-| `sendLinkV2` | sock | No | No | No | Gap |
-| `sendList` | sock | Yes | No | No | Partial |
-| `sendRichMessage` | sock | Yes | No | No | Partial |
-| `sendTable` | sock | Yes | No | Yes | Partial |
-| `sendTableV2` | sock | Yes | No | No | Partial |
-| `sendUnifiedResponse` | sock | Yes | No | No | Partial |
-| `AIRich` | Builders | Yes | No | No | Partial |
+| `messageBuilders` | sock | Yes | Yes | No | Complete |
+| `sendCodeBlock` | sock | Yes | Yes | Yes | Complete |
+| `sendCodeBlockV2` | sock | Yes | Yes | No | Complete |
+| `sendLatex` | sock | Yes | Yes | No | Complete |
+| `sendLatexImage` | sock | Yes | Yes | No | Complete |
+| `sendLatexInlineImage` | sock | Yes | Yes | No | Complete |
+| `sendLink` | sock | Yes | Yes | No | Complete |
+| `sendLinkV2` | sock | Yes | Yes | No | Complete |
+| `sendList` | sock | Yes | Yes | No | Complete |
+| `sendRichMessage` | sock | Yes | Yes | No | Complete |
+| `sendTable` | sock | Yes | Yes | Yes | Complete |
+| `sendTableV2` | sock | Yes | Yes | No | Complete |
+| `sendUnifiedResponse` | sock | Yes | Yes | No | Complete |
+| `AIRich` | Builders | Yes | Yes | No | Complete |
 | `BaseBuilder` | Builders | Yes | Yes | No | Complete |
-| `buildBotForwardedMessage` | Utils | No | No | No | Gap |
-| `BUILDER_VERSION` | Builders | Yes | No | No | Partial |
+| `buildBotForwardedMessage` | Utils | Yes | Yes | No | Complete |
+| `BUILDER_VERSION` | Builders | Yes | Yes | No | Complete |
 | `buildFlowReply` | Utils | Yes | Yes | No | Complete |
-| `buildInvoiceMessage` | Utils | No | No | No | Gap |
-| `buildPaymentInviteMessage` | Utils | No | No | No | Gap |
-| `buildRichContextInfo` | Utils | No | No | No | Gap |
+| `buildInvoiceMessage` | Utils | Yes | Yes | No | Complete |
+| `buildPaymentInviteMessage` | Utils | Yes | Yes | No | Complete |
+| `buildRichContextInfo` | Utils | Yes | Yes | No | Complete |
 | `Button` | Builders | Yes | Yes | No | Complete |
-| `ButtonV2` | Builders | Yes | No | No | Partial |
-| `captureUnifiedResponse` | Utils | Yes | No | No | Partial |
-| `Carousel` | Builders | Yes | No | No | Partial |
-| `CodeHighlightType` | Utils | No | No | No | Gap |
+| `ButtonV2` | Builders | Yes | Yes | No | Complete |
+| `captureUnifiedResponse` | Utils | Yes | Yes | No | Complete |
+| `Carousel` | Builders | Yes | Yes | No | Complete |
+| `CodeHighlightType` | Utils | Yes | Yes | No | Complete |
 | `createFlowReplyRouter` | Utils | Yes | Yes | No | Complete |
-| `decodeUnifiedResponse` | Utils | No | Yes | No | Partial |
-| `extractIE` | Builders | No | No | No | Gap |
-| `FLOW_REPLY_KINDS` | Utils | No | No | No | Gap |
-| `generateCodeBlockContent` | Utils | No | No | No | Gap |
-| `generateCodeBlockContentV2` | Utils | No | No | No | Gap |
-| `generateLatexContent` | Utils | No | No | No | Gap |
-| `generateLatexImageContent` | Utils | No | No | No | Gap |
-| `generateLatexInlineImageContent` | Utils | No | No | No | Gap |
-| `generateLinkContent` | Utils | No | No | No | Gap |
-| `generateLinkContentV2` | Utils | No | No | No | Gap |
-| `generateListContent` | Utils | No | No | No | Gap |
-| `generateRichMessageContent` | Utils | No | No | No | Gap |
-| `generateTableContent` | Utils | No | No | No | Gap |
-| `generateTableContentV2` | Utils | No | Yes | No | Partial |
-| `generateUnifiedResponseContent` | Utils | No | No | No | Gap |
+| `decodeUnifiedResponse` | Utils | Yes | Yes | No | Complete |
+| `extractIE` | Builders | Yes | Yes | No | Complete |
+| `FLOW_REPLY_KINDS` | Utils | Yes | Yes | No | Complete |
+| `generateCodeBlockContent` | Utils | Yes | Yes | No | Complete |
+| `generateCodeBlockContentV2` | Utils | Yes | Yes | No | Complete |
+| `generateLatexContent` | Utils | Yes | Yes | No | Complete |
+| `generateLatexImageContent` | Utils | Yes | Yes | No | Complete |
+| `generateLatexInlineImageContent` | Utils | Yes | Yes | No | Complete |
+| `generateLinkContent` | Utils | Yes | Yes | No | Complete |
+| `generateLinkContentV2` | Utils | Yes | Yes | No | Complete |
+| `generateListContent` | Utils | Yes | Yes | No | Complete |
+| `generateRichMessageContent` | Utils | Yes | Yes | No | Complete |
+| `generateTableContent` | Utils | Yes | Yes | No | Complete |
+| `generateTableContentV2` | Utils | Yes | Yes | No | Complete |
+| `generateUnifiedResponseContent` | Utils | Yes | Yes | No | Complete |
 | `getCarouselCardsWithoutMedia` | Utils | Yes | Yes | No | Complete |
 | `getFlowReplyId` | Utils | Yes | Yes | No | Complete |
-| `getInteractiveBizType` | Utils | No | Yes | No | Partial |
+| `getInteractiveBizType` | Utils | Yes | Yes | No | Complete |
 | `getInvoiceAttachment` | Utils | Yes | Yes | No | Complete |
 | `getPaymentSupport` | Utils | Yes | Yes | No | Complete |
-| `InvoiceAttachmentType` | Utils | No | No | No | Gap |
+| `InvoiceAttachmentType` | Utils | Yes | Yes | No | Complete |
 | `isFlowReply` | Utils | Yes | Yes | No | Complete |
-| `NATIVE_FLOW_BUTTON_MAP` | Utils | No | No | No | Gap |
+| `NATIVE_FLOW_BUTTON_MAP` | Utils | Yes | Yes | No | Complete |
 | `parseFlowReply` | Utils | Yes | Yes | No | Complete |
 | `parsePaymentMessage` | Utils | Yes | Yes | No | Complete |
-| `PAYMENT_SERVICES` | Utils | No | No | No | Gap |
-| `PaymentInviteType` | Utils | No | No | No | Gap |
-| `PaymentServiceType` | Utils | No | Yes | No | Partial |
-| `resolveInvoiceAttachmentType` | Utils | No | No | No | Gap |
-| `RichSubMessageType` | Utils | No | No | No | Gap |
-| `tokenizeCode` | Utils | No | No | No | Gap |
-| `tokenizeCodeV2` | Utils | No | No | No | Gap |
-| `toNativeFlowButton` | Utils | No | Yes | No | Partial |
-| `toNativeFlowButtons` | Utils | No | Yes | No | Partial |
-| `toTableMetadataV2` | Utils | No | No | No | Gap |
+| `PAYMENT_SERVICES` | Utils | Yes | Yes | No | Complete |
+| `PaymentInviteType` | Utils | Yes | Yes | No | Complete |
+| `PaymentServiceType` | Utils | Yes | Yes | No | Complete |
+| `resolveInvoiceAttachmentType` | Utils | Yes | Yes | No | Complete |
+| `RichSubMessageType` | Utils | Yes | Yes | No | Complete |
+| `tokenizeCode` | Utils | Yes | Yes | No | Complete |
+| `tokenizeCodeV2` | Utils | Yes | Yes | No | Complete |
+| `toNativeFlowButton` | Utils | Yes | Yes | No | Complete |
+| `toNativeFlowButtons` | Utils | Yes | Yes | No | Complete |
+| `toTableMetadataV2` | Utils | Yes | Yes | No | Complete |
 
 ## Media
 

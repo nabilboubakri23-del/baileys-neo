@@ -48,11 +48,41 @@ const LANGUAGE_KEYWORDS = {
     bash: BASH_KEYWORDS, sh: BASH_KEYWORDS, shell: BASH_KEYWORDS
 };
 
+// Baileys-Neo (NABIL): argument checks, so a wrong call fails with a 400 naming the argument
+// instead of a TypeError inside a generator
+const fail = (fn, message) => {
+    throw new Boom(`${fn}: ${message}`, { statusCode: 400 });
+};
+const assertText = (fn, name, value) => {
+    if (typeof value !== 'string') fail(fn, `${name} must be a string`);
+};
+const assertArray = (fn, name, value) => {
+    if (!Array.isArray(value) || value.length === 0) fail(fn, `${name} must be a non-empty array`);
+};
+const assertFunction = (fn, name, value) => {
+    if (typeof value !== 'function') fail(fn, `${name} must be a function`);
+};
+const assertExpressions = (fn, options) => {
+    if (!options || typeof options !== 'object') fail(fn, 'options with expressions are required');
+    assertArray(fn, 'options.expressions', options.expressions);
+    options.expressions.forEach((expr, i) => {
+        if (typeof expr?.latexExpression !== 'string' || !expr.latexExpression) fail(fn, `expressions[${i}].latexExpression must be a non-empty string`);
+    });
+};
+const assertLinks = (fn, links) => {
+    assertArray(fn, 'links', links);
+    links.forEach((link, i) => {
+        const url = typeof link === 'string' ? link : link?.url;
+        if (typeof url !== 'string' || !url) fail(fn, `links[${i}] must be a URL or { url, displayName? }`);
+    });
+};
+
 const CodeHighlightType = { DEFAULT: 0, KEYWORD: 1, METHOD: 2, STRING: 3, NUMBER: 4, COMMENT: 5 };
 const RichSubMessageType = { UNKNOWN: 0, GRID_IMAGE: 1, TEXT: 2, INLINE_IMAGE: 3, TABLE: 4, CODE: 5, DYNAMIC: 6, MAP: 7, LATEX: 8, CONTENT_ITEMS: 9 };
 const HIGHLIGHT_TYPE_MAP = { 0: 'DEFAULT', 1: 'KEYWORD', 2: 'METHOD', 3: 'STR', 4: 'NUMBER', 5: 'COMMENT' };
 
 const tokenizeCode = (codeStr, language = 'javascript') => {
+    assertText('tokenizeCode', 'code', codeStr);
     const keywords = LANGUAGE_KEYWORDS[language] || JS_KEYWORDS;
     const blocks = [];
     const lines = codeStr.split('\n');
@@ -99,6 +129,7 @@ const tokenizeCode = (codeStr, language = 'javascript') => {
 };
 
 const tokenizeCodeV2 = (code, language = 'javascript') => {
+    assertText('tokenizeCodeV2', 'code', code);
     const keywords = LANGUAGE_KEYWORDS[language] || JS_KEYWORDS;
     const tokens = [];
     let i = 0;
@@ -173,8 +204,11 @@ const buildBotForwardedMessage = (submessages, contextInfo, unifiedResponse) => 
 };
 
 const generateTableContent = (title, headers, rows, quoted, options = {}) => {
+    assertText('generateTableContent', 'title', title);
+    assertArray('generateTableContent', 'headers', headers);
+    if (!Array.isArray(rows) || rows.some(row => !Array.isArray(row))) fail('generateTableContent', 'rows must be an array of arrays');
     const { footer, headerText } = options;
-    const tableRows = [{ items: headers, isHeading: true }, ...rows.map(row => ({ items: row.map(String) }))];
+    const tableRows = [{ items: headers.map(String), isHeading: true }, ...rows.map(row => ({ items: row.map(String) }))];
     const submessages = [];
     if (headerText) submessages.push({ messageType: 2, messageText: headerText });
     submessages.push({ messageType: 4, tableMetadata: { title, rows: tableRows } });
@@ -184,6 +218,8 @@ const generateTableContent = (title, headers, rows, quoted, options = {}) => {
 };
 
 const generateListContent = (title, items, quoted, options = {}) => {
+    assertText('generateListContent', 'title', title);
+    assertArray('generateListContent', 'items', items);
     const { footer, headerText } = options;
     const tableRows = items.map(item => ({ items: Array.isArray(item) ? item.map(String) : [String(item)] }));
     const submessages = [];
@@ -195,6 +231,7 @@ const generateListContent = (title, items, quoted, options = {}) => {
 };
 
 const generateCodeBlockContent = (code, quoted, options = {}) => {
+    assertText('generateCodeBlockContent', 'code', code);
     const { title, footer, language = 'javascript' } = options;
     const submessages = [];
     if (title) submessages.push({ messageType: 2, messageText: title });
@@ -205,11 +242,13 @@ const generateCodeBlockContent = (code, quoted, options = {}) => {
 };
 
 const generateRichMessageContent = (submessages, quoted) => {
+    assertArray('generateRichMessageContent', 'submessages', submessages);
     const ctxInfo = buildRichContextInfo(quoted);
     return { message: buildBotForwardedMessage(submessages, ctxInfo), messageId: generateMessageIDV2() };
 };
 
 const generateLatexContent = (quoted, options) => {
+    assertExpressions('generateLatexContent', options);
     const { text, expressions, headerText, footer } = options;
     const submessages = [];
     if (headerText) {
@@ -247,6 +286,9 @@ const generateLatexContent = (quoted, options) => {
 };
 
 const generateLatexImageContent = async (quoted, options, uploadFn, renderLatexToPng) => {
+    assertExpressions('generateLatexImageContent', options);
+    assertFunction('generateLatexImageContent', 'uploadFn', uploadFn);
+    assertFunction('generateLatexImageContent', 'renderLatexToPng', renderLatexToPng);
     const { text, expressions, headerText, footer } = options;
     const submessages = [];
     if (headerText) {
@@ -283,6 +325,9 @@ const generateLatexImageContent = async (quoted, options, uploadFn, renderLatexT
 };
 
 const generateLatexInlineImageContent = async (quoted, options, uploadFn, renderLatexToPng) => {
+    assertExpressions('generateLatexInlineImageContent', options);
+    assertFunction('generateLatexInlineImageContent', 'uploadFn', uploadFn);
+    assertFunction('generateLatexInlineImageContent', 'renderLatexToPng', renderLatexToPng);
     const { text, expressions, headerText, footer } = options;
     const submessages = [];
     if (headerText) {
@@ -352,9 +397,12 @@ const generateTableContentV2 = (table, quoted, options = {}) => {
 };
 
 const generateCodeBlockContentV2 = (code, quoted, options = {}) => {
+    assertText('generateCodeBlockContentV2', 'code', code);
     const { title, footer, language = 'javascript', text } = options;
     const { unified_codeBlock } = tokenizeCodeV2(code, language);
     const sections = [];
+    // Baileys-Neo (NABIL): the title option was accepted but never shown
+    if (title) sections.push({ view_model: { primitive: { text: title, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (text) sections.push({ view_model: { primitive: { text, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     sections.push({ view_model: { primitive: { language, code_blocks: unified_codeBlock, __typename: 'GenAICodeUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
@@ -369,6 +417,8 @@ const generateCodeBlockContentV2 = (code, quoted, options = {}) => {
 };
 
 const generateLinkContent = (text, links, quoted, options = {}) => {
+    assertText('generateLinkContent', 'text', text);
+    assertLinks('generateLinkContent', links);
     const { footer, botJid = '867051314767696@bot', forwardingScore = 3, citations = [], proofs = [] } = options;
     const submessages = [];
     const fullText = footer ? `${text}${footer}` : text;
@@ -396,6 +446,8 @@ const generateLinkContent = (text, links, quoted, options = {}) => {
 };
 
 const generateLinkContentV2 = (text, links, quoted, options = {}) => {
+    assertText('generateLinkContentV2', 'text', text);
+    assertLinks('generateLinkContentV2', links);
     const { footer, searchEngine = 'MAME' } = options;
     const submessages = [];
     const fullText = footer ? `${text}${footer}` : text;
@@ -419,12 +471,14 @@ const generateLinkContentV2 = (text, links, quoted, options = {}) => {
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     const base64Data = Buffer.from(JSON.stringify({ response_id: randomUUID(), sections })).toString('base64');
     const ctxInfo = { isForwarded: true, forwardOrigin: 4 };
-    if (quoted?.key) { ctxInfo.participant = quoted.key.participant || quoted.sender || quoted.key.remoteJid; ctxInfo.quotedMessage = quoted.message; }
+    // Baileys-Neo (NABIL): stanzaId too, without it the quote does not point at its message
+    if (quoted?.key) { ctxInfo.stanzaId = quoted.key.id; ctxInfo.participant = quoted.key.participant || quoted.sender || quoted.key.remoteJid; ctxInfo.quotedMessage = quoted.message; }
     const content = { messageContextInfo: { threadId: [], messageSecret: randomBytes(32) }, botForwardedMessage: { message: { richResponseMessage: { messageType: 1, submessages, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo } } } };
     return { message: content, messageId: generateMessageIDV2() };
 };
 
 const generateUnifiedResponseContent = (quoted, captured) => {
+    if (!captured?.unifiedResponse?.data) fail('generateUnifiedResponseContent', 'captured must come from captureUnifiedResponse (it returned null: the message was not a unified response)');
     const ctxInfo = buildRichContextInfo(quoted);
     return { message: buildBotForwardedMessage(captured.submessages, ctxInfo, captured.unifiedResponse), messageId: generateMessageIDV2() };
 };

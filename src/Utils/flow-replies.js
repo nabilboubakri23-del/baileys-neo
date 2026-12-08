@@ -189,7 +189,7 @@ export const createFlowReplyRouter = () => {
         /** Match a reply id exactly (string) or by pattern (RegExp), or with a predicate. */
         on(matcher, handler) {
             if (typeof handler !== 'function') {
-                throw new TypeError('createFlowReplyRouter().on needs a handler function');
+                throw new Boom('createFlowReplyRouter().on needs a handler function', { statusCode: 400 });
             }
             const test = typeof matcher === 'function'
                 ? matcher

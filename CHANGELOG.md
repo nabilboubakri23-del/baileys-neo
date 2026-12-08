@@ -10,8 +10,8 @@ Phase 2: API completeness, one category at a time.
 
 ### Added
 - Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code, and checks that every API of a reviewed category is on its reference page and in its tests.
-- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs), [Channels](docs/api/channels.md) (21 APIs), [Media](docs/api/media.md) (43 APIs), [Authentication](docs/api/auth.md) (13 APIs) and [Database](docs/api/database.md) (2 APIs).
-- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs`, `test/channels-api.test.mjs`, `test/media-api.test.mjs`, `test/auth-api.test.mjs` and `test/database-api.test.mjs`.
+- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs), [Channels](docs/api/channels.md) (21 APIs), [Media](docs/api/media.md) (43 APIs), [Authentication](docs/api/auth.md) (13 APIs), [Database](docs/api/database.md) (2 APIs) and [Interactive Messages](docs/api/interactive.md) (62 APIs).
+- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs`, `test/channels-api.test.mjs`, `test/media-api.test.mjs`, `test/auth-api.test.mjs`, `test/database-api.test.mjs` and `test/interactive-api.test.mjs`.
 
 ### Changed
 - `requestPairingCode` accepts numbers written with spaces, dashes, dots, brackets or a leading `+`. It refuses a number that is not 7 to 15 digits or a custom code that is not 8 letters or digits (400), and an auth state that is already paired (409), before touching the credentials.
@@ -33,6 +33,9 @@ Phase 2: API completeness, one category at a time.
 - `createAuthCipher` and `resolveAuthCipher` throw Boom 400 errors instead of `TypeError` for a missing, short or wrong-sized key; messages are unchanged.
 - `migrateAuthState` checks that `from` and `to` are auth states and that `batchSize` is a positive whole number (400).
 - `useSqliteAuthState` refuses an empty `sessionId` (400) and adopts a legacy migrated row in one transaction, sealing it once.
+- The AI rich response generators and send methods check their arguments (400): titles, headers, rows, items, code, links, LaTeX expressions, render and upload functions, captured responses. Table headers are turned into strings like the cells.
+- The builders (`Button`, `ButtonV2`, `Carousel`, `AIRich`) and `createFlowReplyRouter` throw Boom 400 errors instead of `TypeError`; messages are unchanged. `Carousel.send` refuses a carousel without cards.
+- `toNativeFlowButton` reports a raw `buttonParamsJson` that is not JSON as 400 instead of a `SyntaxError`; `toNativeFlowButtons` refuses a value that is not an array.
 - Group and community participants share one parser: community members now carry `phoneNumber`, `lid` and `username` like group members.
 
 ### Fixed
@@ -52,6 +55,8 @@ Phase 2: API completeness, one category at a time.
 - `newsletterCreate` threw a `TypeError` when the new channel had no picture; optional fields are now optional.
 - `newsletterAdminCount` returns a number.
 - `isWhatsAppMediaHost` and `extractUrlFromText` no longer throw on a missing value.
+- `generateCodeBlockContentV2` (and `sendCodeBlockV2`) ignored the `title` option; it is now shown above the code.
+- `generateLinkContentV2` (and `sendLinkV2`) quoted without `stanzaId`, so the quote did not point at its message.
 - README: `newsletterMetadata` takes `'jid'`, not `'id'`, and `newsletterSubscribers` returns `{ subscribers }`.
 
 ## 2.17.0

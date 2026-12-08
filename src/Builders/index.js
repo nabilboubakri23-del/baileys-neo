@@ -88,32 +88,32 @@ class BaseBuilder {
     }
 
     setTitle(title) {
-        if (typeof title !== 'string') throw new TypeError('Title must be a string');
+        if (typeof title !== 'string') throw new Boom('Title must be a string', { statusCode: 400 });
         this._title = title;
         return this;
     }
 
     setSubtitle(subtitle) {
-        if (typeof subtitle !== 'string') throw new TypeError('Subtitle must be a string');
+        if (typeof subtitle !== 'string') throw new Boom('Subtitle must be a string', { statusCode: 400 });
         this._subtitle = subtitle;
         return this;
     }
 
     setBody(body) {
-        if (typeof body !== 'string') throw new TypeError('Body must be a string');
+        if (typeof body !== 'string') throw new Boom('Body must be a string', { statusCode: 400 });
         this._body = body;
         return this;
     }
 
     setFooter(footer) {
-        if (typeof footer !== 'string') throw new TypeError('Footer must be a string');
+        if (typeof footer !== 'string') throw new Boom('Footer must be a string', { statusCode: 400 });
         this._footer = footer;
         return this;
     }
 
     setContextInfo(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new TypeError('ContextInfo must be a plain object');
+            throw new Boom('ContextInfo must be a plain object', { statusCode: 400 });
         }
         this._contextInfo = obj;
         return this;
@@ -121,7 +121,7 @@ class BaseBuilder {
 
     addPayload(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new TypeError('Payload must be a plain object');
+            throw new Boom('Payload must be a plain object', { statusCode: 400 });
         }
         Object.assign(this._extraPayload, obj);
         return this;
@@ -196,7 +196,7 @@ class Button extends BaseBuilder {
 
     setMedia(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new TypeError('Media must be a plain object');
+            throw new Boom('Media must be a plain object', { statusCode: 400 });
         }
         this._data = obj;
         return this;
@@ -419,7 +419,7 @@ class ButtonV2 extends BaseBuilder {
 
     addRawButton(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new TypeError('Buttons must be a plain object');
+            throw new Boom('Buttons must be a plain object', { statusCode: 400 });
         }
         this._buttons.push(obj);
         return this;
@@ -433,7 +433,7 @@ class ButtonV2 extends BaseBuilder {
 
     setMedia(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new TypeError('Media must be a plain object');
+            throw new Boom('Media must be a plain object', { statusCode: 400 });
         }
         this._data = obj;
         return this;
@@ -539,6 +539,7 @@ class Carousel extends BaseBuilder {
     }
 
     async send(jid, { ...options } = {}) {
+        if (this._cards.length < 1) throw new Boom('Carousel requires at least one card', { statusCode: 400 });
         const msg = this.build(jid, options);
         await this.#client.relayMessage(msg.key.remoteJid, msg.message, {
             messageId: msg.key.id,
@@ -587,7 +588,7 @@ class AIRich extends BaseBuilder {
         const items = Array.isArray(submessage) ? submessage : [submessage];
         for (const item of items) {
             if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-                throw new TypeError('Submessage must be a plain object or array of plain objects');
+                throw new Boom('Submessage must be a plain object or array of plain objects', { statusCode: 400 });
             }
             this._submessages.push(item);
         }
@@ -598,7 +599,7 @@ class AIRich extends BaseBuilder {
         const items = Array.isArray(section) ? section : [section];
         for (const item of items) {
             if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-                throw new TypeError('Section must be a plain object or array of plain objects');
+                throw new Boom('Section must be a plain object or array of plain objects', { statusCode: 400 });
             }
             this._sections.push(item);
         }
@@ -606,7 +607,7 @@ class AIRich extends BaseBuilder {
     }
 
     addText(text, { hyperlink = true, citation = true, latex = true } = {}) {
-        if (typeof text != 'string') throw new TypeError('Text must be a string');
+        if (typeof text != 'string') throw new Boom('Text must be a string', { statusCode: 400 });
         const extracted = extractIE(text, { hyperlink, citation, latex });
         const inline_entities = extracted.ie.map(({ type, ie }) => {
             if (type == 'hyperlink') {
@@ -761,7 +762,7 @@ class AIRich extends BaseBuilder {
 
     addImage(imageUrl) {
         if (!(typeof imageUrl === 'string' || (Array.isArray(imageUrl) && imageUrl.every((v) => typeof v === 'string')))) {
-            throw new TypeError('imageUrl must be a string or array of strings');
+            throw new Boom('imageUrl must be a string or array of strings', { statusCode: 400 });
         }
         const sourceUrl = 'https://github.com/nabilboubakri23-del/baileys-neo';
         const imageUrls = Array.isArray(imageUrl)
@@ -790,7 +791,7 @@ class AIRich extends BaseBuilder {
 
     addVideo(videoUrl) {
         if (!(typeof videoUrl === 'string' || (Array.isArray(videoUrl) && videoUrl.every((v) => typeof v === 'string')))) {
-            throw new TypeError('videoUrl must be a string or array of strings');
+            throw new Boom('videoUrl must be a string or array of strings', { statusCode: 400 });
         }
         const sourceUrl = 'https://github.com/nabilboubakri23-del/baileys-neo';
         const videoUrls = (Array.isArray(videoUrl) ? videoUrl : [videoUrl]).map((item) => {
@@ -820,7 +821,7 @@ class AIRich extends BaseBuilder {
 
     addProduct(data = {}) {
         if (!((data && typeof data === 'object' && !Array.isArray(data)) || (Array.isArray(data) && data.every((item) => item && typeof item === 'object' && !Array.isArray(item))))) {
-            throw new TypeError('Product items must be an object or an array of objects');
+            throw new Boom('Product items must be an object or an array of objects', { statusCode: 400 });
         }
         this._submessages.push({ messageType: 2, messageText: '[ CANNOT_LOAD_PRODUCT ]' });
         const items = Array.isArray(data) ? data : [data];
@@ -840,7 +841,7 @@ class AIRich extends BaseBuilder {
 
     addPost(data = {}) {
         if (!((data && typeof data === 'object' && !Array.isArray(data)) || (Array.isArray(data) && data.every((item) => item && typeof item === 'object' && !Array.isArray(item))))) {
-            throw new TypeError('Post items must be an object or an array of objects');
+            throw new Boom('Post items must be an object or an array of objects', { statusCode: 400 });
         }
         const posts = Array.isArray(data) ? data : [data];
         this._submessages.push({ messageType: 2, messageText: '[ CANNOT_LOAD_POST ]' });
@@ -879,7 +880,7 @@ class AIRich extends BaseBuilder {
 
     addSuggest(suggestion) {
         if (!(typeof suggestion === 'string' || (Array.isArray(suggestion) && suggestion.every((v) => typeof v === 'string')))) {
-            throw new TypeError('Suggestion must be a string or array of strings');
+            throw new Boom('Suggestion must be a string or array of strings', { statusCode: 400 });
         }
         const suggest = Array.isArray(suggestion)
             ? suggestion.map((text) => ({
@@ -1033,7 +1034,7 @@ class AIRich extends BaseBuilder {
 
     static toTableMetadata(arr) {
         if (!Array.isArray(arr) || !arr.every((row) => Array.isArray(row) && row.every((cell) => typeof cell === 'string'))) {
-            throw new TypeError('Table must be a nested array of strings');
+            throw new Boom('Table must be a nested array of strings', { statusCode: 400 });
         }
         const [header, ...rows] = arr;
         const maxLen = Math.max(header.length, ...rows.map((r) => r.length));

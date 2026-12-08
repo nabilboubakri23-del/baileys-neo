@@ -170,7 +170,7 @@ const target = { remoteJid: chat, fromMe: false, id: 'TARGET1' }
 	await router.handle(buildFlowReply({ id: 'unknown' }))
 	assert.equal(await router.handle({ conversation: 'not a reply' }), false)
 	assert.deepEqual(seen, [['menu', '.menu'], ['buy', 'buy:42'], ['flow', 'N'], ['list', 'row'], ['other', 'unknown']])
-	assert.throws(() => createFlowReplyRouter().on('.x'), TypeError)
+	assert.throws(() => createFlowReplyRouter().on('.x'), (error) => error.isBoom && error.output.statusCode === 400)
 	ok('flow replies: router by id, pattern, flow token, kind and fallback')
 }
 
