@@ -4,9 +4,14 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
-## Unreleased
+## 2.18.0
 
-Phase 2: API completeness. Every category of the feature inventory was reviewed: all 340 public APIs are documented, tested and have defined errors (57 were at the start). No payload sent to WhatsApp changed; protocol snapshots are unchanged.
+Released by NABIL (NEO). Phase 2: API completeness. Every category of the feature inventory was reviewed: all 340 public APIs are documented, tested and have defined errors (57 were at the start). No payload sent to WhatsApp changed; protocol snapshots are unchanged.
+
+### Attribution and CI (NABIL)
+- Every file in `src/`, `test/`, `scripts/` and `WAProto/` opens with its attribution line: `Author: NABIL (NEO)` for Baileys-Neo code, `Maintained by NABIL (NEO) … Based on …` for ported code, `Modified by NABIL (NEO) …` for upstream files changed here, and `Maintained by NABIL (NEO) … Unchanged from upstream` for the rest. `test/repo-hygiene.test.mjs` requires it, so no file can be added without one.
+- CI installs FFmpeg from a prebuilt binary instead of the apt mirror, whose timeout made the FFmpeg suite skip on Node 20, and sets `REQUIRE_FFMPEG` so a missing binary fails the job instead of skipping. Verified locally on Node 20.20 and 22.23 with FFmpeg 7.1.
+- Workflows use `actions/checkout@v5` and `actions/setup-node@v5` (Node 24 runtime), removing the Node 20 deprecation warning.
 
 ### Added
 - Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status. `test/feature-inventory.test.mjs` keeps it in step with the code and checks that every API is on its category's reference page and in its tests.
