@@ -1,4 +1,8 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+import type { EventEmitter } from 'events';
+import type { BaileysEventEmitter } from '../Types/index.js';
+import type { BinaryNode } from '../WABinary/index.js';
+import type { ILogger } from './logger.js';
 export type SocketHealthStatus = 'healthy' | 'degraded' | 'unhealthy' | 'offline' | 'stopped';
 export type SocketHealthIssueType = 'transport-stall' | 'event-stall' | 'high-latency' | 'ping-failure' | 'reconnect-storm';
 export declare const SOCKET_HEALTH_STATUSES: readonly SocketHealthStatus[];
@@ -95,16 +99,16 @@ export type SocketHealthMonitor = {
     reset(): SocketHealthMonitor;
 };
 export type SocketHealthMonitorOptions = SocketHealthOptions & {
-    logger?: { info?: (...args: any[]) => void; warn?: (...args: any[]) => void };
+    logger?: Partial<Pick<ILogger, 'info' | 'warn'>>;
     /** Clock in milliseconds (default Date.now). */
     now?: () => number;
     /** Attach immediately (default true). */
     autoStart?: boolean;
 };
 export declare const createSocketHealthMonitor: (sock: {
-    ev: { on(event: string, listener: (...args: any[]) => void): unknown; off?(event: string, listener: (...args: any[]) => void): unknown; process?(handler: (events: Record<string, unknown>) => void | Promise<void>): () => void };
-    ws?: { on?(event: string, listener: (...args: any[]) => void): unknown; off?(event: string, listener: (...args: any[]) => void): unknown };
-    query?: (node: any, timeoutMs?: number) => Promise<unknown>;
+    ev: Pick<BaileysEventEmitter, 'on'> & Partial<Pick<BaileysEventEmitter, 'off'>> & { process?(handler: (events: Record<string, unknown>) => void | Promise<void>): () => void };
+    ws?: Partial<Pick<EventEmitter, 'on' | 'off'>>;
+    query?: (node: BinaryNode, timeoutMs?: number) => Promise<unknown>;
     getStatus?: () => string;
-    logger?: any;
+    logger?: ILogger;
 }, options?: SocketHealthMonitorOptions) => SocketHealthMonitor;

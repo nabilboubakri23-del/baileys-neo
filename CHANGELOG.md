@@ -6,6 +6,19 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3.3, types (see `docs/ARCHITECTURE-AUDIT.md`, findings S2 and T1). By NABIL (NEO). Type definitions only; no runtime code changed.
+
+### Changed
+- Socket declarations from one source (S2): each layer's `.d.ts` now declares `ReturnType<typeof <layer below>> & { its own members }` instead of repeating every member of the layers beneath it. `src/Socket/*.d.ts` went from 1,947 to 572 lines; a compiler dump of all 200 socket members shows the same types as before except the stale copies listed below.
+- No `any` left in the type definitions (T1, 124 occurrences):
+  - `query` is `<T = BinaryNode>(node, timeoutMs?) => Promise<T>` (`sock.query<any>(...)` keeps the 2.x result); `sendWAMBuffer`, `issuePrivacyTokens`, `removeCoverPhoto`, `updateBussinesProfile` and `newsletterFetchMessages` resolve to `BinaryNode`; `groupAcceptInviteV4` and `communityAcceptInviteV4` to the group jid (`string`).
+  - `WAMessage.messageStubParameters` is `string[] | null`; `newsletter-settings.update` carries `{ name?, description? }` and the other settings; `creds.additionalData` is `Record<string, unknown>`; `extractImageThumb` returns a `Buffer` and numeric dimensions; `trimUndefined` keeps its argument's type.
+  - The inspector's parsed JSON is `InspectedJson`, its buttons `InspectedButton`; the media engine, health monitor, plugin host and `createMessageCompat` take the socket members they use (plugins default to `WASocket`); custom advanced types read their spec fields as `unknown`.
+- Stale copies corrected by the single source: `onWhatsApp`, `fetchStatus` and `fetchDisappearingDuration` resolve to an array (never `undefined`), and `newsletterFetchMessages` takes `since` and `after` as optional.
+
+### Added
+- `test/repo-hygiene.test.mjs` fails on an `any` in `src/**/*.d.ts` and on a socket layer that does not extend the layer below it; `test/types/consumer.ts` checks the precise results.
+
 Phase 3.2, unified message system (see `docs/ARCHITECTURE-AUDIT.md`, findings M1 to M5). By NABIL (NEO). No payload changed: the 64 send-path snapshots are identical apart from the return values listed below.
 
 ### Added

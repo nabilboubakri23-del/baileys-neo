@@ -153,7 +153,8 @@ export type BaileysEventMap = {
     };
     'newsletter-settings.update': {
         id: string;
-        update: any;
+        /** The changed settings: `name` and `description` from a notification, the raw settings object from a MEX update */
+        update: { name?: string; description?: string; [setting: string]: unknown };
     };
     'message-capping.update': NewChatMessageCapInfo;
     /** Settings and actions sync events */

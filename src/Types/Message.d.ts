@@ -15,7 +15,7 @@ export { proto as WAProto };
 export type { WAMessageAssociationType } from './MessageAssociation.js';
 export type WAMessage = proto.IWebMessageInfo & {
     key: WAMessageKey;
-    messageStubParameters?: any;
+    messageStubParameters?: string[] | null;
     category?: string;
     retryCount?: number;
 };
