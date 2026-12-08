@@ -51,6 +51,9 @@ jobs:
         env:
           REQUIRE_FFMPEG: '1'
 
+      - name: Stability benchmarks
+        run: npm run benchmark:stability
+
       - name: Type check
         run: npm run test:types
 
@@ -68,7 +71,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   package:
-    name: Package
+    name: Package & standalone consumer
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: test
@@ -77,11 +80,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Pack and import in a clean project
-        run: |
-          npm pack
-          mkdir -p /tmp/consumer && cd /tmp/consumer
-          npm init -y >/dev/null
-          npm pkg set type=module
-          npm install "$GITHUB_WORKSPACE"/baileys-neo-*.tgz
-          node -e "import('baileys-neo').then(m => { if (typeof m.default !== 'function' || typeof m.useMultiFileAuthState !== 'function') process.exit(1); console.log('import ok') })"
+      - name: Install from GitHub and packed artifact in isolated consumer projects
+        env:
+          CONSUMER_GIT_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          CONSUMER_GIT_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: npm run test:consumer

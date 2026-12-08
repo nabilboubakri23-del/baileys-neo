@@ -66,6 +66,9 @@
     "test": "node scripts/run-tests.mjs",
     "test:types": "tsc -p test/types",
     "test:live": "node test/live/whatsapp.live.mjs",
+    "test:consumer": "node scripts/test-consumer-installs.mjs",
+    "benchmark:stability": "node --expose-gc scripts/benchmark-stability.mjs",
+    "benchmark:stability:update": "node --expose-gc scripts/benchmark-stability.mjs --write-baseline",
     "protocol:update": "UPDATE_PROTOCOL_SNAPSHOTS=1 node test/protocol-compat.test.mjs && UPDATE_PROTOCOL_SNAPSHOTS=1 node test/message-pipeline.test.mjs",
     "protocol:drift": "node scripts/protocol-drift.mjs",
     "live:pair": "node scripts/pair-live-session.mjs"
@@ -115,6 +118,7 @@
     "@napi-rs/image": "^1.16.0",
     "@types/node": "^20.19.43",
     "@types/ws": "^8.18.2",
+    "@whiskeysockets/baileys": "7.1.1",
     "typescript": "^5.9.3"
   }
 }
