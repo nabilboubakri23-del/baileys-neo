@@ -1,0 +1,108 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+// Phase 3.4: LID / PN. Pairs from group metadata and group notifications are stored in the LID
+// mapping store and announced; one's own quoted message is attributed by LID in a LID chat.
+import assert from 'node:assert/strict'
+import { collectLidPnPairs, generateWAMessageFromContent, jidNormalizedUser, getGroupMetadataLidPnPairs, getGroupNotificationLidPnPairs } from '../src/index.js'
+import { createMockServer, ME, ME_LID } from './helpers/mock-server.mjs'
+
+const ok = (label) => console.log(`ok ${label}`)
+const GROUP = '120363000000000002@g.us'
+const ALICE = '212611111111@s.whatsapp.net'
+const ALICE_LID = '100000000011@lid'
+const BOB = '212622222222@s.whatsapp.net'
+const BOB_LID = '100000000022@lid'
+const CAROL = '212633333333@s.whatsapp.net'
+const CAROL_LID = '100000000033@lid'
+
+// 1 the pure helpers
+{
+	assert.deepEqual(collectLidPnPairs([
+		{ lid: `${ALICE_LID.split('@')[0]}:3@lid`, pn: ALICE },
+		{ lid: ALICE, pn: ALICE_LID },
+		{ lid: ALICE_LID, pn: ALICE },
+		{ lid: ALICE_LID },
+		{ lid: GROUP, pn: ALICE },
+		null
+	]), [{ lid: ALICE_LID, pn: ALICE }], 'normalized, either order, de-duplicated, invalid dropped')
+	assert.deepEqual(collectLidPnPairs(undefined), [])
+
+	const metadata = {
+		id: GROUP, subject: 'Neo', owner: ALICE_LID, ownerPn: ALICE, subjectOwner: BOB_LID, subjectOwnerPn: BOB,
+		participants: [{ id: ALICE_LID, phoneNumber: ALICE }, { id: CAROL, lid: CAROL_LID }, { id: '100000000044@lid' }]
+	}
+	assert.deepEqual(getGroupMetadataLidPnPairs(metadata), [{ lid: ALICE_LID, pn: ALICE }, { lid: BOB_LID, pn: BOB }, { lid: CAROL_LID, pn: CAROL }])
+	assert.deepEqual(getGroupMetadataLidPnPairs(undefined), [])
+
+	const notification = {
+		tag: 'notification',
+		attrs: { from: GROUP, type: 'w:gp2', id: 'N1', participant: ALICE_LID, participant_pn: ALICE, t: '1700000000' },
+		content: [{ tag: 'add', attrs: {}, content: [
+			{ tag: 'participant', attrs: { jid: BOB_LID, phone_number: BOB } },
+			{ tag: 'participant', attrs: { jid: CAROL, lid: CAROL_LID } }
+		] }]
+	}
+	assert.deepEqual(getGroupNotificationLidPnPairs(notification), [{ lid: ALICE_LID, pn: ALICE }, { lid: BOB_LID, pn: BOB }, { lid: CAROL_LID, pn: CAROL }])
+	assert.deepEqual(getGroupNotificationLidPnPairs({ tag: 'notification' }), [])
+	ok('pairs from candidates, group metadata and group notifications')
+}
+
+// 2 group metadata stores the pairs it names
+{
+	const groupNode = {
+		tag: 'group',
+		attrs: { id: GROUP.split('@')[0], subject: 'Neo', s_o: BOB_LID, s_o_pn: BOB, creation: '1690000000', creator: ALICE_LID, creator_pn: ALICE, size: '2', addressing_mode: 'lid' },
+		content: [
+			{ tag: 'participant', attrs: { jid: ALICE_LID, phone_number: ALICE, type: 'superadmin' } },
+			{ tag: 'participant', attrs: { jid: CAROL, lid: CAROL_LID } }
+		]
+	}
+	const server = createMockServer({ respond: (node) => (node.attrs.xmlns === 'w:g2' ? (node.attrs.to === '@g.us' ? { tag: 'groups', attrs: {}, content: [groupNode] } : groupNode) : undefined) })
+	const { sock } = server
+	const announced = []
+	sock.ev.on('lid-mapping.update', (pair) => announced.push(pair))
+	const metadata = await sock.groupMetadata(GROUP)
+	assert.equal(metadata.id, GROUP)
+	assert.equal(jidNormalizedUser(await sock.signalRepository.lidMapping.getPNForLID(ALICE_LID)), ALICE)
+	assert.equal(jidNormalizedUser(await sock.signalRepository.lidMapping.getLIDForPN(CAROL)), CAROL_LID)
+	assert.ok(announced.some((pair) => pair.lid === CAROL_LID && pair.pn === CAROL), 'lid-mapping.update emitted')
+
+	const all = await sock.groupFetchAllParticipating()
+	assert.ok(all[GROUP])
+	await server.close()
+	ok('groupMetadata and groupFetchAllParticipating store and announce their LID / PN pairs')
+}
+
+// 3 a w:gp2 notification stores the pairs it names
+{
+	const server = createMockServer()
+	const { sock } = server
+	const stored = new Promise((resolve) => sock.ev.on('lid-mapping.update', (pair) => pair.lid === BOB_LID && resolve(pair)))
+	sock.ws.emit('CB:notification', {
+		tag: 'notification',
+		attrs: { from: GROUP, type: 'w:gp2', id: 'N2', participant: ALICE_LID, participant_pn: ALICE, t: '1700000000', addressing_mode: 'lid' },
+		content: [{ tag: 'add', attrs: {}, content: [{ tag: 'participant', attrs: { jid: BOB_LID, phone_number: BOB } }] }]
+	})
+	assert.deepEqual(await stored, { lid: BOB_LID, pn: BOB })
+	assert.equal(jidNormalizedUser(await sock.signalRepository.lidMapping.getPNForLID(ALICE_LID)), ALICE)
+	assert.equal(jidNormalizedUser(await sock.signalRepository.lidMapping.getLIDForPN(BOB)), BOB_LID)
+	await server.close()
+	ok('a group notification stores and announces its LID / PN pairs')
+}
+
+// 4 one's own quoted message is attributed in the addressing of its chat
+{
+	const quote = (key) => generateWAMessageFromContent(GROUP, { extendedTextMessage: { text: 'reply' } }, {
+		userJid: ME, userLid: ME_LID, quoted: { key: { fromMe: true, id: 'Q1', ...key }, message: { conversation: 'original' } }
+	}).message.extendedTextMessage.contextInfo.participant
+	assert.equal(quote({ remoteJid: GROUP }), '212600000001@s.whatsapp.net', 'PN chat: phone number')
+	assert.equal(quote({ remoteJid: GROUP, addressingMode: 'lid' }), '100000000001@lid', 'LID chat: LID')
+	assert.equal(quote({ remoteJid: ALICE_LID }), '100000000001@lid', 'LID 1:1 chat: LID')
+	assert.equal(quote({ remoteJid: GROUP, participant: '100000000001:2@lid' }), '100000000001@lid', 'the id it was sent as')
+	const withoutLid = generateWAMessageFromContent(GROUP, { conversation: 'reply' }, {
+		userJid: ME, quoted: { key: { fromMe: true, id: 'Q2', remoteJid: GROUP, addressingMode: 'lid' }, message: { conversation: 'original' } }
+	}).message.extendedTextMessage.contextInfo.participant
+	assert.equal(withoutLid, '212600000001@s.whatsapp.net', 'no LID known: phone number, as before')
+	ok('quoting your own message: LID in a LID chat, phone number otherwise')
+}
+
+console.log('ALL PASS lid-pn')

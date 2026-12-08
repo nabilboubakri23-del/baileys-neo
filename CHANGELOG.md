@@ -6,6 +6,17 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3.4, LID / PN and the reporting token (see `docs/ARCHITECTURE-AUDIT.md`, finding R1). By NABIL (NEO). These change what is sent to WhatsApp; each is listed in the new `docs/LIVE-CHECKS.md` for a check on a paired number before release.
+
+### Fixed
+- Reporting token (R1, inherited from upstream): it was computed over the padded message bytes, which the field scan rejected, so `<reporting>` was attached to only a few messages. It is now computed over the message protobuf and attached to every eligible message; a test recomputes it from what the peer decrypts. The send-path snapshots now include `reporting` (26 deliveries).
+- Quoting your own message in a LID chat names your LID (`contextInfo.participant`) instead of your phone number; the id the message was sent as is used when the key carries it. `generateWAMessageFromContent` takes `userLid`, which `sendMessage` fills from `creds.me.lid`.
+
+### Added
+- LID / phone number pairs named by `groupMetadata`, `groupFetchAllParticipating` and `w:gp2` notifications are stored in `signalRepository.lidMapping` and announced with `lid-mapping.update`, as pairs from usync and messages already were. Helpers: `collectLidPnPairs`, `getGroupMetadataLidPnPairs`, `getGroupNotificationLidPnPairs`.
+- `test/lid-pn.test.mjs`; `docs/LIVE-CHECKS.md`, the list of changes to confirm on WhatsApp before a release.
+- Six LID / PN TODOs resolved; the three left are protocol questions listed in `docs/LIVE-CHECKS.md`.
+
 Phase 3.3, types (see `docs/ARCHITECTURE-AUDIT.md`, findings S2 and T1). By NABIL (NEO). Type definitions only; no runtime code changed.
 
 ### Changed

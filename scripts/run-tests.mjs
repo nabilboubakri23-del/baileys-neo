@@ -26,6 +26,7 @@ export const SUITES = [
 	'security-compat',
 	'protocol-compat',
 	'message-pipeline',
+	'lid-pn',
 	'in-memory-store',
 	'newsletter-media',
 	'library-fixes',

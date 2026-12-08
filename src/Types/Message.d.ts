@@ -285,6 +285,8 @@ export type MiscMessageGenerationOptions = MinimalRelayOptions & {
 };
 export type MessageGenerationOptionsFromContent = MiscMessageGenerationOptions & {
     userJid: string;
+    /** Your LID: quoting your own message in a LID chat attributes it to this id */
+    userLid?: string;
 };
 export type WAMediaUploadFunction = (encFilePath: string, opts: {
     fileEncSha256B64: string;
