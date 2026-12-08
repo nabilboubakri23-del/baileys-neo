@@ -28,13 +28,13 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 10 | 18 | 15 |
 | Groups | Groups and communities | 42 | 42 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 0 | 18 | 3 |
-| Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 1 | 1 | 35 |
+| Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
 | Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 6 | 5 | 16 |
 | Database | SQLite session storage and the in-memory store | 2 | 2 | 0 | 0 |
 | Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **152** | **71** | **117** |
+| **Total** | | **340** | **188** | **70** | **82** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -47,7 +47,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | 1 | Connection | Done: [reference](api/connection.md) and `test/connection-api.test.mjs` |
 | 2 | Messaging | Done: [reference](api/messaging.md) and `test/messaging-api.test.mjs` |
 | 3 | Groups | Done: [reference](api/groups.md) and `test/groups-api.test.mjs` |
-| 4 | Account and chats | Profile, privacy, labels and chat modifications are neither documented nor tested |
+| 4 | Account and chats | Done: [reference](api/account.md) and `test/account-api.test.mjs` |
 | 5 | Channels | Documented, but no newsletter method has a test |
 | 6 | Media | Download, thumbnail and link preview helpers lack tests or reference |
 | 7 | Authentication | Signal key store and migration lack reference |
@@ -366,44 +366,46 @@ Newsletters (channels) and status.
 
 Profile, privacy, blocklist, chat modifications, labels, contacts, app state.
 
+Reference: [Account and Chats](api/account.md). Tests: `test/account-api.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
-| `addChatLabel` | sock | No | No | No | Gap |
-| `addLabel` | sock | No | No | No | Gap |
-| `addMessageLabel` | sock | No | No | No | Gap |
-| `addOrEditContact` | sock | No | No | No | Gap |
-| `addOrEditQuickReply` | sock | No | No | No | Gap |
-| `chatModify` | sock | No | No | No | Gap |
-| `fetchBlocklist` | sock | No | No | No | Gap |
-| `fetchDisappearingDuration` | sock | No | No | No | Gap |
-| `fetchPrivacySettings` | sock | No | No | No | Gap |
-| `fetchStatus` | sock | No | No | No | Gap |
-| `getBusinessProfile` | sock | No | No | No | Gap |
-| `profilePictureUrl` | sock | No | No | No | Gap |
-| `removeChatLabel` | sock | No | No | No | Gap |
-| `removeContact` | sock | No | No | No | Gap |
-| `removeMessageLabel` | sock | No | No | No | Gap |
-| `removeProfilePicture` | sock | No | No | No | Gap |
-| `removeQuickReply` | sock | No | No | No | Gap |
-| `resyncAppState` | sock | No | No | No | Gap |
-| `star` | sock | No | No | No | Gap |
-| `updateBlockStatus` | sock | No | No | No | Gap |
-| `updateCallPrivacy` | sock | No | No | No | Gap |
-| `updateDefaultDisappearingMode` | sock | No | No | No | Gap |
-| `updateDisableLinkPreviewsPrivacy` | sock | No | No | No | Gap |
-| `updateGroupsAddPrivacy` | sock | No | No | No | Gap |
-| `updateLastSeenPrivacy` | sock | No | No | No | Gap |
-| `updateMemberLabel` | sock | No | No | No | Gap |
-| `updateMessagesPrivacy` | sock | No | No | No | Gap |
-| `updateOnlinePrivacy` | sock | No | No | No | Gap |
-| `updateProfileName` | sock | No | No | No | Gap |
-| `updateProfilePicture` | sock | No | No | No | Gap |
-| `updateProfilePicturePrivacy` | sock | No | No | No | Gap |
-| `updateProfileStatus` | sock | No | No | No | Gap |
-| `updateReadReceiptsPrivacy` | sock | No | No | No | Gap |
-| `updateStatusPrivacy` | sock | No | No | No | Gap |
-| `getChatId` | Utils | No | No | No | Gap |
-| `getMessageLabelNodes` | Utils | No | Yes | No | Partial |
+| `addChatLabel` | sock | Yes | Yes | No | Complete |
+| `addLabel` | sock | Yes | Yes | No | Complete |
+| `addMessageLabel` | sock | Yes | Yes | No | Complete |
+| `addOrEditContact` | sock | Yes | Yes | No | Complete |
+| `addOrEditQuickReply` | sock | Yes | Yes | No | Complete |
+| `chatModify` | sock | Yes | Yes | No | Complete |
+| `fetchBlocklist` | sock | Yes | Yes | No | Complete |
+| `fetchDisappearingDuration` | sock | Yes | Yes | No | Complete |
+| `fetchPrivacySettings` | sock | Yes | Yes | No | Complete |
+| `fetchStatus` | sock | Yes | Yes | No | Complete |
+| `getBusinessProfile` | sock | Yes | Yes | No | Complete |
+| `profilePictureUrl` | sock | Yes | Yes | No | Complete |
+| `removeChatLabel` | sock | Yes | Yes | No | Complete |
+| `removeContact` | sock | Yes | Yes | No | Complete |
+| `removeMessageLabel` | sock | Yes | Yes | No | Complete |
+| `removeProfilePicture` | sock | Yes | Yes | No | Complete |
+| `removeQuickReply` | sock | Yes | Yes | No | Complete |
+| `resyncAppState` | sock | Yes | Yes | No | Complete |
+| `star` | sock | Yes | Yes | No | Complete |
+| `updateBlockStatus` | sock | Yes | Yes | No | Complete |
+| `updateCallPrivacy` | sock | Yes | Yes | No | Complete |
+| `updateDefaultDisappearingMode` | sock | Yes | Yes | No | Complete |
+| `updateDisableLinkPreviewsPrivacy` | sock | Yes | Yes | No | Complete |
+| `updateGroupsAddPrivacy` | sock | Yes | Yes | No | Complete |
+| `updateLastSeenPrivacy` | sock | Yes | Yes | No | Complete |
+| `updateMemberLabel` | sock | Yes | Yes | No | Complete |
+| `updateMessagesPrivacy` | sock | Yes | Yes | No | Complete |
+| `updateOnlinePrivacy` | sock | Yes | Yes | No | Complete |
+| `updateProfileName` | sock | Yes | Yes | No | Complete |
+| `updateProfilePicture` | sock | Yes | Yes | No | Complete |
+| `updateProfilePicturePrivacy` | sock | Yes | Yes | No | Complete |
+| `updateProfileStatus` | sock | Yes | Yes | No | Complete |
+| `updateReadReceiptsPrivacy` | sock | Yes | Yes | No | Complete |
+| `updateStatusPrivacy` | sock | Yes | Yes | No | Complete |
+| `getChatId` | Utils | Yes | Yes | No | Complete |
+| `getMessageLabelNodes` | Utils | Yes | Yes | No | Complete |
 | `LTHashMismatchError` | Utils | Yes | Yes | No | Complete |
 
 ## Advanced

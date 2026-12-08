@@ -315,7 +315,14 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     /**
      * Update Member Label
      */
-    const updateMemberLabel = (jid, memberLabel) => {
+    /** Sets your member label in a group (at most 30 characters; an empty label removes it). */
+    const updateMemberLabel = async (jid, memberLabel) => {
+        if (!isJidGroup(jid)) {
+            throw new Boom(`updateMemberLabel: jid must be a group jid, got ${String(jid)}`, { statusCode: 400 });
+        }
+        if (typeof memberLabel !== 'string') {
+            throw new Boom('updateMemberLabel: the label must be a string (empty to remove it)', { statusCode: 400 });
+        }
         return relayMessage(jid, {
             protocolMessage: {
                 type: proto.Message.ProtocolMessage.Type.GROUP_MEMBER_LABEL_CHANGE,

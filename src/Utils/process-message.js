@@ -155,12 +155,14 @@ export const shouldIncrementChatUnread = (message) => !message.key.fromMe && !me
 export const getChatId = ({ remoteJid, participant, fromMe }) => {
     if (!remoteJid) {
         throw new Boom('Cannot derive chat id: message key is missing remoteJid', {
+            statusCode: 400,
             data: { remoteJid, participant, fromMe }
         });
     }
     if (isJidBroadcast(remoteJid) && !isJidStatusBroadcast(remoteJid) && !fromMe) {
         if (!participant) {
             throw new Boom('Cannot derive chat id: broadcast message key is missing participant', {
+                statusCode: 400,
                 data: { remoteJid, fromMe }
             });
         }

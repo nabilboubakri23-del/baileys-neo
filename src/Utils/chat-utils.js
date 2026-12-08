@@ -1,6 +1,13 @@
 import { Boom, boomify } from '@hapi/boom';
 import { expandAppStateKeys, generateContentMac, generateIndexMac, generatePatchMac as generateCorePatchMac, generateSnapshotMac as generateCoreSnapshotMac } from '@whiskeysockets/baileys-core';
 import { proto } from 'protococktail';
+import { LabelAssociationType } from '../Types/LabelAssociation.js';
+import { getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, jidNormalizedUser } from '../WABinary/index.js';
+import { aesDecrypt, aesEncrypt, hmacSign } from './crypto.js';
+import { toNumber } from './generics.js';
+import { LT_HASH_ANTI_TAMPERING } from './lt-hash.js';
+import { downloadContentFromMessage } from './messages-media.js';
+import { emitSyncActionResults, processContactAction } from './sync-action-utils.js';
 /**
  * Thrown when a patch's local and server LTHash MACs differ.
  *
@@ -17,13 +24,6 @@ export class LTHashMismatchError extends Error {
         boomify(this, { statusCode: 422 });
     }
 }
-import { LabelAssociationType } from '../Types/LabelAssociation.js';
-import { getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, jidNormalizedUser } from '../WABinary/index.js';
-import { aesDecrypt, aesEncrypt, hmacSign } from './crypto.js';
-import { toNumber } from './generics.js';
-import { LT_HASH_ANTI_TAMPERING } from './lt-hash.js';
-import { downloadContentFromMessage } from './messages-media.js';
-import { emitSyncActionResults, processContactAction } from './sync-action-utils.js';
 const mutationKeys = (keydata) => {
     const keys = expandAppStateKeys(keydata);
     try {
@@ -556,7 +556,10 @@ export const chatModificationToAppPatch = (mod, jid) => {
         };
     }
     else if ('star' in mod) {
-        const key = mod.star.messages[0];
+        const key = mod.star.messages?.[0];
+        if (!key?.id) {
+            throw new Boom('star needs the key of the message to star', { statusCode: 400 });
+        }
         patch = {
             syncAction: {
                 starAction: {
@@ -688,7 +691,7 @@ export const chatModificationToAppPatch = (mod, jid) => {
         };
     }
     else {
-        throw new Boom('not supported');
+        throw new Boom(`chat modification not supported: ${Object.keys(mod || {}).join(', ') || 'empty'}`, { statusCode: 400 });
     }
     patch.syncAction.timestamp = Date.now();
     return patch;

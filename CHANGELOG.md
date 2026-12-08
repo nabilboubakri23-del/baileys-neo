@@ -10,8 +10,8 @@ Phase 2: API completeness, one category at a time.
 
 ### Added
 - Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code, and checks that every API of a reviewed category is on its reference page and in its tests.
-- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) and [Groups and Communities](docs/api/groups.md) (42 APIs).
-- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs` and `test/groups-api.test.mjs`.
+- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) [Groups and Communities](docs/api/groups.md) (42 APIs) and [Account and Chats](docs/api/account.md) (37 APIs).
+- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs` and `test/account-api.test.mjs`.
 
 ### Changed
 - `requestPairingCode` accepts numbers written with spaces, dashes, dots, brackets or a leading `+`. It refuses a number that is not 7 to 15 digits or a custom code that is not 8 letters or digits (400), and an auth state that is already paired (409), before touching the credentials.
@@ -21,6 +21,9 @@ Phase 2: API completeness, one category at a time.
 - `generateForwardMessageContent` leaves out the original message secret; the forward gets its own when it is sent.
 - An error the server returns in a query answer keeps the server's code as its Boom status (403, 404, 406, 409 ...) instead of 500; `error.data` still holds the raw code.
 - Every group and community method checks its arguments (group jids, participant jids, actions, settings, modes, timers, invite codes) and throws 400 naming the method and the argument. Invite methods accept a whole `chat.whatsapp.com` link as well as the code.
+- Privacy setters check the value against the ones WhatsApp accepts for that category (400) and update the cached settings, so `readMessages` sees a change at once. Profile, block, business profile, status, label, quick reply and member label methods check their arguments (400).
+- `chatModify` and the methods built on it are async throughout: an unsupported modification rejects instead of throwing synchronously, and is a 400 naming the modification.
+- `fetchStatus` and `fetchDisappearingDuration` return `[]` instead of `undefined` when there is nothing to return.
 - Group and community participants share one parser: community members now carry `phoneNumber`, `lid` and `username` like group members.
 
 ### Fixed
@@ -35,6 +38,8 @@ Phase 2: API completeness, one category at a time.
 - `communityCreate` and `communityCreateGroup` no longer lose the new group's metadata when the server returns its id as a full jid.
 - `groupAcceptInviteV4` and `communityAcceptInviteV4` no longer throw a `TypeError` for an invite without an expiration.
 - A malformed group metadata answer is a 422 error instead of a status-less one.
+- `star` starred only the first of several messages; it now sends one patch per message.
+- `getChatId` errors are 400 instead of status-less; the profile picture "no jid" error is 400.
 
 ## 2.17.0
 
