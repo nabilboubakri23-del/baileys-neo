@@ -10,8 +10,8 @@ Phase 2: API completeness, one category at a time.
 
 ### Added
 - Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code, and checks that every API of a reviewed category is on its reference page and in its tests.
-- API reference in `docs/api/`, one page per category: [Connection](docs/api/connection.md) (24 APIs), [Messaging](docs/api/messaging.md) (44 APIs), [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs), [Channels](docs/api/channels.md) (21 APIs), [Media](docs/api/media.md) (43 APIs), [Authentication](docs/api/auth.md) (13 APIs), [Database](docs/api/database.md) (2 APIs), [Interactive Messages](docs/api/interactive.md) (62 APIs), [Plugins](docs/api/plugins.md) (7 APIs), [Monitoring](docs/api/monitoring.md) (10 APIs) and [Advanced](docs/api/advanced.md) (27 APIs).
-- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs`, `test/channels-api.test.mjs`, `test/media-api.test.mjs`, `test/auth-api.test.mjs`, `test/database-api.test.mjs`, `test/interactive-api.test.mjs`, `test/plugins-api.test.mjs`, `test/monitoring-api.test.mjs` and `test/advanced-api.test.mjs`.
+- API reference in `docs/api/`, one page per category: [Connection](docs/api/connection.md) (24 APIs), [Messaging](docs/api/messaging.md) (44 APIs), [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs), [Channels](docs/api/channels.md) (21 APIs), [Media](docs/api/media.md) (43 APIs), [Authentication](docs/api/auth.md) (13 APIs), [Database](docs/api/database.md) (2 APIs), [Interactive Messages](docs/api/interactive.md) (62 APIs), [Plugins](docs/api/plugins.md) (7 APIs), [Monitoring](docs/api/monitoring.md) (10 APIs), [Advanced](docs/api/advanced.md) (27 APIs) and [Compatibility](docs/api/compatibility.md) (8 APIs).
+- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs`, `test/channels-api.test.mjs`, `test/media-api.test.mjs`, `test/auth-api.test.mjs`, `test/database-api.test.mjs`, `test/interactive-api.test.mjs`, `test/plugins-api.test.mjs`, `test/monitoring-api.test.mjs`, `test/advanced-api.test.mjs` and `test/compatibility-api.test.mjs`.
 
 ### Changed
 - `requestPairingCode` accepts numbers written with spaces, dashes, dots, brackets or a leading `+`. It refuses a number that is not 7 to 15 digits or a custom code that is not 8 letters or digits (400), and an auth state that is already paired (409), before touching the credentials.
@@ -60,6 +60,7 @@ Phase 2: API completeness, one category at a time.
 - `newsletterCreate` threw a `TypeError` when the new channel had no picture; optional fields are now optional.
 - `newsletterAdminCount` returns a number.
 - `isWhatsAppMediaHost` and `extractUrlFromText` no longer throw on a missing value.
+- `getPlatformId` and `getCompanionWebClientType` no longer throw for a missing or malformed browser; they fall back to Chrome and `OTHER_WEB_CLIENT`.
 - `productUpdate` threw a `TypeError` for an update without images (a price change, for example).
 - `productCreate` no longer changes the object passed to it.
 - `getCodeFromWSError` threw a `TypeError` for an error with a numeric `code` (a websocket close code); it now returns 500 for it.

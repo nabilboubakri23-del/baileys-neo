@@ -19,7 +19,9 @@ const BROWSER_TO_COMPANION_WEB_CLIENT = {
     Opera: CompanionWebClientType.OPERA,
     Safari: CompanionWebClientType.SAFARI
 };
-export const getCompanionWebClientType = ([os, browserName]) => {
+export const getCompanionWebClientType = (browser) => {
+    // Baileys-Neo (NABIL): a browser tuple that is not one reads as another web client instead of throwing
+    const [os, browserName] = Array.isArray(browser) ? browser : [];
     if (browserName === 'Desktop') {
         return os === 'Windows' ? CompanionWebClientType.UWP : CompanionWebClientType.ELECTRON;
     }

@@ -18,3 +18,4 @@ One page per category of the [Feature Inventory](../FEATURES.md). Each page list
 | Plugins | [plugins.md](plugins.md) | `test/plugins-api.test.mjs`, `test/plugins.test.mjs`, `test/security-compat.test.mjs` |
 | Monitoring | [monitoring.md](monitoring.md) | `test/monitoring-api.test.mjs`, `test/socket-health.test.mjs` |
 | Advanced | [advanced.md](advanced.md) | `test/advanced-api.test.mjs`, `test/message-compat.test.mjs`, `test/message-inspector.test.mjs` |
+| Compatibility | [compatibility.md](compatibility.md) | `test/compatibility-api.test.mjs` |
