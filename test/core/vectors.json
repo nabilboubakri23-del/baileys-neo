@@ -438,5 +438,415 @@
 			"serverPlaintext": "c0b85a39d2383f2d7191249af9f46f1a9488ef9c1179abde5b8dba1ac57e32acf6b6db618ef329c18a6e95ed",
 			"serverFrame": "00003c5cff9af83bbfff598b727cf50b6710938590fee5901cf1e9ea9c1678f3c891270222b31313a272b138764579d270ab41e353f18b5fe7e0910cec9785"
 		}
-	]
+	],
+	"appState": {
+		"keys": {
+			"7371Hs9v": "9f074fc488a55afa521c8566ac3adf34dc3216583026277a3619a19576e411a9"
+		},
+		"cases": [
+			{
+				"label": "snapshot, two records",
+				"kind": "snapshot",
+				"name": "regular_high",
+				"bytes": "0a0208071292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a6027d880feb2621a66e89db6e4a872a654cfcef42f21bf82cc3db603f53ec6f5a75133e189cecd8b21890cf444f5ca2b50275956e0c1eea41c888de7642c927d1bc792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b1a080a06ef7ef51ecf6f1292010a220a205a7a7d097bf3fbacde2652d94251973f16f093a7363839e3301d3c4a6c6133a112620a6097937b605b898df3d656eeebf2489ec2cc9da70d79abb83635a0a31da8cddd49ba49427fc1d5110f30b35cfaea96ab035b1deb04e5c370efd8ac284108df654e1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d1a080a06ef7ef51ecf6f1a20200ed96c9f6bdf2094c0ac71f756ad1ed8f46038f4b72aca6dcb2dbcdf64d5d622080a06ef7ef51ecf6f",
+				"validate": true,
+				"expect": {
+					"version": "7",
+					"hash": "474ba5afd1824013ac90d64e1a17411ed5ef92f159df644323ce2f440f2749a5d3f9cfc9ab5b976f3c1f818f45cea01bf52166d34bc344a5c7331783b3bf779c7bb7baa7837517dd6862a5c8632537a3f792792e0706d2df229c2d58995d9dcd9e2f478515a02c9a67e56a30a159ecfdbcfb3b1a3f202dd7461f7cb11a48f5f4",
+					"added": [
+						[
+							"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=",
+							"c792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b"
+						],
+						[
+							"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=",
+							"1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+						]
+					],
+					"removed": [],
+					"actions": [
+						"0a1b5b226d757465222c226140732e77686174736170702e6e6574225d12020801",
+						"0a1d5b2270696e5f7631222c226240732e77686174736170702e6e6574225d12020802"
+					]
+				}
+			},
+			{
+				"label": "snapshot, later record of an index wins",
+				"kind": "snapshot",
+				"name": "regular_high",
+				"bytes": "0a0208071292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a6027d880feb2621a66e89db6e4a872a654cfcef42f21bf82cc3db603f53ec6f5a75133e189cecd8b21890cf444f5ca2b50275956e0c1eea41c888de7642c927d1bc792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b1a080a06ef7ef51ecf6f1292010a220a205a7a7d097bf3fbacde2652d94251973f16f093a7363839e3301d3c4a6c6133a112620a6097937b605b898df3d656eeebf2489ec2cc9da70d79abb83635a0a31da8cddd49ba49427fc1d5110f30b35cfaea96ab035b1deb04e5c370efd8ac284108df654e1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d1a080a06ef7ef51ecf6f1292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a60c733acfa3d9ddb3f6a71fdc2bbcf5b28464fa49d6651777dd09a266e5fd653418bf232646066b2bf294c1d915cd0ed2da30b263a9c21cb2ef3c1722adad74a370516b5de4859c3833c58e5592b57eed2f8445f527ce2cf7c77839f5026ad693b1a080a06ef7ef51ecf6f1a202a967cdd7a9b9d06cc73a13921ea88ad62ff5f6a443232d85da2cb74a570cc1b22080a06ef7ef51ecf6f",
+				"validate": true,
+				"expect": {
+					"version": "7",
+					"hash": "383170427e18204fb072fcc2668eb5718aa549df971ec58116ec990fefb6eaf1cc48f40ed5b14e6f59ecf4175a44b5f25f154bacffae087b93d68c68cf009b4927a0785d17be53dfbf32f9c43a4aadeb3ea51e86c2fc758cbe97636ab7b2faef07ba5d7e968e2b13bbdc1165fb6d67ba6e6162e47392a8578d92d03ecf8f2656",
+					"added": [
+						[
+							"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=",
+							"1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+						],
+						[
+							"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=",
+							"0516b5de4859c3833c58e5592b57eed2f8445f527ce2cf7c77839f5026ad693b"
+						]
+					],
+					"removed": [],
+					"actions": [
+						"0a1d5b2270696e5f7631222c226240732e77686174736170702e6e6574225d12020802",
+						"0a1b5b226d757465222c226140732e77686174736170702e6e6574225d12020803"
+					]
+				}
+			},
+			{
+				"label": "snapshot, tampered MAC",
+				"kind": "snapshot",
+				"name": "regular_high",
+				"bytes": "0a0208071292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a6027d880feb2621a66e89db6e4a872a654cfcef42f21bf82cc3db603f53ec6f5a75133e189cecd8b21890cf444f5ca2b50275956e0c1eea41c888de7642c927d1bc792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b1a080a06ef7ef51ecf6f1292010a220a205a7a7d097bf3fbacde2652d94251973f16f093a7363839e3301d3c4a6c6133a112620a6097937b605b898df3d656eeebf2489ec2cc9da70d79abb83635a0a31da8cddd49ba49427fc1d5110f30b35cfaea96ab035b1deb04e5c370efd8ac284108df654e1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d1a080a06ef7ef51ecf6f1a20210ed96c9f6bdf2094c0ac71f756ad1ed8f46038f4b72aca6dcb2dbcdf64d5d622080a06ef7ef51ecf6f",
+				"validate": true,
+				"expect": {
+					"error": "LTHashMismatchError",
+					"message": "snapshot MAC mismatch"
+				}
+			},
+			{
+				"label": "snapshot, tampered MAC unchecked",
+				"kind": "snapshot",
+				"name": "regular_high",
+				"bytes": "0a0208071292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a6027d880feb2621a66e89db6e4a872a654cfcef42f21bf82cc3db603f53ec6f5a75133e189cecd8b21890cf444f5ca2b50275956e0c1eea41c888de7642c927d1bc792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b1a080a06ef7ef51ecf6f1292010a220a205a7a7d097bf3fbacde2652d94251973f16f093a7363839e3301d3c4a6c6133a112620a6097937b605b898df3d656eeebf2489ec2cc9da70d79abb83635a0a31da8cddd49ba49427fc1d5110f30b35cfaea96ab035b1deb04e5c370efd8ac284108df654e1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d1a080a06ef7ef51ecf6f1a20210ed96c9f6bdf2094c0ac71f756ad1ed8f46038f4b72aca6dcb2dbcdf64d5d622080a06ef7ef51ecf6f",
+				"validate": false,
+				"expect": {
+					"version": "7",
+					"hash": "474ba5afd1824013ac90d64e1a17411ed5ef92f159df644323ce2f440f2749a5d3f9cfc9ab5b976f3c1f818f45cea01bf52166d34bc344a5c7331783b3bf779c7bb7baa7837517dd6862a5c8632537a3f792792e0706d2df229c2d58995d9dcd9e2f478515a02c9a67e56a30a159ecfdbcfb3b1a3f202dd7461f7cb11a48f5f4",
+					"added": [
+						[
+							"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=",
+							"c792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b"
+						],
+						[
+							"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=",
+							"1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+						]
+					],
+					"removed": [],
+					"actions": [
+						"0a1b5b226d757465222c226140732e77686174736170702e6e6574225d12020801",
+						"0a1d5b2270696e5f7631222c226240732e77686174736170702e6e6574225d12020802"
+					]
+				}
+			},
+			{
+				"label": "snapshot, unknown key",
+				"kind": "snapshot",
+				"name": "regular_high",
+				"bytes": "0a0208071292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a6027d880feb2621a66e89db6e4a872a654cfcef42f21bf82cc3db603f53ec6f5a75133e189cecd8b21890cf444f5ca2b50275956e0c1eea41c888de7642c927d1bc792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b1a080a06ef7ef51ecf6f1a200adeb51745235998f735e2dca57205bb649e60f79b97b12e1edaaf8e866182c722080a06853c4a109299",
+				"validate": true,
+				"expect": {
+					"error": "AppStateKeyNotFound",
+					"message": "didn't find app state key"
+				}
+			},
+			{
+				"label": "snapshot, tampered content",
+				"kind": "snapshot",
+				"name": "regular_high",
+				"bytes": "0a02080712720a220a204fd938edfa051c418983191e767d20bf7463e434645011faa2eae5d248ad3d6212420a405720da5c80f3ff4b8e0ad0f1f4e781cd0b702f15b19c0df3b28023c75e16ace26a2ef0621d0ee9843a1375d020fa94ca72e0b92053e2e8d4de4f5d9a6b51c6fa1a080a06ef7ef51ecf6f1a202c7c31ecd7c18acaf913de3fc569ed68aad1a9497e700a6bb3d5b9b61fa2be3a22080a06ef7ef51ecf6f",
+				"validate": true,
+				"expect": {
+					"error": "AppStateProcessingError",
+					"message": "mismatching content MAC"
+				}
+			},
+			{
+				"label": "patch, overwrite and remove",
+				"kind": "patch",
+				"name": "regular_high",
+				"bytes": "0a02080812970108001292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a60c733acfa3d9ddb3f6a71fdc2bbcf5b28464fa49d6651777dd09a266e5fd653418bf232646066b2bf294c1d915cd0ed2da30b263a9c21cb2ef3c1722adad74a370516b5de4859c3833c58e5592b57eed2f8445f527ce2cf7c77839f5026ad693b1a080a06ef7ef51ecf6f12970108011292010a220a205a7a7d097bf3fbacde2652d94251973f16f093a7363839e3301d3c4a6c6133a112620a603c91e5c2b6aecabcd530927dcf985bcc4236dd2f5bb7b6d3500ffee89a507f71862fb7fadfa67207813f579910ec85fb2dfa21ad6ac2c6f8ba3b0b489fa559250af48aaf24065929e1515f13c33d7089cac8a65d89e492d1976906683f00aa971a080a06ef7ef51ecf6f2220b3c9ab052e0a73b1a61f1dc596d84002d2accce3da22f165718a00ec5acfd3742a200968d6451e7454a7757b460185d854fdbf696c3dfbe5197725d62bcb6f6c87e232080a06ef7ef51ecf6f",
+				"version": "7",
+				"hash": "474ba5afd1824013ac90d64e1a17411ed5ef92f159df644323ce2f440f2749a5d3f9cfc9ab5b976f3c1f818f45cea01bf52166d34bc344a5c7331783b3bf779c7bb7baa7837517dd6862a5c8632537a3f792792e0706d2df229c2d58995d9dcd9e2f478515a02c9a67e56a30a159ecfdbcfb3b1a3f202dd7461f7cb11a48f5f4",
+				"previousMacs": {
+					"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=": "c792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b",
+					"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=": "1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+				},
+				"validate": true,
+				"expect": {
+					"version": "8",
+					"hash": "b71b90ef22bd597aafe515e48a83b3f65689d58367b1dfdb7e952143b411ecbc3af174308516aa802ef8d226489139fe2a265567b96a6fc689c4f906db9ad349ca9234ca49c53bd34d4d0b003cdf323f445151bc762408ead7bb1fd00ce78682d0b61fef22abf38b1db5cbe42628a9859a3da3105eb044be62983c35a8edbb6e",
+					"added": [
+						[
+							"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=",
+							"0516b5de4859c3833c58e5592b57eed2f8445f527ce2cf7c77839f5026ad693b"
+						]
+					],
+					"removed": [
+						"5a7a7d097bf3fbacde2652d94251973f16f093a7363839e3301d3c4a6c6133a1"
+					],
+					"actions": [
+						"0a1b5b226d757465222c226140732e77686174736170702e6e6574225d12020803",
+						"0a1d5b2270696e5f7631222c226240732e77686174736170702e6e6574225d12020800"
+					]
+				}
+			},
+			{
+				"label": "patch, new index",
+				"kind": "patch",
+				"name": "regular_high",
+				"bytes": "0a02080812a701080012a2010a220a2013b4cbd5c48941f26bd08f4fafb9447709a63da4f07d21ba5dbe579b0ce762cf12720a70149d6d13fd324e05323ab44aa196710b53468045e291ff878344c827d81c2ae95d6dcec6a0f6e6927a92e5c0f3101e874b279e13c7cd248804665ecd4e859fa79ae62ef591216db7c18572f383aa3813d95643e8042c95db808ed7706ff5fb013e27090eb2806b2cbbf9b0c3068d9d381a080a06ef7ef51ecf6f22204ab072ee66fcbe6cc0bccc5d2ced204a21d0ceb74af90baf11073e1fd22b243c2a2097ad97b11957ebff723eb3f37dca159ec1190c56c622b15315d181d8b4e1d61f32080a06ef7ef51ecf6f",
+				"version": "7",
+				"hash": "474ba5afd1824013ac90d64e1a17411ed5ef92f159df644323ce2f440f2749a5d3f9cfc9ab5b976f3c1f818f45cea01bf52166d34bc344a5c7331783b3bf779c7bb7baa7837517dd6862a5c8632537a3f792792e0706d2df229c2d58995d9dcd9e2f478515a02c9a67e56a30a159ecfdbcfb3b1a3f202dd7461f7cb11a48f5f4",
+				"previousMacs": {
+					"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=": "c792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b",
+					"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=": "1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+				},
+				"validate": true,
+				"expect": {
+					"version": "8",
+					"hash": "f605254b112000619d4f335d6248e65dca9d0bfe83d5cffda7f702c2316c6b1caff2db484cfe3baf1f5177a7bad4a8af602c63b978a66483bb6130bc8bf80be937bc2a14e53c5688c877169a871e3c841b20490e08605e9bc0dbdd428a5e3562646ff521c8a078b4e3d534896e23e1b88663b408f34d2225dd4446368ecfd029",
+					"added": [
+						[
+							"E7TL1cSJQfJr0I9Pr7lEdwmmPaTwfSG6Xb5XmwznYs8=",
+							"d95643e8042c95db808ed7706ff5fb013e27090eb2806b2cbbf9b0c3068d9d38"
+						]
+					],
+					"removed": [],
+					"actions": [
+						"0a285b2273746172222c226340732e77686174736170702e6e6574222c224944222c2231222c2230225d12020805"
+					]
+				}
+			},
+			{
+				"label": "patch, set then remove of a new index",
+				"kind": "patch",
+				"name": "regular_high",
+				"bytes": "0a02080812870108001282010a220a20a98ffbbb2249511c4731932516ef45293d006f3862b7848d9c92549f77f7c79312520a500e9136176e384f1f52a34908e3622d9be1de73abe2afeabcb5698d02ddc3cbfe3c62b0185e2fd3a22e6c81bb2e501cabbd1208439f885dffd4504ad3921ab8249bd1e4cb48c5e0634295982979d21fa41a080a06ef7ef51ecf6f12870108011282010a220a20a98ffbbb2249511c4731932516ef45293d006f3862b7848d9c92549f77f7c79312520a508d5a628614770e8301d42541f95251ac0ac633cd97407516992ad07bce4e6b96da37658ddb521ee742646480308dce51c295856557dc7d70ded210335a08cef2693117f2b12ff7778cbe93d6d0b4c7091a080a06ef7ef51ecf6f22201f82cad3e1fb7759d39eeffc1a1f83da4f3309a627d440a90987da7ba2d87d432a2071c8f86bb56174ef2ea9a720cfd83eddaa35b759586168bbc5d14f72370be56c32080a06ef7ef51ecf6f",
+				"version": "7",
+				"hash": "474ba5afd1824013ac90d64e1a17411ed5ef92f159df644323ce2f440f2749a5d3f9cfc9ab5b976f3c1f818f45cea01bf52166d34bc344a5c7331783b3bf779c7bb7baa7837517dd6862a5c8632537a3f792792e0706d2df229c2d58995d9dcd9e2f478515a02c9a67e56a30a159ecfdbcfb3b1a3f202dd7461f7cb11a48f5f4",
+				"previousMacs": {
+					"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=": "c792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b",
+					"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=": "1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+				},
+				"validate": true,
+				"expect": {
+					"version": "8",
+					"hash": "bb65c0ca8878ad008791e252d0acf653d06332de60cd8b1d1371205bdd846e8dabb9b872f18312276af8d41d85d8145e3501fefa1e4e4ae55c6efa23a6f1b7232fb58020eef5b4ccd936aaaa79049820358d16cd208cd085f3f048f3a00532eaa779026cfd39215c899529a71b1d696dab5dc4dfff6c7858f02eec6538a3f6b4",
+					"added": [
+						[
+							"qY/7uyJJURxHMZMlFu9FKT0Abzhit4SNnJJUn3f3x5M=",
+							"bd1208439f885dffd4504ad3921ab8249bd1e4cb48c5e0634295982979d21fa4"
+						]
+					],
+					"removed": [
+						"a98ffbbb2249511c4731932516ef45293d006f3862b7848d9c92549f77f7c793"
+					],
+					"actions": [
+						"0a145b2261726368697665222c226440672e7573225d12020801",
+						"0a145b2261726368697665222c226440672e7573225d12020800"
+					]
+				}
+			},
+			{
+				"label": "patch, tampered snapshot MAC",
+				"kind": "patch",
+				"name": "regular_high",
+				"bytes": "0a02080812970108001292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a60c733acfa3d9ddb3f6a71fdc2bbcf5b28464fa49d6651777dd09a266e5fd653418bf232646066b2bf294c1d915cd0ed2da30b263a9c21cb2ef3c1722adad74a370516b5de4859c3833c58e5592b57eed2f8445f527ce2cf7c77839f5026ad693b1a080a06ef7ef51ecf6f2220f66abb9ddf59e8c4bb96ab1d1ba251d79537a978801a77895dd2961517a54ab12a20ae3d9dd1d1e8189296d54db0968fb5c2d60eed162f8f07df802455c8d0a8b7e832080a06ef7ef51ecf6f",
+				"version": "7",
+				"hash": "474ba5afd1824013ac90d64e1a17411ed5ef92f159df644323ce2f440f2749a5d3f9cfc9ab5b976f3c1f818f45cea01bf52166d34bc344a5c7331783b3bf779c7bb7baa7837517dd6862a5c8632537a3f792792e0706d2df229c2d58995d9dcd9e2f478515a02c9a67e56a30a159ecfdbcfb3b1a3f202dd7461f7cb11a48f5f4",
+				"previousMacs": {
+					"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=": "c792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b",
+					"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=": "1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+				},
+				"validate": true,
+				"expect": {
+					"error": "LTHashMismatchError",
+					"message": "mismatching LTHash"
+				}
+			},
+			{
+				"label": "patch, tampered patch MAC",
+				"kind": "patch",
+				"name": "regular_high",
+				"bytes": "0a02080812970108001292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a60c733acfa3d9ddb3f6a71fdc2bbcf5b28464fa49d6651777dd09a266e5fd653418bf232646066b2bf294c1d915cd0ed2da30b263a9c21cb2ef3c1722adad74a370516b5de4859c3833c58e5592b57eed2f8445f527ce2cf7c77839f5026ad693b1a080a06ef7ef51ecf6f2220f76abb9ddf59e8c4bb96ab1d1ba251d79537a978801a77895dd2961517a54ab12a20db2178e6217c4be4d9c6102b536c85ba8ad396a96defeac32cfe118850915be532080a06ef7ef51ecf6f",
+				"version": "7",
+				"hash": "474ba5afd1824013ac90d64e1a17411ed5ef92f159df644323ce2f440f2749a5d3f9cfc9ab5b976f3c1f818f45cea01bf52166d34bc344a5c7331783b3bf779c7bb7baa7837517dd6862a5c8632537a3f792792e0706d2df229c2d58995d9dcd9e2f478515a02c9a67e56a30a159ecfdbcfb3b1a3f202dd7461f7cb11a48f5f4",
+				"previousMacs": {
+					"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=": "c792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b",
+					"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=": "1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+				},
+				"validate": true,
+				"expect": {
+					"error": "AppStateProcessingError",
+					"message": "patch MAC mismatch"
+				}
+			},
+			{
+				"label": "patch, version gap",
+				"kind": "patch",
+				"name": "regular_high",
+				"bytes": "0a02080912970108001292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a60c733acfa3d9ddb3f6a71fdc2bbcf5b28464fa49d6651777dd09a266e5fd653418bf232646066b2bf294c1d915cd0ed2da30b263a9c21cb2ef3c1722adad74a370516b5de4859c3833c58e5592b57eed2f8445f527ce2cf7c77839f5026ad693b1a080a06ef7ef51ecf6f222031d5e6627a73bdde5736d15b942ed347e97b905ab54c379db15adf40cef4d4cb2a20aa72f460724df0bd83170ad61c3a84c4280d8ba11a51c32c719f9df86664ed2132080a06ef7ef51ecf6f",
+				"version": "7",
+				"hash": "474ba5afd1824013ac90d64e1a17411ed5ef92f159df644323ce2f440f2749a5d3f9cfc9ab5b976f3c1f818f45cea01bf52166d34bc344a5c7331783b3bf779c7bb7baa7837517dd6862a5c8632537a3f792792e0706d2df229c2d58995d9dcd9e2f478515a02c9a67e56a30a159ecfdbcfb3b1a3f202dd7461f7cb11a48f5f4",
+				"previousMacs": {
+					"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=": "c792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b",
+					"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=": "1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+				},
+				"validate": true,
+				"expect": {
+					"error": "AppStateProcessingError",
+					"message": "patch version mismatch: expected 8, got 9"
+				}
+			},
+			{
+				"label": "patch, duplicate index",
+				"kind": "patch",
+				"name": "regular_high",
+				"bytes": "0a02080812970108001292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a60c733acfa3d9ddb3f6a71fdc2bbcf5b28464fa49d6651777dd09a266e5fd653418bf232646066b2bf294c1d915cd0ed2da30b263a9c21cb2ef3c1722adad74a370516b5de4859c3833c58e5592b57eed2f8445f527ce2cf7c77839f5026ad693b1a080a06ef7ef51ecf6f12970108001292010a220a205bd135d0e349c510bb16748d6e95def5826dd4564aed22d9b21a6bac1551f79612620a60d1bd2d8ac86b126c073dfc1e2aa34184e0969e800d58da7fadfd5e9c2628162ab22fb8df3ee1e3e0576bcf0d2db0b3e8b0848e6f1dc14a0001b2db7a46e709ccbb007776f0c10590cc093226fd90f3f0b90105b9087130b7c7d859ea71dda5481a080a06ef7ef51ecf6f22202029006c30fe4c2e6ad726b55e8241470d94d22d7adb62b7491b08824f8e272a2a20c211d3c7e502baf7292e975f926bf2519b41f419c2f6d39390d900693aba9b6632080a06ef7ef51ecf6f",
+				"version": "7",
+				"hash": "474ba5afd1824013ac90d64e1a17411ed5ef92f159df644323ce2f440f2749a5d3f9cfc9ab5b976f3c1f818f45cea01bf52166d34bc344a5c7331783b3bf779c7bb7baa7837517dd6862a5c8632537a3f792792e0706d2df229c2d58995d9dcd9e2f478515a02c9a67e56a30a159ecfdbcfb3b1a3f202dd7461f7cb11a48f5f4",
+				"previousMacs": {
+					"W9E10ONJxRC7FnSNbpXe9YJt1FZK7SLZshprrBVR95Y=": "c792743d5e067540bfffdacc9f7bb6ac542cee13fea1f82c00134e812bbd644b",
+					"Wnp9CXvz+6zeJlLZQlGXPxbwk6c2ODnjMB08SmxhM6E=": "1b68fe3f29652c11e452ae75d19e3a6ad33f3775f4162ef5c0199be5b51bf64d"
+				},
+				"validate": true,
+				"expect": {
+					"error": "AppStateProcessingError",
+					"message": "duplicate index within a single patch"
+				}
+			}
+		],
+		"decodeKey": {
+			"RVoDpg==": "00bccc6549d9408c8d6b816c02955278eaf5d23f6d06101c2c14f8c58562caa9"
+		},
+		"decode": [
+			{
+				"label": "plain action",
+				"plaintext": "0a1b5b226d757465222c226140732e77686174736170702e6e6574225d120808052204080110632002",
+				"patch": "0a02080112950108001290010a220a20c70a9243185d0346691678af10d6f95be66d1a310d75418d7ed5e947094b8bb612620a60d969df2051dc5208a890b61526d22a61318ea7fafc4b9be8d40b350a4be51b1be1a8e76b7a99fee336252c95b1d0fd97c68701882f3dcea93a5d9eee663b23dfda686cdf7a6f0c5a00ed74f042494c51e88ff36cd2da183340caa0bf6d0a4c731a060a04455a03a632060a04455a03a6",
+				"expect": [
+					{
+						"index": "[\"mute\",\"a@s.whatsapp.net\"]",
+						"value": {
+							"muteAction": {
+								"muteEndTimestamp": "99",
+								"muted": true
+							},
+							"timestamp": "5"
+						}
+					}
+				]
+			},
+			{
+				"label": "unknown field is dropped",
+				"plaintext": "0a1b5b226d757465222c226140732e77686174736170702e6e6574225d120808052204080110632002b83e05",
+				"patch": "0a02080112950108001290010a220a20759316efa439d943c917d46db86feefa794d0c9ce3efd526acb546da02bf642c12620a6075f64fe72cd59222f8db97bcdb0bcb6066537981e339807a3a353d599340a228e4a451944169a6001660eb8c69c5dcef9aa75ad82464d742e0f652d728eff75ed78dcbadbb659191720f226bce7e4d311ccec54df1dfc7103224bab898fe98b71a060a04455a03a632060a04455a03a6",
+				"expect": [
+					{
+						"index": "[\"mute\",\"a@s.whatsapp.net\"]",
+						"value": {
+							"muteAction": {
+								"muteEndTimestamp": "99",
+								"muted": true
+							},
+							"timestamp": "5"
+						}
+					}
+				]
+			},
+			{
+				"label": "value seen twice is merged",
+				"plaintext": "0a1b5b226d757465222c226140732e77686174736170702e6e6574225d12080805220408011063200212042a020801",
+				"patch": "0a02080112950108001290010a220a20e6e896c915e056d6018520419f5c4b02b8b754e02a887d9c8a48b0be1a03a6ca12620a605525ad466c4b20a2324d3c6951f17b7d01e363d1e082c06c9cdb6c379b6a5c1f6760e2874de99d77e0d5ac6a98aa9756fec352d06e5cf1b2cdcba8bf2dcb4704e2a1c73e736c8af4297ce158b54c3d6ea50614ed262f22d8e61479f27158c0b81a060a04455a03a632060a04455a03a6",
+				"expect": [
+					{
+						"index": "[\"mute\",\"a@s.whatsapp.net\"]",
+						"value": {
+							"muteAction": {
+								"muteEndTimestamp": "99",
+								"muted": true
+							},
+							"pinAction": {
+								"pinned": true
+							},
+							"timestamp": "5"
+						}
+					}
+				]
+			},
+			{
+				"label": "invalid UTF-8 in a string",
+				"plaintext": "0a1b5b226d757465222c226140732e77686174736170702e6e6574225d12061a040a02ff42",
+				"patch": "0a02080112950108001290010a220a20d47ce76eb7cb7cca590d8649a1f2c8383a8098d83336e53c385efc39fda133ac12620a6071fccc5de03d8ae32b3f3e4a251f48658da634fb84f633922b0998c132d002d5dc8ce85c2c67ea898c6d9fd3805251892b1a01213509a7369b938832eda316e6e1619fb33e694c48dfb22d07fb197581a1313c06ead24d0541249acd1e79fcc21a060a04455a03a632060a04455a03a6",
+				"expect": {
+					"error": "failed to decode protobuf"
+				}
+			},
+			{
+				"label": "wire type mismatch",
+				"plaintext": "0a025b5d12020d01",
+				"patch": "0a0208011274080012700a220a20975bcb5c17f12710ddc23cf0ac27cf1e784a9aaf999aaa4e6aba941faa2a9e0a12420a406325bee5f53e9848a976805fd3962be9bceb9ee2086fd8e134938823e36662fd6c46cc40f21b1ce68ebdbc955fb323e61ee2807b2e5d833c2c0aba78be0836a61a060a04455a03a632060a04455a03a6",
+				"expect": {
+					"error": "failed to decode protobuf"
+				}
+			},
+			{
+				"label": "invalid wire type",
+				"plaintext": "0f",
+				"patch": "0a0208011274080012700a220a205891f61750306555335943c580813c5513d4afe8e6f3c312a5d265b060629bb712420a402110284d5fc38329428abc5d40cf7c87006fd9204435d8b69e69c9efb6b9264047e79c75b2bcd492d460073c7630266a1b78b7b8fa70c5f8eef69dd280a7e2d61a060a04455a03a632060a04455a03a6",
+				"expect": {
+					"error": "failed to decode protobuf"
+				}
+			},
+			{
+				"label": "truncated length",
+				"plaintext": "0a05414243",
+				"patch": "0a0208011274080012700a220a20241852bda30f2e66e753db6164fb6d9f8fdc0bd64f85a784e7d9e89a9f7da78412420a4059909b8c8d8f4c318895e0b100294fb9955bf1cef05dfaf2c8971cf7dbcf1ea9214e124e1df25a342c3e8319c1d9213a8264926e0aef080a966cc96d7fc6f22b1a060a04455a03a632060a04455a03a6",
+				"expect": {
+					"error": "failed to decode protobuf"
+				}
+			},
+			{
+				"label": "index that is not UTF-8",
+				"plaintext": "0a055b22ff225d12020801",
+				"patch": "0a0208011274080012700a220a202b4bbaa3c337c19b43c9bf85214d48061ed2ec306fb71b3a1dcb26595eb9ea7012420a40377789b381d9a9040f5ffb3cdb85999fe08a2ede9fe912a9a2c954794f1a8b3df9c34fbe3b323342030097e0f7225c8f54a51f7783c548c9ac2a0d5730eef6961a060a04455a03a632060a04455a03a6",
+				"expect": [
+					{
+						"index": "[]",
+						"value": {
+							"timestamp": "1"
+						}
+					}
+				]
+			},
+			{
+				"label": "closed enum value outside the list",
+				"plaintext": "0a1b5b226d757465222c226140732e77686174736170702e6e6574225d1208b202050a016e184d",
+				"patch": "0a02080112950108001290010a220a20d7f47d584e048addc63129b5214f4b129d3f4624b6780d63428fc28da74517b512620a60852eb470b911c3874b6798f41f9cb6c28b91b9994b2be791e5300ba66dd4756d3da556f00360b5dc820989dc10b043ed9468a662e8f15f11c0f4e68c74c3013428b61e3f7483e32e85c3f0be659b80f52b96e230b61ce079651eba5a4e4102551a060a04455a03a632060a04455a03a6",
+				"expect": [
+					{
+						"index": "[\"mute\",\"a@s.whatsapp.net\"]",
+						"value": {
+							"marketingMessageAction": {
+								"name": "n"
+							}
+						}
+					}
+				]
+			},
+			{
+				"label": "map entries",
+				"plaintext": "0a1b5b226d757465222c226140732e77686174736170702e6e6574225d120eb2040b0a017512060a0161120162",
+				"patch": "0a02080112950108001290010a220a20f80798ffaa4c0b734c9c5b13730f444ee24faf3826fdffc7993154111afb098412620a601466c980a59bd9152501a69b9e8f8c8a4ac7edaa3c6c05ef361f73fbc7e4828b0cdf33eb2e98451e9f08fd85e2a26d28d687a0992981ef44419236ad595b2df9f802b624209e79961d52c7653fd820ed1eef17a53c25d02456dd7cb4867f7a3c1a060a04455a03a632060a04455a03a6",
+				"expect": [
+					{
+						"index": "[\"mute\",\"a@s.whatsapp.net\"]",
+						"value": {
+							"musicUserIdAction": {
+								"musicUserId": "u",
+								"musicUserIdMap": {
+									"a": "b"
+								}
+							}
+						}
+					}
+				]
+			}
+		]
+	}
 }

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { calculateAgreement, calculateSignature, expandAppStateKeys, generateContentMac, generateIndexMac, generateKeyPair, generatePatchMac, generateSnapshotMac, hkdf, LTHashAntiTampering, md5, NoiseSession, verifySignature } from '../src/Core/index.js'
+import { calculateAgreement, calculateSignature, expandAppStateKeys, generateContentMac, generateIndexMac, generateKeyPair, generatePatchMac, generateSnapshotMac, hkdf, LTHashAntiTampering, md5, NoiseSession, processAppStatePatch, processAppStateSnapshot, verifySignature } from '../src/Core/index.js'
 import { messageSecretCrypto, wasmMessageSecretCrypto } from '../src/Utils/message-secret-crypto.js'
 
 const ok = (name) => console.log('ok', name)
@@ -106,6 +106,45 @@ for (const v of vectors.noise) {
 	assert.throws(() => other.nextFrameRaw())
 }
 ok('Noise session: handshake hash, encryption, frames and transport decryption match the recorded transcripts')
+
+{
+	const { proto } = await import('protococktail')
+	const sortKeys = (v) => Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])])) : v
+	const decodeActions = (batch) => batch.actions().map((a) => {
+		const d = proto.SyncActionData.decode(a)
+		return { index: Buffer.from(d.index ?? []).toString(), value: d.value ? sortKeys(proto.SyncActionValue.toObject(d.value, { longs: String, bytes: String })) : null }
+	})
+	const outcome = (run) => {
+		try {
+			const batch = run()
+			return { version: String(batch.version), hash: hex(batch.hash), added: [...batch.addedMacs()].map(([i, v]) => [i, hex(v)]), removed: batch.removedMacs().map(hex), actions: decodeActions(batch) }
+		} catch (error) {
+			return { error: error.name, message: error.message }
+		}
+	}
+	const asMap = (record) => new Map(Object.entries(record).map(([id, value]) => [id, bin(value)]))
+	const keys = asMap(vectors.appState.keys)
+	const expected = (e) => e.error ? e : { ...e, actions: e.actions.map((a) => { const d = proto.SyncActionData.decode(bin(a)); return { index: Buffer.from(d.index ?? []).toString(), value: d.value ? sortKeys(proto.SyncActionValue.toObject(d.value, { longs: String, bytes: String })) : null } }) }
+	for (const c of vectors.appState.cases) {
+		const got = c.kind === 'snapshot'
+			? outcome(() => processAppStateSnapshot(c.name, bin(c.bytes), keys, c.validate))
+			: outcome(() => processAppStatePatch(c.name, bin(c.bytes), BigInt(c.version), bin(c.hash), keys, asMap(c.previousMacs), c.validate))
+		assert.deepEqual(got, expected(c.expect), c.label)
+	}
+	const decodeKeys = asMap(vectors.appState.decodeKey)
+	for (const c of vectors.appState.decode) {
+		let got
+		try {
+			got = decodeActions(processAppStatePatch('regular', bin(c.patch), 0n, new Uint8Array(128), decodeKeys, new Map(), false))
+		} catch (error) {
+			got = { error: error.message }
+		}
+		assert.deepEqual(got, c.expect, c.label)
+	}
+	const failure = outcome(() => processAppStateSnapshot('regular', bin(vectors.appState.cases.find((c) => c.expect.error === 'AppStateKeyNotFound').bytes), new Map(), true))
+	assert.equal(failure.error, 'AppStateKeyNotFound')
+}
+ok('app state snapshots and patches: hash, MACs, actions and every error match the recorded core outcomes')
 
 // Only src/Core reaches @whiskeysockets/baileys-core
 const walk = (dir) => readdirSync(dir).flatMap((name) => {

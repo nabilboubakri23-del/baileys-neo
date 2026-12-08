@@ -9,5 +9,5 @@ export type { ExpandedAppStateKeys } from './app-state-macs.js';
 export { calculateAgreement, calculateSignature, generateKeyPair, verifySignature } from './curve.js';
 export type { CurveKeyPair } from './curve.js';
 export { NoiseSession } from './noise.js';
-export { processAppStatePatch, processAppStateSnapshot } from '@whiskeysockets/baileys-core';
+export { AppStateBatch, processAppStatePatch, processAppStateSnapshot } from './app-state-sync.js';
 export { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '@whiskeysockets/baileys-core';
