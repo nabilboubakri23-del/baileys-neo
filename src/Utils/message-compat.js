@@ -320,13 +320,13 @@ export const buildAdvancedMessage = (spec, { types = {} } = {}) => {
  */
 export const createMessageCompat = (sock, { types: initialTypes = {} } = {}) => {
     if (!sock || typeof sock.sendMessage !== 'function' || typeof sock.relayMessage !== 'function') {
-        throw new TypeError('createMessageCompat needs a socket with sendMessage and relayMessage');
+        throw new Boom('createMessageCompat needs a socket with sendMessage and relayMessage', { statusCode: 400 });
     }
     const types = {};
     const register = (name, build) => {
-        if (!nonEmptyString(name)) throw new TypeError('registerType needs a type name');
-        if (typeof build !== 'function') throw new TypeError(`registerType("${name}") needs a build function`);
-        if (BUILDERS[name] || ALIASES[name]) throw new TypeError(`"${name}" is a built-in type`);
+        if (!nonEmptyString(name)) throw new Boom('registerType needs a type name', { statusCode: 400 });
+        if (typeof build !== 'function') throw new Boom(`registerType("${name}") needs a build function`, { statusCode: 400 });
+        if (BUILDERS[name] || ALIASES[name]) throw new Boom(`"${name}" is a built-in type`, { statusCode: 400 });
         types[name] = build;
     };
     for (const [name, build] of Object.entries(initialTypes)) register(name, build);
@@ -400,7 +400,7 @@ const dropEmpty = spec => Object.fromEntries(Object.entries(spec).filter(([, val
  * Replies come back as { type: 'reply', kind, id, text }.
  */
 export const parseAdvancedMessage = msg => {
-    if (!msg || typeof msg !== 'object') throw new TypeError('parseAdvancedMessage expects a message object');
+    if (!msg || typeof msg !== 'object') throw new Boom('parseAdvancedMessage expects a message object', { statusCode: 400 });
     const root = 'key' in msg || 'message' in msg ? msg.message : msg;
     const { content } = unwrapMessage(root || {});
     const node = content || {};

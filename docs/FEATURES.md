@@ -29,12 +29,12 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Groups | Groups and communities | 42 | 42 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
-| Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 6 | 5 | 16 |
+| Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 27 | 0 | 0 |
 | Database | SQLite session storage and the in-memory store | 2 | 2 | 0 | 0 |
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 10 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **311** | **5** | **24** |
+| **Total** | | **340** | **332** | **0** | **8** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -55,7 +55,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | 9 | Interactive | Done: [reference](api/interactive.md) and `test/interactive-api.test.mjs` |
 | 10 | Plugins | Done: [reference](api/plugins.md) and `test/plugins-api.test.mjs` |
 | 11 | Monitoring | Done: [reference](api/monitoring.md) and `test/monitoring-api.test.mjs` |
-| 12 | Advanced | Business catalog and raw query methods lack reference and tests |
+| 12 | Advanced | Done: [reference](api/advanced.md) and `test/advanced-api.test.mjs` |
 | 13 | Compatibility | Server props and platform ids are undocumented |
 
 ## Connection
@@ -420,34 +420,36 @@ Reference: [Account and Chats](api/account.md). Tests: `test/account-api.test.mj
 
 Message compatibility layer, inspector, business catalog, raw queries.
 
+Reference: [Advanced](api/advanced.md). Tests: `test/advanced-api.test.mjs`, `test/message-compat.test.mjs`, `test/message-inspector.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
-| `createCallLink` | sock | No | No | No | Gap |
-| `executeUSyncQuery` | sock | No | No | No | Gap |
-| `getBotListV2` | sock | No | No | No | Gap |
-| `getCatalog` | sock | No | No | No | Gap |
-| `getCollections` | sock | No | No | No | Gap |
-| `getOrderDetails` | sock | No | No | No | Gap |
+| `createCallLink` | sock | Yes | Yes | No | Complete |
+| `executeUSyncQuery` | sock | Yes | Yes | No | Complete |
+| `getBotListV2` | sock | Yes | Yes | No | Complete |
+| `getCatalog` | sock | Yes | Yes | No | Complete |
+| `getCollections` | sock | Yes | Yes | No | Complete |
+| `getOrderDetails` | sock | Yes | Yes | No | Complete |
 | `messageCompat` | sock | Yes | Yes | No | Complete |
-| `productCreate` | sock | No | No | No | Gap |
-| `productDelete` | sock | No | No | No | Gap |
-| `productUpdate` | sock | No | No | No | Gap |
+| `productCreate` | sock | Yes | Yes | No | Complete |
+| `productDelete` | sock | Yes | Yes | No | Complete |
+| `productUpdate` | sock | Yes | Yes | No | Complete |
 | `query` | sock | Yes | Yes | No | Complete |
-| `removeCoverPhoto` | sock | No | No | No | Gap |
+| `removeCoverPhoto` | sock | Yes | Yes | No | Complete |
 | `sendAdvancedMessage` | sock | Yes | Yes | No | Complete |
-| `sendNode` | sock | Yes | No | No | Partial |
-| `sendPeerDataOperationMessage` | sock | No | No | No | Gap |
-| `sendRawMessage` | sock | Yes | No | No | Partial |
-| `updateBussinesProfile` | sock | No | No | No | Gap |
-| `updateCoverPhoto` | sock | No | No | No | Gap |
-| `ADVANCED_MESSAGE_TYPES` | Utils | No | Yes | No | Partial |
-| `buildAdvancedMessage` | Utils | No | Yes | No | Partial |
-| `createMessageCompat` | Utils | No | Yes | No | Partial |
+| `sendNode` | sock | Yes | Yes | No | Complete |
+| `sendPeerDataOperationMessage` | sock | Yes | Yes | No | Complete |
+| `sendRawMessage` | sock | Yes | Yes | No | Complete |
+| `updateBussinesProfile` | sock | Yes | Yes | No | Complete |
+| `updateCoverPhoto` | sock | Yes | Yes | No | Complete |
+| `ADVANCED_MESSAGE_TYPES` | Utils | Yes | Yes | No | Complete |
+| `buildAdvancedMessage` | Utils | Yes | Yes | No | Complete |
+| `createMessageCompat` | Utils | Yes | Yes | No | Complete |
 | `formatInspection` | Utils | Yes | Yes | No | Complete |
-| `inspectContextInfo` | Utils | No | No | No | Gap |
-| `inspectMedia` | Utils | No | No | No | Gap |
+| `inspectContextInfo` | Utils | Yes | Yes | No | Complete |
+| `inspectMedia` | Utils | Yes | Yes | No | Complete |
 | `inspectMessage` | Utils | Yes | Yes | Yes | Complete |
-| `LT_HASH_ANTI_TAMPERING` | Utils | No | No | No | Gap |
+| `LT_HASH_ANTI_TAMPERING` | Utils | Yes | Yes | No | Complete |
 | `parseAdvancedMessage` | Utils | Yes | Yes | No | Complete |
 
 ## Database

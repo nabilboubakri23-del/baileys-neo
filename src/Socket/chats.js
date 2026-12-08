@@ -639,7 +639,14 @@ export const makeChatsSocket = (config) => {
         const child = getBinaryNodeChild(result, 'picture');
         return child?.attrs?.url;
     };
+    /** A call link for an audio or video call; `event.startTime` (seconds) schedules it. Returns the link token. */
     const createCallLink = async (type, event, timeoutMs) => {
+        if (type !== 'audio' && type !== 'video') {
+            throw new Boom(`createCallLink: type must be 'audio' or 'video', got ${String(type)}`, { statusCode: 400 });
+        }
+        if (event !== undefined && !Number.isFinite(Number(event?.startTime))) {
+            throw new Boom('createCallLink: event must be { startTime } in seconds', { statusCode: 400 });
+        }
         const result = await query({
             tag: 'call',
             attrs: {

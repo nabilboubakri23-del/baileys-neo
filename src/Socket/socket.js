@@ -307,9 +307,13 @@ export const makeSocket = (config) => {
         // Persist new signed pre-key in creds
         ev.emit('creds.update', { signedPreKey: skey });
     };
+    /** Runs a USync query (device lists, contacts, status, LIDs ...) and returns its parsed result. */
     const executeUSyncQuery = async (usyncQuery) => {
+        if (!Array.isArray(usyncQuery?.protocols) || !Array.isArray(usyncQuery?.users)) {
+            throw new Boom('executeUSyncQuery needs a USyncQuery', { statusCode: 400 });
+        }
         if (usyncQuery.protocols.length === 0) {
-            throw new Boom('USyncQuery must have at least one protocol');
+            throw new Boom('USyncQuery must have at least one protocol', { statusCode: 400 });
         }
         // todo: validate users, throw WARNING on no valid users
         // variable below has only validated users
