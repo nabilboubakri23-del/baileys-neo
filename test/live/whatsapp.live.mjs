@@ -11,6 +11,7 @@
 //   NEO_LIVE_PAYMENTS=1                        also send payment invitation and invoice
 //   NEO_LIVE_KEEP_JID=...                      chat with disappearing messages for Keep in Chat
 //   NEO_LIVE_REPORT=./live-report.json         write the results as JSON
+//   NEO_LIVE_GROUP_JID=1203...@g.us            also send the priority features to a test group
 //   NEO_LIVE_ONLY=carousel,keep in chat        run only these checks (names as in the report)
 //
 //   npm run test:live
@@ -22,6 +23,7 @@
 // report: confirm them on the receiving phone before recording them in COMPATIBILITY.md.
 // Use dedicated test numbers: automated traffic can get a number restricted.
 import { writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import makeWASocket, { Browsers, DisconnectReason, getContentType, inspectMessage, jidNormalizedUser, useSingleFileAuthState, WAMessageStatus } from '../../src/index.js'
 
 const env = process.env
@@ -132,31 +134,43 @@ await check('ephemeral wrapper', targetJid, { text: 'Baileys-Neo live check: eph
 
 // priority features: acceptance and delivery are automatic, the display is confirmed on the phone
 const quickReply = (text, id) => ({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: text, id }) })
-await check('native flow', targetJid, {
-	text: 'Baileys-Neo live check: native flow',
-	interactiveButtons: [quickReply('Ping', '.ping')]
-}, '*', true)
-await check('interactive as template', targetJid, {
-	text: 'Baileys-Neo live check: interactive as template',
-	interactiveButtons: [{ text: 'Menu', id: '.menu' }],
-	interactiveAsTemplate: true
-}, '*', true)
-await check('carousel', targetJid, {
+const cardImage = fileURLToPath(new URL('./fixtures/card.jpg', import.meta.url))
+const carousel = (title, withImage) => ({
 	interactiveMessage: {
-		title: 'Baileys-Neo live check: carousel',
+		title,
 		footer: 'Baileys-Neo',
 		carouselMessage: {
 			cards: ['A', 'B'].map(card => ({
-				header: { title: `Card ${card}` },
+				header: withImage ? { title: `Card ${card}`, imageMessage: { url: cardImage } } : { title: `Card ${card}` },
 				body: { text: `Card ${card} body` },
 				footer: { text: 'Baileys-Neo' },
 				nativeFlowMessage: { buttons: [quickReply('Select', `.card_${card}`)] }
 			}))
 		}
 	}
-}, '*', true)
-await check('ai rich: table', targetJid, jid => sender.sock.sendTable(jid, 'Baileys-Neo live check', ['Feature', 'Status'], [['Table', 'sent'], ['Rows', '2']]), '*', true)
-await check('ai rich: code block', targetJid, jid => sender.sock.sendCodeBlock(jid, 'console.log("Baileys-Neo live check")'), '*', true)
+})
+/**
+ * Priority features to one chat. `suffix` names the chat in the report (for example ' (group)').
+ */
+const priority = async (jid, suffix = '') => {
+	await check(`native flow${suffix}`, jid, {
+		text: 'Baileys-Neo live check: native flow',
+		interactiveButtons: [quickReply('Ping', '.ping')]
+	}, '*', true)
+	await check(`interactive as template${suffix}`, jid, {
+		text: 'Baileys-Neo live check: interactive as template',
+		interactiveButtons: [{ text: 'Menu', id: '.menu' }],
+		interactiveAsTemplate: true
+	}, '*', true)
+	await check(`carousel${suffix}`, jid, carousel('Baileys-Neo live check: carousel', false), '*', true)
+	// WhatsApp clients may only draw carousel cards that carry a media header
+	await check(`carousel (image cards)${suffix}`, jid, carousel('Baileys-Neo live check: carousel with images', true), '*', true)
+	await check(`ai rich: table${suffix}`, jid, to => sender.sock.sendTable(to, 'Baileys-Neo live check', ['Feature', 'Status'], [['Table', 'sent'], ['Rows', '2']]), '*', true)
+	await check(`ai rich: code block${suffix}`, jid, to => sender.sock.sendCodeBlock(to, 'console.log("Baileys-Neo live check")'), '*', true)
+}
+await priority(targetJid)
+// some interactive formats behave differently in groups: repeat them in a test group when given
+if (env.NEO_LIVE_GROUP_JID) await priority(env.NEO_LIVE_GROUP_JID, ' (group)')
 if (text) await check('reaction', targetJid, { react: { text: '✅', key: text.key } })
 if (env.NEO_LIVE_KEEP_JID) {
 	const kept = await check('keep target', env.NEO_LIVE_KEEP_JID, { text: `Keep in Chat target ${stamp}` })

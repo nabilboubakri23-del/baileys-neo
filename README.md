@@ -57,7 +57,7 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.15.1
+npm install github:nabilboubakri23-del/baileys-neo#v2.16.0
 ```
 
 **Requirements**
@@ -1849,7 +1849,7 @@ NEO_LIVE_RECEIVER_SESSION=./receiver.json NEO_LIVE_RECEIVER_KEY=... npm run test
 
 Each account gets its own file (default `./live-<phone>.json`) and its own key, printed once after pairing succeeds. The script never opens an existing file with a new key, and a failed pairing leaves no file behind.
 
-Priority features (AI rich responses, native flow, carousel, payments, Keep in Chat, interactive as template) are marked `visual` in the report: their display is confirmed on the receiving phone before the result is recorded in [COMPATIBILITY.md](COMPATIBILITY.md#live-verification-priority). `NEO_LIVE_ONLY` runs a subset by name.
+Priority features (AI rich responses, native flow, carousel, payments, Keep in Chat, interactive as template) are marked `visual` in the report: their display is confirmed on the receiving phone before the result is recorded in [COMPATIBILITY.md](COMPATIBILITY.md#live-verification-priority). `NEO_LIVE_ONLY` runs a subset by name. `NEO_LIVE_GROUP_JID` repeats the priority features in a test group; carousels are sent with and without image cards.
 
 `main` is protected: every change goes through a pull request and merges only when all CI checks pass.
 
@@ -1864,7 +1864,7 @@ The suites cover the auth states, image and FFmpeg backends, the media engine, t
 Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.15.1
+npm install github:nabilboubakri23-del/baileys-neo#v2.16.0
 ```
 
 ---
