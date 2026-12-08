@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
-import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '@whiskeysockets/baileys-core';
+import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '../Core/index.js';
 import { addressToString, createSenderKeyDistribution, decrypt, deleteSession as deleteSignalSessions, encrypt, groupDecrypt, groupEncrypt, isSignalError, parseAddress, processPreKeyBundle, processSenderKeyDistribution, senderKeyId } from 'libsignal';
 import { hasOpenLegacySession, hasOpenSession, isLegacySessionRecord, legacySkippedKeyLimit, toStoredSession as toLegacyRow, toTypedRecord } from 'libsignal/session-format';
 import { proto } from 'protococktail';

@@ -4,6 +4,18 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## Unreleased
+
+Independence from `@whiskeysockets/baileys-core`, steps 1 and 2 (see [docs/INDEPENDENCE.md](docs/INDEPENDENCE.md)). By NABIL (NEO). No payload sent to WhatsApp changed.
+
+### Added
+- `src/Core`: the one module through which the library reaches cryptography and protocol primitives. No other file imports `@whiskeysockets/baileys-core`; `test/core-native.test.mjs` enforces it.
+- `test/core/vectors.json`: known-answer vectors recorded from `@whiskeysockets/baileys-core` 0.6.0, so the native code stays checked after the package is gone.
+
+### Changed
+- `md5`, `hkdf`, the LTHash, app state key expansion and the content, index, snapshot and patch MACs run on `node:crypto` in `src/Core`, byte for byte as before.
+- Message-secret crypto (poll votes, reactions, comments, event responses, edits, bot replies) always runs on `node:crypto`. An unknown use case is a 400 error, as the WASM core refused it. `wasmMessageSecretCrypto` is now always `undefined` and deprecated.
+
 ## 2.18.0
 
 Released by NABIL (NEO). Phase 2: API completeness. Every category of the feature inventory was reviewed: all 340 public APIs are documented, tested and have defined errors (57 were at the start). No payload sent to WhatsApp changed; protocol snapshots are unchanged.
