@@ -6,6 +6,12 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3 release hardening. By NABIL (NEO).
+
+### Fixed
+- CI installs a pinned Linux x64 FFmpeg 7.0.2 binary from the `b6.1.1` GitHub asset and verifies its SHA-256 before execution. Download retries are bounded; FFmpeg tests remain mandatory. The workflow no longer depends on parsing a mutable upstream README.
+- Rich helpers preserve the enumerable `messageId` property in 2.x, including object spread and JSON serialization, while returning a `WAMessage`. Regression tests cover all three access forms; `key.id` is the preferred API.
+
 Phase 3.7, standalone consumer verification. By NABIL (NEO). The consumer project installs Baileys-Neo independently from GitHub and from the packed npm artifact.
 
 ### Added

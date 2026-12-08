@@ -27,9 +27,20 @@ import { makeNewsletterSocket } from './newsletter.js';
 const getButtonType = getInteractiveBizType;
 /** Baileys-Neo: ai / secureMetaServiceLabel nodes (see Utils/message-labels.js). */
 const getLabelNodes = (jid, content, message) => getMessageLabelNodes(jid, content, message, { hasBizNode: !!getButtonType(message) });
-// Baileys-Neo (NABIL): the AI rich helpers resolved to `{ message, messageId }` before they returned a
-// WAMessage; `messageId` stays readable (not enumerable) so that code keeps working. Deprecated.
-const withMessageId = (msg) => Object.defineProperty(msg, 'messageId', { get: () => msg.key.id, enumerable: false, configurable: true });
+// Maintained by NABIL (NEO): rich helpers previously returned `{ message, messageId }`.
+// Keep the deprecated id enumerable in 2.x so object spread and JSON retain it; prefer key.id.
+const withMessageId = (msg) => {
+    Object.defineProperty(msg, 'messageId', { get: () => msg.key.id, enumerable: true, configurable: true });
+    // Protobuf's inherited toJSON serializes schema fields only, so retain the alias explicitly.
+    if (typeof msg.toJSON === 'function') {
+        const toJSON = msg.toJSON.bind(msg);
+        Object.defineProperty(msg, 'toJSON', {
+            value: () => ({ ...toJSON(), messageId: msg.key.id }),
+            configurable: true
+        });
+    }
+    return msg;
+};
 const { AssociationType } = proto.MessageAssociation;
 const NEWSLETTER_MEDIA_TYPES = new Set([
     'audio',

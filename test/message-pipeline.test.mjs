@@ -84,7 +84,10 @@ const { sock } = e2e
 	const table = await sock.sendTable(PEER, 'Plans', ['Plan', 'Price'], [['Pro', '9']])
 	assert.ok(table.key?.id && table.message?.botForwardedMessage, 'a WAMessage')
 	assert.equal(table.messageId, table.key.id, 'messageId kept')
-	assert.equal(Object.keys(table).includes('messageId'), false, 'messageId is not enumerable')
+	// NABIL (NEO): preserve the enumerable id returned by the 2.x rich helpers, not just direct access.
+	assert.equal(Object.keys(table).includes('messageId'), true, 'legacy messageId remains enumerable')
+	assert.equal({ ...table }.messageId, table.key.id, 'object spread retains the legacy messageId')
+	assert.equal(JSON.parse(JSON.stringify(table)).messageId, table.key.id, 'JSON retains the legacy messageId')
 	const appended = await own
 	assert.equal(appended.messages[0].key.id, table.key.id, 'own-message event for an AI rich helper')
 

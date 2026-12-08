@@ -31,12 +31,24 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
 
-      # Baileys-Neo (NABIL): FFmpeg comes from a prebuilt binary, not the apt mirror, whose
-      # timeouts let the FFmpeg suite skip on Node 20. REQUIRE_FFMPEG turns a skip into a failure.
+      # Maintained by NABIL (NEO): pin the Linux x64 FFmpeg 7.0.2 binary and its SHA-256.
+      # The b6.1.1 asset contains 7.0.2; no mutable upstream README or apt mirror is used.
+      # REQUIRE_FFMPEG below makes a missing binary fail rather than silently skip tests.
       - name: Install FFmpeg
-        uses: FedericoCarboni/setup-ffmpeg@v3
-        with:
-          ffmpeg-version: release
+        env:
+          FFMPEG_URL: https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-x64.gz
+          FFMPEG_SHA256: bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/neo-ffmpeg"
+          mkdir -p "$install_dir"
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+            --connect-timeout 15 --max-time 120 --output "$install_dir/ffmpeg.gz" "$FFMPEG_URL"
+          printf '%s  %s\n' "$FFMPEG_SHA256" "$install_dir/ffmpeg.gz" | sha256sum --check --strict
+          gzip --decompress --stdout "$install_dir/ffmpeg.gz" > "$install_dir/ffmpeg"
+          chmod +x "$install_dir/ffmpeg"
+          "$install_dir/ffmpeg" -version
+          echo "$install_dir" >> "$GITHUB_PATH"
 
       - name: Install dependencies
         run: npm ci
