@@ -11,11 +11,15 @@
 //   NEO_LIVE_PAYMENTS=1                        also send payment invitation and invoice
 //   NEO_LIVE_KEEP_JID=...                      chat with disappearing messages for Keep in Chat
 //   NEO_LIVE_REPORT=./live-report.json         write the results as JSON
+//   NEO_LIVE_ONLY=carousel,keep in chat        run only these checks (names as in the report)
 //
 //   npm run test:live
 //
-// Statuses: received (the receiver got it as the expected type), delivered (delivery receipt),
+// Statuses: received (the receiver got it as the expected message type), delivered (delivery receipt),
 // server ack, sent (no acknowledgement in time), fail (sendMessage threw or the wrong type arrived).
+// Acceptance is automatic; how a message is displayed is not. Priority features (AI rich responses,
+// native flow, carousel, payments, Keep in Chat, interactive as template) are marked `visual` in the
+// report: confirm them on the receiving phone before recording them in COMPATIBILITY.md.
 // Use dedicated test numbers: automated traffic can get a number restricted.
 import { writeFileSync } from 'node:fs'
 import makeWASocket, { Browsers, DisconnectReason, getContentType, inspectMessage, jidNormalizedUser, useSingleFileAuthState, WAMessageStatus } from '../../src/index.js'
@@ -27,6 +31,9 @@ if (!env.NEO_LIVE_SESSION || !(env.NEO_LIVE_JID || env.NEO_LIVE_RECEIVER_SESSION
 }
 
 const WAIT_MS = 30_000
+const PACE_MS = 2_000
+const PREREQUISITES = new Set(['text', 'keep target'])
+const only = env.NEO_LIVE_ONLY ? new Set(env.NEO_LIVE_ONLY.split(',').map(name => name.trim())) : undefined
 const silent = { level: 'silent', child() { return this }, trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {} }
 
 /** Open a paired session; rejects when it needs pairing or was logged out. */
@@ -78,14 +85,18 @@ receiver?.sock.ev.on('messages.upsert', ({ messages }) => {
 const results = []
 /**
  * Send one feature and follow it through ack, delivery and (with a receiver) arrival.
- * @param expectType message type the receiver must see, or undefined to skip the receive check
+ * @param content sendMessage content, or a function that sends and returns `{ key }` or `{ messageId }`
+ * @param expectType message type the receiver must see, '*' for any type (recorded), undefined to skip
+ * @param visual true when the display must still be confirmed on the receiving phone
  */
-const check = async (name, jid, content, expectType) => {
+const check = async (name, jid, content, expectType, visual = false) => {
+	// prerequisites of other checks always run
+	if (only && !only.has(name) && !PREREQUISITES.has(name)) return
 	const started = Date.now()
-	const row = { name, status: 'fail', ms: 0 }
+	const row = { name, status: 'fail', ms: 0, visual }
 	try {
-		const sent = await sender.sock.sendMessage(jid, content)
-		const id = sent?.key?.id
+		const sent = typeof content === 'function' ? await content(jid) : await sender.sock.sendMessage(jid, content)
+		const id = sent?.key?.id ?? sent?.messageId
 		const receiving = receiver && expectType && jid === targetJid
 		const [ack, delivered, arrived] = await Promise.all([
 			waitFor(id, 'ack'),
@@ -94,8 +105,9 @@ const check = async (name, jid, content, expectType) => {
 		])
 		if (receiving && arrived) {
 			row.received = arrived
-			row.status = arrived === expectType ? 'received' : 'fail'
-			if (arrived !== expectType) row.error = `expected ${expectType}, received ${arrived}`
+			const matches = expectType === '*' || arrived === expectType
+			row.status = matches ? 'received' : 'fail'
+			if (!matches) row.error = `expected ${expectType}, received ${arrived}`
 		}
 		else row.status = delivered ? 'delivered' : ack ? 'server ack' : 'sent'
 		row.id = id
@@ -108,29 +120,54 @@ const check = async (name, jid, content, expectType) => {
 	}
 	finally {
 		row.ms = Date.now() - started
+		await new Promise(resolve => setTimeout(resolve, PACE_MS))
 	}
 }
 
 const stamp = new Date().toISOString()
 const text = await check('text', targetJid, { text: `Baileys-Neo live check ${stamp}` }, 'extendedTextMessage')
-await check('native flow buttons', targetJid, {
-	interactiveButtons: [{ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: 'Ping', id: '.ping' }) }],
-	text: 'Baileys-Neo live check: buttons'
-})
 await check('poll', targetJid, { poll: { name: 'Baileys-Neo live check', values: ['A', 'B'], selectableCount: 1 } })
 await check('flow reply', targetJid, { flowReply: { id: '.ping', text: 'Ping' } }, 'interactiveResponseMessage')
 await check('ephemeral wrapper', targetJid, { text: 'Baileys-Neo live check: ephemeral', ephemeral: true })
+
+// priority features: acceptance and delivery are automatic, the display is confirmed on the phone
+const quickReply = (text, id) => ({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: text, id }) })
+await check('native flow', targetJid, {
+	text: 'Baileys-Neo live check: native flow',
+	interactiveButtons: [quickReply('Ping', '.ping')]
+}, '*', true)
+await check('interactive as template', targetJid, {
+	text: 'Baileys-Neo live check: interactive as template',
+	interactiveButtons: [{ text: 'Menu', id: '.menu' }],
+	interactiveAsTemplate: true
+}, '*', true)
+await check('carousel', targetJid, {
+	interactiveMessage: {
+		title: 'Baileys-Neo live check: carousel',
+		footer: 'Baileys-Neo',
+		carouselMessage: {
+			cards: ['A', 'B'].map(card => ({
+				header: { title: `Card ${card}` },
+				body: { text: `Card ${card} body` },
+				footer: { text: 'Baileys-Neo' },
+				nativeFlowMessage: { buttons: [quickReply('Select', `.card_${card}`)] }
+			}))
+		}
+	}
+}, '*', true)
+await check('ai rich: table', targetJid, jid => sender.sock.sendTable(jid, 'Baileys-Neo live check', ['Feature', 'Status'], [['Table', 'sent'], ['Rows', '2']]), '*', true)
+await check('ai rich: code block', targetJid, jid => sender.sock.sendCodeBlock(jid, 'console.log("Baileys-Neo live check")'), '*', true)
 if (text) await check('reaction', targetJid, { react: { text: '✅', key: text.key } })
 if (env.NEO_LIVE_KEEP_JID) {
 	const kept = await check('keep target', env.NEO_LIVE_KEEP_JID, { text: `Keep in Chat target ${stamp}` })
 	if (kept) {
-		await check('keep in chat', env.NEO_LIVE_KEEP_JID, { keepInChat: kept.key })
-		await check('keep in chat (undo)', env.NEO_LIVE_KEEP_JID, { keepInChat: kept.key, undo: true })
+		await check('keep in chat', env.NEO_LIVE_KEEP_JID, { keepInChat: kept.key }, undefined, true)
+		await check('keep in chat (undo)', env.NEO_LIVE_KEEP_JID, { keepInChat: kept.key, undo: true }, undefined, true)
 	}
 }
 if (env.NEO_LIVE_PAYMENTS) {
-	await check('payment invitation', targetJid, { paymentInvite: { service: 'UPI', expiry: 3600 } }, 'paymentInviteMessage')
-	await check('invoice', targetJid, { invoice: { note: 'Baileys-Neo live check', token: `INV-${Date.now()}` } }, 'invoiceMessage')
+	await check('payment invitation', targetJid, { paymentInvite: { service: 'UPI', expiry: 3600 } }, 'paymentInviteMessage', true)
+	await check('invoice', targetJid, { invoice: { note: 'Baileys-Neo live check', token: `INV-${Date.now()}` } }, 'invoiceMessage', true)
 }
 
 for (const side of [sender, receiver].filter(Boolean)) {

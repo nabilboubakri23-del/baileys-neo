@@ -1,6 +1,7 @@
 # Baileys-Neo protocol compatibility watch. Maintained by NABIL (NEO).
 # Weekly: payload shapes against the recorded snapshots, and the bundled WhatsApp Web version
-# against the one WhatsApp serves. A newer version is reported as a warning in the run summary.
+# against the one WhatsApp serves. A newer version opens one review issue (label protocol-drift);
+# the code is never updated automatically.
 name: Protocol watch
 
 on:
@@ -10,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   protocol:
@@ -25,4 +27,27 @@ jobs:
       - name: Payload shapes
         run: node test/protocol-compat.test.mjs
       - name: WhatsApp Web version drift
+        id: drift
         run: npm run protocol:drift
+      - name: Open or update the review issue
+        if: steps.drift.outputs.drift == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLED: ${{ steps.drift.outputs.bundled }}
+          LIVE: ${{ steps.drift.outputs.live }}
+        run: |
+          gh label create protocol-drift --color d93f0b --description "WhatsApp Web version drift to review" --force
+          body="WhatsApp Web serves **$LIVE**; Baileys-Neo bundles **$BUNDLED**.
+
+          This is a signal to review, not an automatic update. Follow [Handling a drift warning](../blob/main/COMPATIBILITY.md#handling-a-drift-warning):
+
+          - [ ] Review known protocol changes between the two versions
+          - [ ] Run the live check with the new version, including every ◎ feature
+          - [ ] Record the results in COMPATIBILITY.md
+          - [ ] Update src/Defaults (and snapshots if payloads change on purpose) in a pull request that passes CI"
+          existing=$(gh issue list --label protocol-drift --state open --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Still drifting: WhatsApp Web $LIVE, bundled $BUNDLED."
+          else
+            gh issue create --title "Protocol drift: WhatsApp Web $LIVE (bundled $BUNDLED)" --label protocol-drift --body "$body"
+          fi

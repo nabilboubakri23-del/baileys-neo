@@ -10,7 +10,7 @@ This document states, for every message feature, how it is verified and the know
 | Column | Meaning |
 | --- | --- |
 | **Payload** | Built through the real builders, round-tripped through the bundled WAProto with no dropped field, and matched against a recorded shape snapshot (`test/protocol/snapshots.json`). Every row passes. |
-| **Live** | Sent to WhatsApp servers by the live check (`npm run test:live`) and acknowledged. The result is recorded with the date and the WhatsApp Web version the socket reported. |
+| **Live** | Sent to WhatsApp servers by the live check (`npm run test:live`). Recorded as the date, the WhatsApp Web version and the furthest status reached (`server ack`, `delivered`, `received`). Features marked ◎ also need their display confirmed on the receiving phone; the entry then ends with `displayed` or `not displayed` and the client. A payload that builds is not proof that WhatsApp accepts or displays it: until this column is filled, a feature is unverified. |
 | **Renders on** | Known client limits. "All" means every current official client: Android, iOS, Web and Desktop. |
 
 Live results are only recorded from real runs. A row marked *pending* has not been run against WhatsApp yet; it is not a claim that the feature fails.
@@ -26,7 +26,31 @@ WhatsApp changes its protocol without notice. Three checks guard against silent 
 | Version drift | A newer WhatsApp Web version than the one bundled in `src/Defaults` | `npm run protocol:drift`; weekly in the **Protocol watch** workflow |
 | Stanza attributes | Attributes WhatsApp expects beside a payload (for example `edit="7"` when a sender releases a keep) | Same suite |
 
-When drift is reported, run the live check against the new version before updating `src/Defaults` and the snapshots.
+### Handling a drift warning
+
+A drift warning is a signal to review, never an automatic update. Protocol watch does not change the code; it opens (or updates) one issue labelled `protocol-drift`. The bundled version changes only through a pull request that:
+
+1. Reads the changes between the two versions where they are known (other forks, WAProto updates).
+2. Runs the full live check with the new version (`version: [...]` in the socket config) on the test accounts, including every ◎ feature.
+3. Records the results in this file and updates `src/Defaults` and, when payloads change on purpose, the snapshots (`npm run protocol:update`).
+4. Passes CI. `main` is protected: nothing merges without the required checks.
+
+Until then, consumers who need the newest version can pass it themselves with `fetchLatestWaWebVersion()`; that choice stays theirs.
+
+## Live verification priority
+
+These features carry the highest risk that a correct payload is still refused or shown as unsupported. They are checked first and marked ◎ below.
+
+| Feature | Live check name | What to confirm on the phone |
+| --- | --- | --- |
+| AI rich responses | `ai rich: table`, `ai rich: code block` | Table and code render as rich content, not as plain or unsupported text |
+| Native flow | `native flow` | Button visible and tappable; the tap arrives as a reply |
+| Carousel | `carousel` | Cards swipe; each card's button works |
+| Payment messages | `payment invitation`, `invoice` (`NEO_LIVE_PAYMENTS=1`) | Shown on a payments-enabled account; placeholder elsewhere |
+| Keep in Chat | `keep in chat`, `keep in chat (undo)` (`NEO_LIVE_KEEP_JID`) | Bookmark icon appears, then clears on undo |
+| Interactive as template | `interactive as template` | Button visible on Android, iOS and Web |
+
+Run only these with `NEO_LIVE_ONLY="ai rich: table,ai rich: code block,native flow,carousel,interactive as template"`.
 
 ## Standard messages
 
@@ -38,7 +62,7 @@ When drift is reported, run the live check against the new version before updati
 | Poll | `poll` | Yes | pending | All |
 | Edit, delete, pin | `edit`, `delete`, `pin` | Yes | pending | All |
 | Disappearing messages | `disappearingMessagesInChat`, `ephemeral` | Yes | pending | All |
-| Keep in Chat | `keepInChat`, `undo` | Yes | pending | Chats with disappearing messages only. Sent with `decrypt-fail="hide"`; releasing a keep on one's own message adds `edit="7"`, as WhatsApp Web does |
+| ◎ Keep in Chat | `keepInChat`, `undo` | Yes | pending | Chats with disappearing messages only. Sent with `decrypt-fail="hide"`; releasing a keep on one's own message adds `edit="7"`, as WhatsApp Web does |
 | View once (v1, v2, v2 extension) | `viewOnce`, `viewOnceV2`, `viewOnceV2Extension` | Yes | pending | Mobile clients open view-once media; Web and Desktop show a placeholder |
 | Spoiler | `spoiler` | Yes | pending | Recent clients; older ones show the content as unsupported |
 | AI icon | `ai` | Yes | pending | Private chats only |
@@ -47,15 +71,15 @@ When drift is reported, run the live check against the new version before updati
 
 | Feature | API | Payload | Live | Renders on |
 | --- | --- | --- | --- | --- |
-| Native flow buttons (quick reply, URL, copy, call) | `interactiveButtons`, `interactiveMessage` | Yes | pending | Rendering of interactive messages from non-business accounts varies by client and region |
+| ◎ Native flow buttons (quick reply, URL, copy, call) | `interactiveButtons`, `interactiveMessage` | Yes | pending | Rendering of interactive messages from non-business accounts varies by client and region |
 | List (single select) | `interactiveMessage` | Yes | pending | Same as native flow buttons |
-| Carousel | `interactiveMessage.carouselMessage` | Yes | pending | Mobile clients |
-| Interactive as template | `interactiveAsTemplate` | Yes | pending | Same as native flow buttons |
+| ◎ Carousel | `interactiveMessage.carouselMessage` | Yes | pending | Mobile clients |
+| ◎ Interactive as template | `interactiveAsTemplate` | Yes | pending | Same as native flow buttons |
 | Album | `album` | Yes | pending | All |
 | Event | `event` | Yes | pending | All |
 | Sticker pack | `makeStickerPack` | Yes | pending | Recent mobile clients |
 | Group status | `groupStatus` | Yes | pending | Recent clients |
-| AI rich responses (tables, code, lists, links) | `AIRich`, rich content | Yes | pending | Recent clients |
+| ◎ AI rich responses (tables, code, lists, links) | `AIRich`, rich content | Yes | pending | Recent clients |
 | Replies to interactive messages | `flowReply`, `buttonReply`, `listReply`, `parseFlowReply` | Yes | pending | Read on every client; sending replies is for tests and bot-to-bot flows |
 
 ## Commerce and payments
@@ -64,8 +88,8 @@ When drift is reported, run the live check against the new version before updati
 | --- | --- | --- | --- | --- |
 | Product | `productMessage` | Yes | pending | All; the product must exist in the sender's catalog for checkout |
 | Payment request | `requestPaymentMessage`, `requestPaymentFrom` | Yes | pending | Accounts with WhatsApp payments active (UPI India, PIX Brazil) |
-| Payment invitation | `paymentInvite`, `paymentInviteServiceType` | Yes | pending | Same as payment request |
-| Invoice | `invoice`, `invoiceNote` | Yes | pending | Same as payment request; other clients show an unsupported-message placeholder |
+| ◎ Payment invitation | `paymentInvite`, `paymentInviteServiceType` | Yes | pending | Same as payment request |
+| ◎ Invoice | `invoice`, `invoiceNote` | Yes | pending | Same as payment request; other clients show an unsupported-message placeholder |
 
 `getPaymentSupport(service)` returns the known regions and status of each payment service.
 
@@ -81,7 +105,7 @@ When drift is reported, run the live check against the new version before updati
 
 | Runtime | Status |
 | --- | --- |
-| Node.js 20 | Supported; SQLite auth state needs `better-sqlite3` |
+| Node.js 20 to 22.12 | Supported; SQLite auth state needs `npm install better-sqlite3` (not installed with the library) |
 | Node.js 22, 24 | Supported; tested in CI |
 | Bun | SQLite auth state through `bun:sqlite` |
 
@@ -107,7 +131,8 @@ Features studied from [itsliaaa/baileys](https://github.com/itsliaaa/baileys) an
 
 ## Recording a live result
 
-1. Pair two dedicated test accounts (sender and receiver) into encrypted single-file sessions: `NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair`.
+1. Pair two dedicated test accounts (sender and receiver) into encrypted single-file sessions: `NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair`. Without `NEO_PAIR_FILE` the session goes to `./live-<phone>.json`; an existing file is never overwritten or opened with a new key, and a failed pairing leaves no file behind. The key is printed once, after pairing succeeds.
 2. Run `npm run test:live` with `NEO_LIVE_SESSION` and `NEO_LIVE_RECEIVER_SESSION` (or the **Live WhatsApp check** workflow, which keeps the JSON report as an artifact).
-3. Each feature is reported as `received` (the receiver got the expected message type), `delivered`, `server ack`, `sent` or `fail`.
-4. Replace *pending* with the date, the WhatsApp Web version and the status, for example `2026-12-07, 2.3000.x, received`.
+3. Each feature is reported as `received` (the receiver got the expected message type), `delivered`, `server ack`, `sent` or `fail`; rows marked `visual` need the phone check above.
+4. Replace *pending* with the date, the WhatsApp Web version and the status, for example `2026-12-07, 2.3000.x, received, displayed (Android)`.
+5. A `fail` or `not displayed` result is recorded too, with the client, and opens an issue.

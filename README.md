@@ -57,8 +57,18 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.14.0
+npm install github:nabilboubakri23-del/baileys-neo#v2.15.0
 ```
+
+**Requirements**
+
+| Runtime | Library | SQLite auth state (`useSqliteAuthState`) |
+| --- | --- | --- |
+| Node.js 22.13 or later | Supported | Built in (`node:sqlite`), nothing to install |
+| Node.js 20 to 22.12 | Supported | **Install the driver yourself:** `npm install better-sqlite3` |
+| Bun | Supported | Built in (`bun:sqlite`) |
+
+> `better-sqlite3` is an optional peer dependency: installing Baileys-Neo does not install it. On Node 20 without it, `useSqliteAuthState` throws a clear error naming the fix. The multi-file and single-file auth states need no driver.
 
 Or work on the library itself:
 
@@ -214,7 +224,7 @@ sock.ev.on('creds.update', auth.saveCreds);
 // auth.close();
 ```
 
-- Driver: Bun's `bun:sqlite`, Node >= 22.13 `node:sqlite` (built in), otherwise install `better-sqlite3`.
+- Driver: Bun's `bun:sqlite`, Node >= 22.13 `node:sqlite` (built in). **On Node 20 to 22.12, run `npm install better-sqlite3` first**; it is not installed with the library.
 - You can also pass an already open database object: `useSqliteAuthState(undefined, db)` or `{ database: db, sessionId }`.
 - Writes use WAL mode and one transaction per key batch.
 
@@ -1831,10 +1841,17 @@ Every push and pull request runs the suites and the type check on Node 20, 22 an
 **Live check.** Payload tests prove a message is built correctly; the live check proves WhatsApp accepts, delivers and hands it over. It sends each feature from a dedicated sender account and follows it through server acknowledgement, delivery receipt and, with a receiver account, arrival as the expected message type:
 
 ```bash
-NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair     # once per test account
+NEO_PAIR_FILE=./sender.json NEO_PAIR_PHONE=2126xxxxxxxx npm run live:pair     # sender, once
+NEO_PAIR_FILE=./receiver.json NEO_PAIR_PHONE=2126yyyyyyyy npm run live:pair   # receiver, once
 NEO_LIVE_SESSION=./sender.json NEO_LIVE_KEY=... \
 NEO_LIVE_RECEIVER_SESSION=./receiver.json NEO_LIVE_RECEIVER_KEY=... npm run test:live
 ```
+
+Each account gets its own file (default `./live-<phone>.json`) and its own key, printed once after pairing succeeds. The script never opens an existing file with a new key, and a failed pairing leaves no file behind.
+
+Priority features (AI rich responses, native flow, carousel, payments, Keep in Chat, interactive as template) are marked `visual` in the report: their display is confirmed on the receiving phone before the result is recorded in [COMPATIBILITY.md](COMPATIBILITY.md#live-verification-priority). `NEO_LIVE_ONLY` runs a subset by name.
+
+`main` is protected: every change goes through a pull request and merges only when all CI checks pass.
 
 Optional: `NEO_LIVE_JID` for another target chat, `NEO_LIVE_PAYMENTS=1` for payment messages, `NEO_LIVE_KEEP_JID` for a chat with disappearing messages, `NEO_LIVE_REPORT` for a JSON report. The **Live WhatsApp check** workflow runs it on demand from repository secrets. Results are recorded in [COMPATIBILITY.md](COMPATIBILITY.md).
 
@@ -1847,7 +1864,7 @@ The suites cover the auth states, image and FFmpeg backends, the media engine, t
 Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.14.0
+npm install github:nabilboubakri23-del/baileys-neo#v2.15.0
 ```
 
 ---
