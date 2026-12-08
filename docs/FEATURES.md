@@ -31,10 +31,10 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
 | Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 6 | 5 | 16 |
 | Database | SQLite session storage and the in-memory store | 2 | 2 | 0 | 0 |
-| Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
+| Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **299** | **12** | **29** |
+| **Total** | | **340** | **303** | **8** | **29** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -53,7 +53,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | 7 | Authentication | Done: [reference](api/auth.md) and `test/auth-api.test.mjs` |
 | 8 | Database | Done: [reference](api/database.md) and `test/database-api.test.mjs` |
 | 9 | Interactive | Done: [reference](api/interactive.md) and `test/interactive-api.test.mjs` |
-| 10 | Plugins | Host internals tested but not all documented |
+| 10 | Plugins | Done: [reference](api/plugins.md) and `test/plugins-api.test.mjs` |
 | 11 | Monitoring | Stream and server error codes are not documented |
 | 12 | Advanced | Business catalog and raw query methods lack reference and tests |
 | 13 | Compatibility | Server props and platform ids are undocumented |
@@ -465,13 +465,15 @@ Reference: [Database](api/database.md). Tests: `test/database-api.test.mjs`, `te
 
 Plugin host, permissions, lifecycle.
 
+Reference: [Plugins](api/plugins.md). Tests: `test/plugins-api.test.mjs`, `test/plugins.test.mjs`, `test/security-compat.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
 | `plugins` | entry | Yes | Yes | No | Complete |
-| `createPluginHost` | Utils | No | Yes | No | Partial |
-| `definePlugin` | Utils | No | Yes | No | Partial |
-| `getRegisteredPlugins` | Utils | No | Yes | No | Partial |
-| `PLUGIN_PERMISSIONS` | Utils | No | Yes | No | Partial |
+| `createPluginHost` | Utils | Yes | Yes | No | Complete |
+| `definePlugin` | Utils | Yes | Yes | No | Complete |
+| `getRegisteredPlugins` | Utils | Yes | Yes | No | Complete |
+| `PLUGIN_PERMISSIONS` | Utils | Yes | Yes | No | Complete |
 | `registerPlugin` | Utils | Yes | Yes | No | Complete |
 | `unregisterPlugin` | Utils | Yes | Yes | No | Complete |
 
