@@ -8,10 +8,8 @@
 export { md5, hkdf } from './hash.js';
 export { LTHashAntiTampering } from './lt-hash.js';
 export { expandAppStateKeys, generateContentMac, generateIndexMac, generatePatchMac, generateSnapshotMac } from './app-state-macs.js';
-// pending: Curve25519 and XEdDSA (step 3)
-export { calculateAgreement, calculateSignature, generateKeyPair, verifySignature } from '@whiskeysockets/baileys-core';
-// pending: Noise transport (step 4)
-export { NoiseSession } from '@whiskeysockets/baileys-core';
+export { calculateAgreement, calculateSignature, generateKeyPair, verifySignature } from './curve.js';
+export { NoiseSession } from './noise.js';
 // pending: app state patch and snapshot processing (step 5)
 export { processAppStatePatch, processAppStateSnapshot } from '@whiskeysockets/baileys-core';
 // pending: Signal sessions and the legacy session format (step 6)

@@ -20,8 +20,8 @@ Baileys-Neo runs its cryptography and protocol primitives in its own code. This 
 | Hashing and key derivation | `Utils/crypto.js` (re-exported), media, pairing, reporting, store | `md5`, `hkdf` | 2, done |
 | App state integrity | `Utils/lt-hash.js`, `Utils/chat-utils.js` | `LTHashAntiTampering`, `expandAppStateKeys`, `generateContentMac`, `generateIndexMac`, `generateSnapshotMac`, `generatePatchMac` | 2, done |
 | Message-secret crypto | `Utils/message-secret-crypto.js` | `deriveAddonKey`, `encryptAddon`, `decryptAddonWithCandidates`, bot message functions | 2, done (the node:crypto path already existed) |
-| Curve25519 | `Utils/crypto.js` (`Curve`, `signedKeyPair`) | `generateKeyPair`, `calculateAgreement`, `calculateSignature`, `verifySignature` | 3 |
-| Noise transport | `Utils/noise-handler.js` | `NoiseSession` (Noise XX handshake, certificate check, frame encryption) | 4 |
+| Curve25519 | `Utils/crypto.js` (`Curve`, `signedKeyPair`) | `generateKeyPair`, `calculateAgreement`, `calculateSignature`, `verifySignature` | 3, done |
+| Noise transport | `Utils/noise-handler.js` | `NoiseSession` (Noise XX handshake, certificate check, frame encryption) | 4, done |
 | App state sync | `Utils/app-state.js` | `processAppStatePatch`, `processAppStateSnapshot` (decrypt, verify MACs, reconcile LTHash) | 5 |
 | Signal protocol | `Signal/libsignal.js` and the `libsignal` 7 package, which itself depends on the core | `SessionRecord`, legacy session import and projection, logger; 1:1 sessions, pre-key bundles, sender keys | 6 |
 | Package removal | `package.json`, `Signal/Group/legacy-crypto.js` | `@whiskeysockets/baileys-core` and `libsignal` dependencies | 7 |
@@ -30,8 +30,8 @@ Baileys-Neo runs its cryptography and protocol primitives in its own code. This 
 
 1. **Core seam** (done). `src/Core/index.js` re-exports what the library needs; every import goes through it.
 2. **Hashes, MACs, LTHash, message secrets** (done). Native on `node:crypto`, checked against recorded vectors.
-3. **Curve25519 and XEdDSA.** Key pairs and agreement on `node:crypto` X25519; signatures with XEdDSA as Signal specifies it. Vectors: signatures made by the package verify with the native code and the reverse, agreement outputs equal.
-4. **Noise transport.** `Noise_XX_25519_AESGCM_SHA256` with WhatsApp's prologue, server certificate chain check and frame counter. Verified against a recorded handshake and by connecting to WhatsApp.
+3. **Curve25519 and XEdDSA** (done). Key pairs and agreement on `node:crypto` X25519; XEdDSA signatures in the Signal form (the Edwards sign bit in the last byte) on `@noble/curves` 1.x point arithmetic (MIT, audited, no WASM). Vectors: agreement outputs equal, signatures made by the package verify with the native code and the reverse, tampered signatures are refused by both.
+4. **Noise transport** (done). `src/Core/noise.js` keeps the `Noise_XX_25519_AESGCM_SHA256` symmetric state, counters and 3-byte frames, with the intro header and routing info on the first frame; the Diffie-Hellman steps and the certificate chain check were already in `Utils/noise-handler.js`. Verified in lockstep with the package and against recorded transcripts; a live connection confirms it before release.
 5. **App state sync.** Snapshot and patch processing in JavaScript: decrypt each mutation, verify index and value MACs, rebuild the LTHash, verify the snapshot and patch MACs. Verified on recorded patches and by a live resync.
 6. **Signal protocol.** 1:1 sessions (X3DH, Double Ratchet), pre-key bundles and group sender keys in `src/Signal`, reading the session records the package stored (current and legacy formats) so existing sessions keep decrypting. The largest step; it gets its own audit page before code.
 7. **Removal.** Drop `@whiskeysockets/baileys-core` and `libsignal`, remove the deprecated `Signal/Group` shim, update NOTICE.md, COMPATIBILITY.md and the README; live check; release.
@@ -42,8 +42,8 @@ Baileys-Neo runs its cryptography and protocol primitives in its own code. This 
 | --- | --- | --- |
 | 1 Core seam | Done | this branch |
 | 2 Hashes, MACs, LTHash, message secrets | Done | this branch |
-| 3 Curve25519 and XEdDSA | Next | |
-| 4 Noise transport | Planned | |
-| 5 App state sync | Planned | |
+| 3 Curve25519 and XEdDSA | Done | this branch |
+| 4 Noise transport | Done | this branch |
+| 5 App state sync | Next | |
 | 6 Signal protocol | Planned | |
 | 7 Removal | Planned | |

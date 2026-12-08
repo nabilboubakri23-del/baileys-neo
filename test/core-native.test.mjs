@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { expandAppStateKeys, generateContentMac, generateIndexMac, generatePatchMac, generateSnapshotMac, hkdf, LTHashAntiTampering, md5 } from '../src/Core/index.js'
+import { calculateAgreement, calculateSignature, expandAppStateKeys, generateContentMac, generateIndexMac, generateKeyPair, generatePatchMac, generateSnapshotMac, hkdf, LTHashAntiTampering, md5, NoiseSession, verifySignature } from '../src/Core/index.js'
 import { messageSecretCrypto, wasmMessageSecretCrypto } from '../src/Utils/message-secret-crypto.js'
 
 const ok = (name) => console.log('ok', name)
@@ -56,6 +56,57 @@ for (const v of vectors.bot) {
 assert.throws(() => messageSecretCrypto.deriveAddonKey(Buffer.alloc(32), 'id', 'a', 'b', 'Unknown'), (error) => error.isBoom && error.output.statusCode === 400)
 ok('message-secret crypto matches the recorded vectors on node:crypto; unknown use cases are 400')
 
+for (const v of vectors.agreement) assert.equal(hex(calculateAgreement(bin(v.publicKey), bin(v.privateKey))), v.shared)
+for (const v of vectors.signatures) assert.equal(verifySignature(bin(v.publicKey), bin(v.message), bin(v.signature)), v.valid)
+for (const v of vectors.signatures.filter((v) => v.privateKey)) {
+	const signature = calculateSignature(bin(v.privateKey), bin(v.message))
+	assert.equal(signature.length, 64)
+	assert.ok(verifySignature(bin(v.publicKey), bin(v.message), signature), 'native signature verifies')
+	assert.ok(verifySignature(bin(v.publicKey).subarray(1), bin(v.message), signature), 'bare 32-byte public key is accepted')
+	assert.equal(verifySignature(bin(v.publicKey), Buffer.concat([bin(v.message), Buffer.from([0])]), signature), false)
+}
+{
+	const alice = generateKeyPair(), bob = generateKeyPair()
+	assert.equal(alice.pubKey.length, 33)
+	assert.equal(alice.pubKey[0], 5)
+	assert.equal(alice.privKey.length, 32)
+	assert.equal(hex(calculateAgreement(bob.pubKey, alice.privKey)), hex(calculateAgreement(alice.pubKey, bob.privKey)))
+	assert.throws(() => verifySignature(alice.pubKey, Buffer.alloc(1), Buffer.alloc(10)), (error) => error.isBoom && error.output.statusCode === 400)
+	assert.throws(() => verifySignature(Buffer.concat([Buffer.from([6]), alice.pubKey.subarray(1)]), Buffer.alloc(1), Buffer.alloc(64)), (error) => error.isBoom && error.output.statusCode === 400)
+	assert.throws(() => calculateAgreement(Buffer.concat([Buffer.from([5]), Buffer.alloc(32)]), alice.privKey), /key agreement failed/)
+}
+ok('Curve25519 agreement and XEdDSA signatures match the recorded vectors; malformed input throws')
+
+for (const v of vectors.noise) {
+	const session = new NoiseSession(bin(v.publicKey), bin(v.header), v.routingInfo ? bin(v.routingInfo) : undefined)
+	assert.equal(hex(session.getHash()), v.initialHash)
+	assert.equal(hex(session.encodeFrameRaw(bin(v.hello))), v.helloFrame, 'first frame carries the intro header')
+	session.authenticate(bin(v.ephemeral))
+	session.mixIntoKey(bin(v.mix1))
+	assert.equal(hex(session.encrypt(bin(v.handshakePlaintext))), v.handshakeCiphertext)
+	assert.equal(hex(session.getHash()), v.handshakeHash)
+	session.mixIntoKey(bin(v.mix2))
+	session.finishInit()
+	assert.equal(session.isFinished, true)
+	assert.deepEqual(v.transportPlaintexts.map((p) => hex(session.encodeFrameRaw(bin(p)))), v.transportFrames)
+	const frame = bin(v.serverFrame)
+	session.feedFrames(frame.subarray(0, 10))
+	assert.equal(session.nextFrameRaw(), undefined, 'a partial frame waits')
+	assert.equal(session.bufferedBytes, 10)
+	session.feedFrames(frame.subarray(10))
+	assert.equal(hex(session.nextFrameRaw()), v.serverPlaintext)
+	assert.equal(session.bufferedBytes, 0)
+	const tampered = Buffer.from(frame)
+	tampered[5] ^= 1
+	const other = new NoiseSession(bin(v.publicKey), bin(v.header))
+	other.mixIntoKey(bin(v.mix1))
+	other.mixIntoKey(bin(v.mix2))
+	other.finishInit()
+	other.feedFrames(tampered)
+	assert.throws(() => other.nextFrameRaw())
+}
+ok('Noise session: handshake hash, encryption, frames and transport decryption match the recorded transcripts')
+
 // Only src/Core reaches @whiskeysockets/baileys-core
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
 	const path = join(dir, name)
@@ -84,6 +135,10 @@ if (core) {
 		const base = randomBytes(128), items = [randomBytes(32), randomBytes(32)]
 		assert.equal(hex(new LTHashAntiTampering().subtractThenAdd(base, [items[0]], [items[1]])), hex(new core.LTHashAntiTampering().subtractThenAdd(base, [items[0]], [items[1]])))
 		assert.equal(hex(generateContentMac(1, input, key.subarray(0, 6), key)), hex(core.generateContentMac(1, input, key.subarray(0, 6), key)))
+		const ours = generateKeyPair(), theirs = core.generateKeyPair()
+		assert.equal(hex(calculateAgreement(theirs.pubKey, ours.privKey)), hex(core.calculateAgreement(theirs.pubKey, ours.privKey)))
+		assert.ok(core.verifySignature(ours.pubKey, input, calculateSignature(ours.privKey, input)), 'the package accepts native signatures')
+		assert.ok(verifySignature(theirs.pubKey, input, core.calculateSignature(theirs.privKey, input)), 'native code accepts the package signatures')
 	}
 	ok('native code agrees with @whiskeysockets/baileys-core on random input')
 }
