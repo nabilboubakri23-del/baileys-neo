@@ -10,8 +10,8 @@ Phase 2: API completeness, one category at a time.
 
 ### Added
 - Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code, and checks that every API of a reviewed category is on its reference page and in its tests.
-- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs) and [Channels](docs/api/channels.md) (21 APIs).
-- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs` and `test/channels-api.test.mjs`.
+- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs), [Channels](docs/api/channels.md) (21 APIs) and [Media](docs/api/media.md) (43 APIs).
+- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs`, `test/channels-api.test.mjs` and `test/media-api.test.mjs`.
 
 ### Changed
 - `requestPairingCode` accepts numbers written with spaces, dashes, dots, brackets or a leading `+`. It refuses a number that is not 7 to 15 digits or a custom code that is not 8 letters or digits (400), and an auth state that is already paired (409), before touching the credentials.
@@ -26,6 +26,10 @@ Phase 2: API completeness, one category at a time.
 - `fetchStatus` and `fetchDisappearingDuration` return `[]` instead of `undefined` when there is nothing to return.
 - Channel methods check their arguments (400): channel jids, names, user jids, counts, server ids. `newsletterMetadata('invite', …)` accepts the whole channel link, and `'id'` is read as `'jid'`.
 - A MEX GraphQL error keeps an HTTP-like server code as its status, otherwise 400 (an out-of-range code used to become the status as is). An answer without the expected data is 422 instead of 400.
+- `getAudioWaveform` falls back to FFmpeg when the optional `audio-decode` package is not installed; before, voice notes got no waveform without it.
+- `getUrlInfo` checks the address before loading `link-preview-js`, and a missing `link-preview-js` is a 501 naming the package. An empty text returns `undefined`.
+- `extensionForMediaMessage` returns the extension without a dot for every type (location and product thumbnails returned `'.jpeg'`), reads the content type rather than the first key, and returns `undefined` without a mimetype instead of throwing.
+- A missing FFmpeg binary and a forced image library that is not installed are 501 (missing optional dependency) instead of 500.
 - Group and community participants share one parser: community members now carry `phoneNumber`, `lid` and `username` like group members.
 
 ### Fixed
@@ -44,6 +48,7 @@ Phase 2: API completeness, one category at a time.
 - `getChatId` errors are 400 instead of status-less; the profile picture "no jid" error is 400.
 - `newsletterCreate` threw a `TypeError` when the new channel had no picture; optional fields are now optional.
 - `newsletterAdminCount` returns a number.
+- `isWhatsAppMediaHost` and `extractUrlFromText` no longer throw on a missing value.
 - README: `newsletterMetadata` takes `'jid'`, not `'id'`, and `newsletterSubscribers` returns `{ subscribers }`.
 
 ## 2.17.0

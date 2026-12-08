@@ -61,7 +61,7 @@ export const runFFmpeg = (args, options = {}) => {
         child.once('error', (error) => {
             failure ??=
                 error.code === 'ENOENT'
-                    ? new Boom(`FFmpeg not found ("${ffmpegPath}"). Install ffmpeg or set FFMPEG_PATH`, { statusCode: 500 })
+                    ? new Boom(`FFmpeg not found ("${ffmpegPath}"). Install ffmpeg or set FFMPEG_PATH`, { statusCode: 501 })
                     : error;
         });
         child.once('close', (code, killedBy) => {

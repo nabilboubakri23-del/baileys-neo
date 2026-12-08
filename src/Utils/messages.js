@@ -36,7 +36,7 @@ const MessageTypeProto = {
  * @param text eg. hello https://google.com
  * @returns the URL, eg. https://google.com
  */
-export const extractUrlFromText = (text) => text.match(URL_REGEX)?.[0];
+export const extractUrlFromText = (text) => (typeof text === 'string' ? text.match(URL_REGEX)?.[0] : undefined);
 export const generateLinkPreviewIfRequired = async (text, getUrlInfo, logger) => {
     const url = extractUrlFromText(text);
     if (!!getUrlInfo && url) {

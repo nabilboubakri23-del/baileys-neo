@@ -76,7 +76,7 @@ export const getImageProcessingLibrary = async () => {
     if (forced) {
         const lib = await load(forced);
         if (!lib) {
-            throw new Boom(`Image processing library "${forced}" is not installed. Install it with: npm i ${forced}`);
+            throw new Boom(`Image processing library "${forced}" is not installed. Install it with: npm i ${forced}`, { statusCode: 501 });
         }
         cached = lib;
         return cached;

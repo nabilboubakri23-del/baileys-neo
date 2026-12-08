@@ -13,6 +13,7 @@ import { aesDecryptGCM, aesEncryptGCM, hkdf } from './crypto.js';
 import { generateMessageIDV2 } from './generics.js';
 import { extractVideoThumb } from './ffmpeg.js';
 import { getImageProcessingLibrary } from './media-image.js';
+import { getContentType, normalizeMessageContent } from './messages.js';
 const getTmpFilesDirectory = () => tmpdir();
 export const hkdfInfoKey = (type) => {
     const hkdfInfo = MEDIA_HKDF_KEY_MAPPING[type];
@@ -188,43 +189,65 @@ export async function getAudioDuration(buffer) {
     }
     return metadata.format.duration;
 }
+/** WhatsApp draws a voice note as 64 bars from 0 to 100. */
+const WAVEFORM_BARS = 64;
+/** The 64-bar waveform of mono samples, the loudest bar scaled to 100. */
+const waveformFromSamples = (samples) => {
+    const blockSize = Math.floor(samples.length / WAVEFORM_BARS);
+    if (blockSize < 1) {
+        return undefined;
+    }
+    const averages = [];
+    for (let i = 0; i < WAVEFORM_BARS; i++) {
+        let sum = 0;
+        for (let j = 0; j < blockSize; j++) {
+            sum += Math.abs(samples[blockSize * i + j]);
+        }
+        averages.push(sum / blockSize);
+    }
+    const loudest = Math.max(...averages);
+    return new Uint8Array(averages.map(n => (loudest > 0 ? Math.floor((100 * n) / loudest) : 0)));
+};
+/** Mono samples decoded by the optional `audio-decode` package, or undefined when it is not installed. */
+const decodeWithAudioDecode = async (audioData) => {
+    let decoder;
+    try {
+        // @ts-ignore optional peer dependency
+        ({ default: decoder } = await import('audio-decode'));
+    }
+    catch {
+        return undefined;
+    }
+    const audioBuffer = await decoder(audioData);
+    return audioBuffer.getChannelData(0);
+};
+/** Mono 8 kHz samples decoded by FFmpeg, the fallback when `audio-decode` is not installed. */
+const decodeWithFFmpeg = async (audioData) => {
+    const { runFFmpeg } = await import('./ffmpeg.js');
+    const pcm = await runFFmpeg(['-i', 'pipe:0', '-ac', '1', '-ar', '8000', '-f', 'f32le', 'pipe:1'], { input: audioData });
+    return new Float32Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.byteLength / 4));
+};
 /**
-  referenced from and modifying https://github.com/wppconnect-team/wa-js/blob/main/src/chat/functions/prepareAudioWaveform.ts
+ * The waveform WhatsApp shows on a voice note: 64 values from 0 to 100.
+ * Decodes with `audio-decode` when installed, otherwise with FFmpeg; returns undefined (and logs
+ * at debug level) when neither can decode the audio.
+ * Adapted from https://github.com/wppconnect-team/wa-js/blob/main/src/chat/functions/prepareAudioWaveform.ts
  */
 export async function getAudioWaveform(buffer, logger) {
     try {
-        // @ts-ignore
-        const { default: decoder } = await import('audio-decode');
         let audioData;
         if (Buffer.isBuffer(buffer)) {
             audioData = buffer;
         }
         else if (typeof buffer === 'string') {
-            const rStream = createReadStream(buffer);
-            audioData = await toBuffer(rStream);
+            audioData = await toBuffer(createReadStream(buffer));
         }
         else {
             audioData = await toBuffer(buffer);
         }
-        const audioBuffer = await decoder(audioData);
-        const rawData = audioBuffer.getChannelData(0); // We only need to work with one channel of data
-        const samples = 64; // Number of samples we want to have in our final data set
-        const blockSize = Math.floor(rawData.length / samples); // the number of samples in each subdivision
-        const filteredData = [];
-        for (let i = 0; i < samples; i++) {
-            const blockStart = blockSize * i; // the location of the first sample in the block
-            let sum = 0;
-            for (let j = 0; j < blockSize; j++) {
-                sum = sum + Math.abs(rawData[blockStart + j]); // find the sum of all the samples in the block
-            }
-            filteredData.push(sum / blockSize); // divide the sum by the block size to get the average
-        }
-        // This guarantees that the largest data point will be set to 1, and the rest of the data will scale proportionally.
-        const multiplier = Math.pow(Math.max(...filteredData), -1);
-        const normalizedData = filteredData.map(n => n * multiplier);
-        // Generate waveform like WhatsApp
-        const waveform = new Uint8Array(normalizedData.map(n => Math.floor(100 * n)));
-        return waveform;
+        // Baileys-Neo (NABIL): audio-decode is optional; without it the waveform used to be always missing
+        const samples = (await decodeWithAudioDecode(audioData)) ?? (await decodeWithFFmpeg(audioData));
+        return waveformFromSamples(samples);
     }
     catch (e) {
         logger?.debug('Failed to generate waveform: ' + e);
@@ -454,6 +477,9 @@ const PLACEHOLDER_MEDIA_HOST = 'a.whatsapp.net';
 const MEDIA_HOST_DOMAIN = 'whatsapp.net';
 /** Whether a host may serve WhatsApp media. Only WhatsApp's own domain is accepted. */
 export const isWhatsAppMediaHost = (host) => {
+    if (typeof host !== 'string') {
+        return false;
+    }
     const hostname = host.toLowerCase();
     return hostname !== PLACEHOLDER_MEDIA_HOST && hostname.endsWith(`.${MEDIA_HOST_DOMAIN}`);
 };
@@ -627,18 +653,22 @@ export const downloadEncryptedContent = async (downloadUrl, { cipherKey, iv, mac
     pipeline(fetched, output, () => { });
     return output;
 };
+/**
+ * The file extension of a media message, without a dot ('jpeg', 'mp4', 'ogg' ...), taken from its
+ * mimetype. Location and product messages carry a JPEG thumbnail. Undefined without a mimetype.
+ */
 export function extensionForMediaMessage(message) {
-    const getExtension = (mimetype) => mimetype.split(';')[0]?.split('/')[1];
-    const type = Object.keys(message)[0];
-    let extension;
+    // Baileys-Neo (NABIL): read the content type, not the first key, and always return without a dot
+    const content = normalizeMessageContent(message);
+    const type = getContentType(content);
     if (type === 'locationMessage' || type === 'liveLocationMessage' || type === 'productMessage') {
-        extension = '.jpeg';
+        return 'jpeg';
     }
-    else {
-        const messageContent = message[type];
-        extension = getExtension(messageContent.mimetype);
+    const mimetype = type ? content[type]?.mimetype : undefined;
+    if (typeof mimetype !== 'string') {
+        return undefined;
     }
-    return extension;
+    return mimetype.split(';')[0]?.split('/')[1]?.trim() || undefined;
 }
 const isNodeRuntime = () => {
     return (typeof process !== 'undefined' &&

@@ -25,7 +25,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 7 | 2 | 4 |
 | Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat | 44 | 44 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 11 | 20 | 31 |
-| Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 10 | 18 | 15 |
+| Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 43 | 0 | 0 |
 | Groups | Groups and communities | 42 | 42 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
@@ -34,7 +34,7 @@ For a category that has a reference page, Documented and Tested mean the full cr
 | Plugins | Plugin host, permissions, lifecycle | 7 | 3 | 4 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 2 | 3 | 5 |
 | Compatibility | Server properties, platform ids, protocol limits | 8 | 0 | 0 | 8 |
-| **Total** | | **340** | **209** | **52** | **79** |
+| **Total** | | **340** | **242** | **34** | **64** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -49,7 +49,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | 3 | Groups | Done: [reference](api/groups.md) and `test/groups-api.test.mjs` |
 | 4 | Account and chats | Done: [reference](api/account.md) and `test/account-api.test.mjs` |
 | 5 | Channels | Done: [reference](api/channels.md) and `test/channels-api.test.mjs` |
-| 6 | Media | Download, thumbnail and link preview helpers lack tests or reference |
+| 6 | Media | Done: [reference](api/media.md) and `test/media-api.test.mjs` |
 | 7 | Authentication | Signal key store and migration lack reference |
 | 8 | Database | Complete; review error and concurrency behaviour |
 | 9 | Interactive | Rich-content generators lack reference; payments need a payments-enabled live run |
@@ -237,51 +237,53 @@ Native flow, lists, carousels, flow replies, AI rich responses, payments.
 
 Upload, download, thumbnails, stickers, albums, FFmpeg, link previews.
 
+Reference: [Media](api/media.md). Tests: `test/media-api.test.mjs`, `test/media-engine.test.mjs`, `test/media-image.test.mjs`, `test/ffmpeg.test.mjs`, `test/library-fixes.test.mjs`.
+
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
-| `getMediaHost` | sock | No | No | No | Gap |
-| `getMediaUrl` | sock | No | No | No | Gap |
-| `refreshMediaConn` | sock | No | No | No | Gap |
+| `getMediaHost` | sock | Yes | Yes | No | Complete |
+| `getMediaUrl` | sock | Yes | Yes | No | Complete |
+| `refreshMediaConn` | sock | Yes | Yes | No | Complete |
 | `updateMediaMessage` | sock | Yes | Yes | No | Complete |
 | `waUploadToServer` | sock | Yes | Yes | No | Complete |
-| `ALBUM_MEDIA_TYPES` | Utils | No | Yes | No | Partial |
-| `assertMediaContent` | Utils | No | No | No | Gap |
-| `assertPublicHttpUrl` | Utils | No | No | No | Gap |
+| `ALBUM_MEDIA_TYPES` | Utils | Yes | Yes | No | Complete |
+| `assertMediaContent` | Utils | Yes | Yes | No | Complete |
+| `assertPublicHttpUrl` | Utils | Yes | Yes | No | Complete |
 | `createMediaEngine` | Utils | Yes | Yes | No | Complete |
 | `createMediaEngineFromSocket` | Utils | Yes | Yes | No | Complete |
-| `DEFAULT_MAX_ALBUM_ITEMS` | Utils | No | No | No | Gap |
-| `describeMediaSource` | Utils | No | Yes | No | Partial |
-| `detectMediaType` | Utils | No | Yes | No | Partial |
-| `detectMessageMediaType` | Utils | No | Yes | No | Partial |
-| `downloadContentFromMessage` | Utils | Yes | No | No | Partial |
-| `downloadMediaMessage` | Utils | No | Yes | No | Partial |
-| `extensionForMediaMessage` | Utils | No | No | No | Gap |
-| `extractImageThumb` | Utils | No | Yes | No | Partial |
-| `extractUrlFromText` | Utils | No | No | No | Gap |
+| `DEFAULT_MAX_ALBUM_ITEMS` | Utils | Yes | Yes | No | Complete |
+| `describeMediaSource` | Utils | Yes | Yes | No | Complete |
+| `detectMediaType` | Utils | Yes | Yes | No | Complete |
+| `detectMessageMediaType` | Utils | Yes | Yes | No | Complete |
+| `downloadContentFromMessage` | Utils | Yes | Yes | No | Complete |
+| `downloadMediaMessage` | Utils | Yes | Yes | No | Complete |
+| `extensionForMediaMessage` | Utils | Yes | Yes | No | Complete |
+| `extractImageThumb` | Utils | Yes | Yes | No | Complete |
+| `extractUrlFromText` | Utils | Yes | Yes | No | Complete |
 | `extractVideoThumb` | Utils | Yes | Yes | No | Complete |
-| `FFMPEG_TIMEOUT_MS` | Utils | No | No | No | Gap |
-| `generateLinkPreviewIfRequired` | Utils | No | No | No | Gap |
-| `generateProfilePicture` | Utils | No | Yes | No | Partial |
-| `generateThumbnail` | Utils | No | Yes | No | Partial |
-| `getAudioDuration` | Utils | No | No | No | Gap |
-| `getAudioWaveform` | Utils | No | No | No | Gap |
-| `getImageProcessingLibrary` | Utils | No | Yes | No | Partial |
+| `FFMPEG_TIMEOUT_MS` | Utils | Yes | Yes | No | Complete |
+| `generateLinkPreviewIfRequired` | Utils | Yes | Yes | No | Complete |
+| `generateProfilePicture` | Utils | Yes | Yes | No | Complete |
+| `generateThumbnail` | Utils | Yes | Yes | No | Complete |
+| `getAudioDuration` | Utils | Yes | Yes | No | Complete |
+| `getAudioWaveform` | Utils | Yes | Yes | No | Complete |
+| `getImageProcessingLibrary` | Utils | Yes | Yes | No | Complete |
 | `getImageProcessingLibraryName` | Utils | Yes | Yes | No | Complete |
-| `getUrlInfo` | Utils | No | No | No | Gap |
-| `getWAUploadToServer` | Utils | No | Yes | No | Partial |
-| `IMAGE_PROCESSING_LIBRARIES` | Utils | No | Yes | No | Partial |
-| `isAnimatedWebP` | Utils | No | Yes | No | Partial |
-| `isWebP` | Utils | No | Yes | No | Partial |
-| `isWhatsAppMediaHost` | Utils | No | No | No | Gap |
+| `getUrlInfo` | Utils | Yes | Yes | No | Complete |
+| `getWAUploadToServer` | Utils | Yes | Yes | No | Complete |
+| `IMAGE_PROCESSING_LIBRARIES` | Utils | Yes | Yes | No | Complete |
+| `isAnimatedWebP` | Utils | Yes | Yes | No | Complete |
+| `isWebP` | Utils | Yes | Yes | No | Complete |
+| `isWhatsAppMediaHost` | Utils | Yes | Yes | No | Complete |
 | `makeStickerPack` | Utils | Yes | Yes | No | Complete |
-| `MEDIA_ENGINE_TYPES` | Utils | No | Yes | No | Partial |
-| `normalizeMediaContent` | Utils | No | Yes | No | Partial |
-| `prepareStickerPackMessage` | Utils | No | Yes | No | Partial |
+| `MEDIA_ENGINE_TYPES` | Utils | Yes | Yes | No | Complete |
+| `normalizeMediaContent` | Utils | Yes | Yes | No | Complete |
+| `prepareStickerPackMessage` | Utils | Yes | Yes | No | Complete |
 | `prepareWAMessageMedia` | Utils | Yes | Yes | No | Complete |
 | `runFFmpeg` | Utils | Yes | Yes | No | Complete |
 | `setImageProcessingLibrary` | Utils | Yes | Yes | No | Complete |
-| `STICKER_PACK_MAX_STICKERS` | Utils | No | No | No | Gap |
-| `toMediaSource` | Utils | No | Yes | No | Partial |
+| `STICKER_PACK_MAX_STICKERS` | Utils | Yes | Yes | No | Complete |
+| `toMediaSource` | Utils | Yes | Yes | No | Complete |
 
 ## Groups
 
