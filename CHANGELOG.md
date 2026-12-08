@@ -4,6 +4,17 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## Unreleased
+
+Phase 3.1, safety net (see `docs/ARCHITECTURE-AUDIT.md`). By NABIL (NEO). No library code changed; no payload changed.
+
+### Added
+- `test/message-pipeline.test.mjs` with `test/helpers/peer.mjs`: the send and receive pipelines end to end against peers that hold their own Signal repositories. Covers the Signal round trip (pre-key and regular messages, sender keys in groups), the receive pipeline down to `messages.upsert`, and 64 send paths (core `sendMessage` content, the Neo handlers, `sendAdvancedMessage`, the AI rich helpers, the fluent builders, status mentions), each decrypted by the peer and compared with `test/protocol/send-paths.json`.
+- `scripts/run-tests.mjs`: `npm test` runs each suite in its own process, reports its time, keeps going after a failure and lists the failed suites. `npm test -- <word>` runs matching suites.
+
+### Changed
+- `npm run protocol:update` also records the send-path snapshots.
+
 ## 2.18.0
 
 Released by NABIL (NEO). Phase 2: API completeness. Every category of the feature inventory was reviewed: all 340 public APIs are documented, tested and have defined errors (57 were at the start). No payload sent to WhatsApp changed; protocol snapshots are unchanged.

@@ -23,6 +23,7 @@ WhatsApp changes its protocol without notice. Three checks guard against silent 
 | --- | --- | --- |
 | Payload snapshots | A builder change that alters the payload a feature sends (field added, removed or retyped) | `npm test` (`test/protocol-compat.test.mjs`); record a deliberate change with `npm run protocol:update` |
 | Dropped fields | A field the bundled WAProto does not know, which protobuf would silently discard | Same suite |
+| Send paths | Any change in what a send path delivers: the decrypted payload shape, the stanza around it, or the return value, for 64 paths through the real Signal pipeline | `npm test` (`test/message-pipeline.test.mjs`); `npm run protocol:update` records it |
 | Version drift | A newer WhatsApp Web version than the one bundled in `src/Defaults` | `npm run protocol:drift`; weekly in the **Protocol watch** workflow |
 | Stanza attributes | Attributes WhatsApp expects beside a payload (for example `edit="7"` when a sender releases a keep) | Same suite |
 

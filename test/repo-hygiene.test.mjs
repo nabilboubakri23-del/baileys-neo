@@ -26,8 +26,11 @@ for (const field of ['name', 'version', 'description', 'keywords', 'homepage', '
 }
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/)
 assert.equal(JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')).version, pkg.version, 'lockfile version matches')
+// Baileys-Neo (NABIL): npm test runs scripts/run-tests.mjs, which lists every suite
+const { SUITES } = await import('../scripts/run-tests.mjs')
+assert.equal(pkg.scripts.test, 'node scripts/run-tests.mjs', 'npm test runs every suite through the runner')
 for (const suite of readdirSync(join(root, 'test')).filter((name) => name.endsWith('.test.mjs'))) {
-	assert.ok(pkg.scripts.test.includes(`test/${suite}`), `${suite} runs in npm test`)
+	assert.ok(SUITES.includes(suite.slice(0, -'.test.mjs'.length)), `${suite} runs in npm test`)
 }
 
 // 4 the public entry point loads and exports the socket factory

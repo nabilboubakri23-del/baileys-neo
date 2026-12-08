@@ -1,0 +1,1519 @@
+{
+	"sendMessage text": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage text (group)": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage text (channel)": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage mentions": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"extendedTextMessage.contextInfo.mentionedJid[]:string",
+					"extendedTextMessage.contextInfo.nonJidMentions:number",
+					"extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage mentionAll": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"extendedTextMessage.contextInfo.nonJidMentions:number",
+					"extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage image": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"imageMessage.caption:string",
+					"imageMessage.directPath:string",
+					"imageMessage.fileEncSha256:bytes",
+					"imageMessage.fileLength:number",
+					"imageMessage.fileSha256:bytes",
+					"imageMessage.height:number",
+					"imageMessage.jpegThumbnail:bytes",
+					"imageMessage.mediaKey:bytes",
+					"imageMessage.mediaKeyTimestamp:number",
+					"imageMessage.mimetype:string",
+					"imageMessage.url:string",
+					"imageMessage.width:number",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage image viewOnce": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"viewOnceMessage.message.imageMessage.directPath:string",
+					"viewOnceMessage.message.imageMessage.fileEncSha256:bytes",
+					"viewOnceMessage.message.imageMessage.fileLength:number",
+					"viewOnceMessage.message.imageMessage.fileSha256:bytes",
+					"viewOnceMessage.message.imageMessage.height:number",
+					"viewOnceMessage.message.imageMessage.jpegThumbnail:bytes",
+					"viewOnceMessage.message.imageMessage.mediaKey:bytes",
+					"viewOnceMessage.message.imageMessage.mediaKeyTimestamp:number",
+					"viewOnceMessage.message.imageMessage.mimetype:string",
+					"viewOnceMessage.message.imageMessage.url:string",
+					"viewOnceMessage.message.imageMessage.viewOnce:boolean",
+					"viewOnceMessage.message.imageMessage.width:number"
+				]
+			}
+		]
+	},
+	"sendMessage document": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"documentMessage.directPath:string",
+					"documentMessage.fileEncSha256:bytes",
+					"documentMessage.fileLength:number",
+					"documentMessage.fileName:string",
+					"documentMessage.fileSha256:bytes",
+					"documentMessage.mediaKey:bytes",
+					"documentMessage.mediaKeyTimestamp:number",
+					"documentMessage.mimetype:string",
+					"documentMessage.url:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage sticker": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"stickerMessage.directPath:string",
+					"stickerMessage.fileEncSha256:bytes",
+					"stickerMessage.fileLength:number",
+					"stickerMessage.fileSha256:bytes",
+					"stickerMessage.mediaKey:bytes",
+					"stickerMessage.mediaKeyTimestamp:number",
+					"stickerMessage.mimetype:string",
+					"stickerMessage.url:string"
+				]
+			}
+		]
+	},
+	"sendMessage audio": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"audioMessage.directPath:string",
+					"audioMessage.fileEncSha256:bytes",
+					"audioMessage.fileLength:number",
+					"audioMessage.fileSha256:bytes",
+					"audioMessage.mediaKey:bytes",
+					"audioMessage.mediaKeyTimestamp:number",
+					"audioMessage.mimetype:string",
+					"audioMessage.seconds:number",
+					"audioMessage.url:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage voice note": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"audioMessage.directPath:string",
+					"audioMessage.fileEncSha256:bytes",
+					"audioMessage.fileLength:number",
+					"audioMessage.fileSha256:bytes",
+					"audioMessage.mediaKey:bytes",
+					"audioMessage.mediaKeyTimestamp:number",
+					"audioMessage.mimetype:string",
+					"audioMessage.ptt:boolean",
+					"audioMessage.seconds:number",
+					"audioMessage.url:string",
+					"audioMessage.waveform:bytes",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage location": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"locationMessage.degreesLatitude:number",
+					"locationMessage.degreesLongitude:number",
+					"locationMessage.name:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage contact": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"contactMessage.vcard:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage contacts": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"contactsArrayMessage.contacts[].vcard:string",
+					"contactsArrayMessage.displayName:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage reaction": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "reaction",
+					"children": []
+				},
+				"shape": [
+					"reactionMessage.key.fromMe:boolean",
+					"reactionMessage.key.id:string",
+					"reactionMessage.key.remoteJid:string",
+					"reactionMessage.senderTimestampMs:number",
+					"reactionMessage.text:string"
+				]
+			}
+		]
+	},
+	"sendMessage edit": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"protocolMessage.editedMessage.extendedTextMessage.text:string",
+					"protocolMessage.key.fromMe:boolean",
+					"protocolMessage.key.id:string",
+					"protocolMessage.key.remoteJid:string",
+					"protocolMessage.timestampMs:number",
+					"protocolMessage.type:number"
+				]
+			}
+		]
+	},
+	"sendMessage delete": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"protocolMessage.key.fromMe:boolean",
+					"protocolMessage.key.id:string",
+					"protocolMessage.key.remoteJid:string",
+					"protocolMessage.type:number"
+				]
+			}
+		]
+	},
+	"sendMessage pin": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageAddOnDurationInSecs:number",
+					"messageContextInfo.messageSecret:bytes",
+					"pinInChatMessage.key.fromMe:boolean",
+					"pinInChatMessage.key.id:string",
+					"pinInChatMessage.key.remoteJid:string",
+					"pinInChatMessage.senderTimestampMs:number",
+					"pinInChatMessage.type:number"
+				]
+			}
+		]
+	},
+	"sendMessage poll": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "poll",
+					"children": [
+						"meta"
+					]
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"pollCreationMessageV3.name:string",
+					"pollCreationMessageV3.options[].optionName:string",
+					"pollCreationMessageV3.selectableOptionsCount:number"
+				]
+			}
+		]
+	},
+	"sendMessage event": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "event",
+					"children": [
+						"meta"
+					]
+				},
+				"shape": [
+					"eventMessage.description:string",
+					"eventMessage.endTime:number",
+					"eventMessage.isCanceled:boolean",
+					"eventMessage.isScheduleCall:boolean",
+					"eventMessage.name:string",
+					"eventMessage.startTime:number",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage forward": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage ephemeral": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"ephemeralMessage.message.extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage disappearing (chat)": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"ephemeralMessage.message.protocolMessage.ephemeralExpiration:number",
+					"ephemeralMessage.message.protocolMessage.type:number",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage keepInChat": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"keepInChatMessage.keepType:number",
+					"keepInChatMessage.key.fromMe:boolean",
+					"keepInChatMessage.key.id:string",
+					"keepInChatMessage.key.remoteJid:string",
+					"keepInChatMessage.timestampMs:number"
+				]
+			}
+		]
+	},
+	"sendMessage sharePhoneNumber": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"protocolMessage.type:number"
+				]
+			}
+		]
+	},
+	"sendMessage requestPhoneNumber": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage paymentInvite": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"paymentInviteMessage.expiryTimestamp:number",
+					"paymentInviteMessage.inviteType:number",
+					"paymentInviteMessage.serviceType:number"
+				]
+			}
+		]
+	},
+	"sendMessage invoice": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"invoiceMessage.attachmentDirectPath:string",
+					"invoiceMessage.attachmentFileEncSha256:bytes",
+					"invoiceMessage.attachmentFileSha256:bytes",
+					"invoiceMessage.attachmentMediaKey:bytes",
+					"invoiceMessage.attachmentMediaKeyTimestamp:number",
+					"invoiceMessage.attachmentMimetype:string",
+					"invoiceMessage.attachmentType:number",
+					"invoiceMessage.note:string",
+					"invoiceMessage.token:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage flowReply": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"interactiveResponseMessage.body.format:number",
+					"interactiveResponseMessage.body.text:string",
+					"interactiveResponseMessage.nativeFlowResponseMessage.name:string",
+					"interactiveResponseMessage.nativeFlowResponseMessage.paramsJson:string",
+					"interactiveResponseMessage.nativeFlowResponseMessage.version:number",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage buttonReply": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"templateButtonReplyMessage.selectedDisplayText:string",
+					"templateButtonReplyMessage.selectedId:string",
+					"templateButtonReplyMessage.selectedIndex:number"
+				]
+			}
+		]
+	},
+	"sendMessage listReply": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"listResponseMessage.singleSelectReply.selectedRowId:string",
+					"listResponseMessage.title:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage flag spoiler": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"spoilerMessage.message.extendedTextMessage.contextInfo.isSpoiler:boolean",
+					"spoilerMessage.message.extendedTextMessage.text:string"
+				]
+			}
+		]
+	},
+	"sendMessage flag viewOnceV2": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"viewOnceMessageV2.message.imageMessage.directPath:string",
+					"viewOnceMessageV2.message.imageMessage.fileEncSha256:bytes",
+					"viewOnceMessageV2.message.imageMessage.fileLength:number",
+					"viewOnceMessageV2.message.imageMessage.fileSha256:bytes",
+					"viewOnceMessageV2.message.imageMessage.height:number",
+					"viewOnceMessageV2.message.imageMessage.jpegThumbnail:bytes",
+					"viewOnceMessageV2.message.imageMessage.mediaKey:bytes",
+					"viewOnceMessageV2.message.imageMessage.mediaKeyTimestamp:number",
+					"viewOnceMessageV2.message.imageMessage.mimetype:string",
+					"viewOnceMessageV2.message.imageMessage.url:string",
+					"viewOnceMessageV2.message.imageMessage.viewOnce:boolean",
+					"viewOnceMessageV2.message.imageMessage.width:number"
+				]
+			}
+		]
+	},
+	"sendMessage flag ai": {
+		"via": "sendMessage",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"bot"
+					]
+				},
+				"shape": [
+					"extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes",
+					"messageContextInfo.supportPayload:string"
+				]
+			}
+		]
+	},
+	"sendMessage interactiveButtons": {
+		"via": "neo",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"biz"
+					]
+				},
+				"shape": [
+					"viewOnceMessage.message.interactiveMessage.body.text:string",
+					"viewOnceMessage.message.interactiveMessage.footer.text:string",
+					"viewOnceMessage.message.interactiveMessage.header.hasMediaAttachment:boolean",
+					"viewOnceMessage.message.interactiveMessage.header.subtitle:string",
+					"viewOnceMessage.message.interactiveMessage.header.title:string",
+					"viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[].buttonParamsJson:string",
+					"viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[].name:string",
+					"viewOnceMessage.message.messageContextInfo.deviceListMetadataVersion:number",
+					"viewOnceMessage.message.messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage interactiveMessage": {
+		"via": "neo",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"biz"
+					]
+				},
+				"shape": [
+					"interactiveMessage.body.text:string",
+					"interactiveMessage.footer.text:string",
+					"interactiveMessage.header.hasMediaAttachment:boolean",
+					"interactiveMessage.header.title:string",
+					"interactiveMessage.nativeFlowMessage.buttons[].buttonParamsJson:string",
+					"interactiveMessage.nativeFlowMessage.buttons[].name:string"
+				]
+			}
+		]
+	},
+	"sendMessage carousel": {
+		"via": "neo",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"biz"
+					]
+				},
+				"shape": [
+					"viewOnceMessage.message.interactiveMessage.body.text:string",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].body.text:string",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].footer.text:string",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.hasMediaAttachment:boolean",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.directPath:string",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.fileEncSha256:bytes",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.fileLength:number",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.fileSha256:bytes",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.height:number",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.jpegThumbnail:bytes",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.mediaKey:bytes",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.mediaKeyTimestamp:number",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.mimetype:string",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.url:string",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.imageMessage.width:number",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].header.title:string",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].nativeFlowMessage.buttons[].buttonParamsJson:string",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.cards[].nativeFlowMessage.buttons[].name:string",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.carouselCardType:number",
+					"viewOnceMessage.message.interactiveMessage.carouselMessage.messageVersion:number",
+					"viewOnceMessage.message.interactiveMessage.footer.text:string",
+					"viewOnceMessage.message.interactiveMessage.header.hasMediaAttachment:boolean",
+					"viewOnceMessage.message.interactiveMessage.header.title:string",
+					"viewOnceMessage.message.messageContextInfo.deviceListMetadataVersion:number",
+					"viewOnceMessage.message.messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage requestPaymentMessage": {
+		"via": "neo",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"requestPaymentMessage.amount1000:number",
+					"requestPaymentMessage.background.id:string",
+					"requestPaymentMessage.background.placeholderArgb:number",
+					"requestPaymentMessage.currencyCodeIso4217:string",
+					"requestPaymentMessage.expiryTimestamp:number",
+					"requestPaymentMessage.noteMessage.extendedTextMessage.text:string",
+					"requestPaymentMessage.requestFrom:string"
+				]
+			}
+		]
+	},
+	"sendMessage album": {
+		"via": "neo",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"albumMessage.expectedImageCount:number",
+					"albumMessage.expectedVideoCount:number",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			},
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"imageMessage.caption:string",
+					"imageMessage.directPath:string",
+					"imageMessage.fileEncSha256:bytes",
+					"imageMessage.fileLength:number",
+					"imageMessage.fileSha256:bytes",
+					"imageMessage.height:number",
+					"imageMessage.jpegThumbnail:bytes",
+					"imageMessage.mediaKey:bytes",
+					"imageMessage.mediaKeyTimestamp:number",
+					"imageMessage.mimetype:string",
+					"imageMessage.url:string",
+					"imageMessage.width:number",
+					"messageContextInfo.messageAssociation.associationType:number",
+					"messageContextInfo.messageAssociation.parentMessageKey.fromMe:boolean",
+					"messageContextInfo.messageAssociation.parentMessageKey.id:string",
+					"messageContextInfo.messageAssociation.parentMessageKey.remoteJid:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			},
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"imageMessage.caption:string",
+					"imageMessage.directPath:string",
+					"imageMessage.fileEncSha256:bytes",
+					"imageMessage.fileLength:number",
+					"imageMessage.fileSha256:bytes",
+					"imageMessage.height:number",
+					"imageMessage.jpegThumbnail:bytes",
+					"imageMessage.mediaKey:bytes",
+					"imageMessage.mediaKeyTimestamp:number",
+					"imageMessage.mimetype:string",
+					"imageMessage.url:string",
+					"imageMessage.width:number",
+					"messageContextInfo.messageAssociation.associationType:number",
+					"messageContextInfo.messageAssociation.parentMessageKey.fromMe:boolean",
+					"messageContextInfo.messageAssociation.parentMessageKey.id:string",
+					"messageContextInfo.messageAssociation.parentMessageKey.remoteJid:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage eventMessage": {
+		"via": "neo",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "event",
+					"children": []
+				},
+				"shape": [
+					"viewOnceMessage.message.eventMessage.description:string",
+					"viewOnceMessage.message.eventMessage.endTime:number",
+					"viewOnceMessage.message.eventMessage.extraGuestsAllowed:boolean",
+					"viewOnceMessage.message.eventMessage.isCanceled:boolean",
+					"viewOnceMessage.message.eventMessage.joinLink:string",
+					"viewOnceMessage.message.eventMessage.location.degreesLatitude:number",
+					"viewOnceMessage.message.eventMessage.location.degreesLongitude:number",
+					"viewOnceMessage.message.eventMessage.location.name:string",
+					"viewOnceMessage.message.eventMessage.name:string",
+					"viewOnceMessage.message.eventMessage.startTime:number",
+					"viewOnceMessage.message.messageContextInfo.deviceListMetadataVersion:number",
+					"viewOnceMessage.message.messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendMessage pollResultMessage": {
+		"via": "neo",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"pollResultSnapshotMessage.name:string",
+					"pollResultSnapshotMessage.pollVotes[].optionName:string",
+					"pollResultSnapshotMessage.pollVotes[].optionVoteCount:number"
+				]
+			}
+		]
+	},
+	"sendMessage groupStatusMessage": {
+		"via": "neo",
+		"returns": "string",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"meta"
+					]
+				},
+				"shape": [
+					"groupStatusMessageV2.message.extendedTextMessage.contextInfo.isGroupStatus:boolean",
+					"groupStatusMessageV2.message.extendedTextMessage.contextInfo.statusSourceType:number",
+					"groupStatusMessageV2.message.extendedTextMessage.text:string",
+					"groupStatusMessageV2.message.messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"compat text": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"compat image": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"imageMessage.caption:string",
+					"imageMessage.directPath:string",
+					"imageMessage.fileEncSha256:bytes",
+					"imageMessage.fileLength:number",
+					"imageMessage.fileSha256:bytes",
+					"imageMessage.height:number",
+					"imageMessage.jpegThumbnail:bytes",
+					"imageMessage.mediaKey:bytes",
+					"imageMessage.mediaKeyTimestamp:number",
+					"imageMessage.mimetype:string",
+					"imageMessage.url:string",
+					"imageMessage.width:number",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"compat document": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"documentMessage.directPath:string",
+					"documentMessage.fileEncSha256:bytes",
+					"documentMessage.fileLength:number",
+					"documentMessage.fileName:string",
+					"documentMessage.fileSha256:bytes",
+					"documentMessage.mediaKey:bytes",
+					"documentMessage.mediaKeyTimestamp:number",
+					"documentMessage.mimetype:string",
+					"documentMessage.url:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"compat interactive": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"biz"
+					]
+				},
+				"shape": [
+					"viewOnceMessage.message.interactiveMessage.body.text:string",
+					"viewOnceMessage.message.interactiveMessage.footer.text:string",
+					"viewOnceMessage.message.interactiveMessage.header.hasMediaAttachment:boolean",
+					"viewOnceMessage.message.interactiveMessage.header.subtitle:string",
+					"viewOnceMessage.message.interactiveMessage.header.title:string",
+					"viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[].buttonParamsJson:string",
+					"viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[].name:string",
+					"viewOnceMessage.message.messageContextInfo.deviceListMetadataVersion:number",
+					"viewOnceMessage.message.messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"compat list": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"biz"
+					]
+				},
+				"shape": [
+					"viewOnceMessage.message.interactiveMessage.body.text:string",
+					"viewOnceMessage.message.interactiveMessage.footer.text:string",
+					"viewOnceMessage.message.interactiveMessage.header.hasMediaAttachment:boolean",
+					"viewOnceMessage.message.interactiveMessage.header.subtitle:string",
+					"viewOnceMessage.message.interactiveMessage.header.title:string",
+					"viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[].buttonParamsJson:string",
+					"viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[].name:string",
+					"viewOnceMessage.message.messageContextInfo.deviceListMetadataVersion:number",
+					"viewOnceMessage.message.messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"compat poll": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "poll",
+					"children": [
+						"meta"
+					]
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"pollCreationMessageV3.name:string",
+					"pollCreationMessageV3.options[].optionName:string",
+					"pollCreationMessageV3.selectableOptionsCount:number"
+				]
+			}
+		]
+	},
+	"compat location": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"locationMessage.degreesLatitude:number",
+					"locationMessage.degreesLongitude:number",
+					"locationMessage.name:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"compat contact": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "media",
+					"children": []
+				},
+				"shape": [
+					"contactMessage.displayName:string",
+					"contactMessage.vcard:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"compat reaction": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "reaction",
+					"children": []
+				},
+				"shape": [
+					"reactionMessage.key.fromMe:boolean",
+					"reactionMessage.key.id:string",
+					"reactionMessage.key.remoteJid:string",
+					"reactionMessage.senderTimestampMs:number",
+					"reactionMessage.text:string"
+				]
+			}
+		]
+	},
+	"compat table": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardOrigin:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardedAiBotMessageInfo.botJid:string",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardingScore:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.isForwarded:boolean",
+					"botForwardedMessage.message.richResponseMessage.messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.rows[].isHeading:boolean",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.rows[].items[]:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.title:string"
+				]
+			}
+		]
+	},
+	"compat code": {
+		"via": "compat",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardOrigin:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardedAiBotMessageInfo.botJid:string",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardingScore:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.isForwarded:boolean",
+					"botForwardedMessage.message.richResponseMessage.messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].codeMetadata.codeBlocks[].codeContent:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].codeMetadata.codeBlocks[].highlightType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].codeMetadata.codeLanguage:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageType:number"
+				]
+			}
+		]
+	},
+	"sendTable": {
+		"via": "rich",
+		"returns": "{ message, messageId }",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardOrigin:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardedAiBotMessageInfo.botJid:string",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardingScore:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.isForwarded:boolean",
+					"botForwardedMessage.message.richResponseMessage.messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.rows[].isHeading:boolean",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.rows[].items[]:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.title:string"
+				]
+			}
+		]
+	},
+	"sendList": {
+		"via": "rich",
+		"returns": "{ message, messageId }",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardOrigin:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardedAiBotMessageInfo.botJid:string",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardingScore:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.isForwarded:boolean",
+					"botForwardedMessage.message.richResponseMessage.messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.rows[].items[]:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.title:string"
+				]
+			}
+		]
+	},
+	"sendCodeBlock": {
+		"via": "rich",
+		"returns": "{ message, messageId }",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardOrigin:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardedAiBotMessageInfo.botJid:string",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardingScore:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.isForwarded:boolean",
+					"botForwardedMessage.message.richResponseMessage.messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].codeMetadata.codeBlocks[].codeContent:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].codeMetadata.codeBlocks[].highlightType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].codeMetadata.codeLanguage:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageType:number"
+				]
+			}
+		]
+	},
+	"sendLink": {
+		"via": "rich",
+		"returns": "{ message, messageId }",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"botForwardedMessage.message.richResponseMessage.contextInfo.botMessageSharingInfo.forwardScore:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardOrigin:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardedAiBotMessageInfo.botJid:string",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardingScore:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.isForwarded:boolean",
+					"botForwardedMessage.message.richResponseMessage.messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageText:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageType:number",
+					"botForwardedMessage.message.richResponseMessage.unifiedResponse.data:bytes",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			}
+		]
+	},
+	"sendRichMessage": {
+		"via": "rich",
+		"returns": "{ message, messageId }",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardOrigin:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardedAiBotMessageInfo.botJid:string",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardingScore:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.isForwarded:boolean",
+					"botForwardedMessage.message.richResponseMessage.messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageText:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageType:number"
+				]
+			}
+		]
+	},
+	"Button": {
+		"via": "builder",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"biz",
+						"biz"
+					]
+				},
+				"shape": [
+					"interactiveMessage.body.text:string",
+					"interactiveMessage.footer.text:string",
+					"interactiveMessage.header.hasMediaAttachment:boolean",
+					"interactiveMessage.header.subtitle:string",
+					"interactiveMessage.header.title:string",
+					"interactiveMessage.nativeFlowMessage.buttons[].buttonParamsJson:string",
+					"interactiveMessage.nativeFlowMessage.buttons[].name:string",
+					"interactiveMessage.nativeFlowMessage.messageParamsJson:string"
+				]
+			}
+		]
+	},
+	"Button list": {
+		"via": "builder",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"biz",
+						"biz"
+					]
+				},
+				"shape": [
+					"interactiveMessage.body.text:string",
+					"interactiveMessage.footer.text:string",
+					"interactiveMessage.header.hasMediaAttachment:boolean",
+					"interactiveMessage.header.subtitle:string",
+					"interactiveMessage.header.title:string",
+					"interactiveMessage.nativeFlowMessage.buttons[].buttonParamsJson:string",
+					"interactiveMessage.nativeFlowMessage.buttons[].name:string",
+					"interactiveMessage.nativeFlowMessage.messageParamsJson:string"
+				]
+			}
+		]
+	},
+	"ButtonV2": {
+		"via": "builder",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"biz",
+						"biz"
+					]
+				},
+				"shape": [
+					"buttonsMessage.buttons[].buttonId:string",
+					"buttonsMessage.buttons[].buttonText.displayText:string",
+					"buttonsMessage.buttons[].type:number",
+					"buttonsMessage.contentText:string",
+					"buttonsMessage.footerText:string",
+					"buttonsMessage.headerType:number",
+					"buttonsMessage.locationMessage.address:string",
+					"buttonsMessage.locationMessage.degreesLatitude:number",
+					"buttonsMessage.locationMessage.degreesLongitude:number",
+					"buttonsMessage.locationMessage.name:string"
+				]
+			}
+		]
+	},
+	"Carousel": {
+		"via": "builder",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"biz",
+						"biz"
+					]
+				},
+				"shape": [
+					"interactiveMessage.body.text:string",
+					"interactiveMessage.carouselMessage.cards[].body.text:string",
+					"interactiveMessage.carouselMessage.cards[].footer.text:string",
+					"interactiveMessage.carouselMessage.cards[].header.hasMediaAttachment:boolean",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.directPath:string",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.fileEncSha256:bytes",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.fileLength:number",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.fileSha256:bytes",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.height:number",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.jpegThumbnail:bytes",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.mediaKey:bytes",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.mediaKeyTimestamp:number",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.mimetype:string",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.url:string",
+					"interactiveMessage.carouselMessage.cards[].header.imageMessage.width:number",
+					"interactiveMessage.carouselMessage.cards[].header.subtitle:string",
+					"interactiveMessage.carouselMessage.cards[].header.title:string",
+					"interactiveMessage.carouselMessage.cards[].nativeFlowMessage.buttons[].buttonParamsJson:string",
+					"interactiveMessage.carouselMessage.cards[].nativeFlowMessage.buttons[].name:string",
+					"interactiveMessage.carouselMessage.cards[].nativeFlowMessage.messageParamsJson:string",
+					"interactiveMessage.footer.text:string",
+					"interactiveMessage.header.hasMediaAttachment:boolean"
+				]
+			}
+		]
+	},
+	"AIRich": {
+		"via": "builder",
+		"returns": "string",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": []
+				},
+				"shape": [
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardOrigin:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardedAiBotMessageInfo.botJid:string",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.forwardingScore:number",
+					"botForwardedMessage.message.richResponseMessage.contextInfo.isForwarded:boolean",
+					"botForwardedMessage.message.richResponseMessage.messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageText:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].messageType:number",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.rows[].isHeading:boolean",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.rows[].items[]:string",
+					"botForwardedMessage.message.richResponseMessage.submessages[].tableMetadata.title:string",
+					"botForwardedMessage.message.richResponseMessage.unifiedResponse.data:bytes",
+					"messageContextInfo.botMetadata.messageDisclaimerText:string",
+					"messageContextInfo.deviceListMetadataVersion:number"
+				]
+			}
+		]
+	},
+	"sendStatusMentions": {
+		"via": "status",
+		"returns": "WAMessage",
+		"delivered": [
+			{
+				"to": "target",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"meta"
+					]
+				},
+				"shape": [
+					"extendedTextMessage.backgroundArgb:number",
+					"extendedTextMessage.font:number",
+					"extendedTextMessage.text:string",
+					"messageContextInfo.messageSecret:bytes"
+				]
+			},
+			{
+				"to": "s.whatsapp.net",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"meta"
+					]
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"statusMentionMessage.message.protocolMessage.key.fromMe:boolean",
+					"statusMentionMessage.message.protocolMessage.key.id:string",
+					"statusMentionMessage.message.protocolMessage.key.remoteJid:string",
+					"statusMentionMessage.message.protocolMessage.type:number"
+				]
+			},
+			{
+				"to": "s.whatsapp.net",
+				"stanza": {
+					"type": "text",
+					"children": [
+						"meta"
+					]
+				},
+				"shape": [
+					"messageContextInfo.messageSecret:bytes",
+					"statusMentionMessage.message.protocolMessage.key.fromMe:boolean",
+					"statusMentionMessage.message.protocolMessage.key.id:string",
+					"statusMentionMessage.message.protocolMessage.key.remoteJid:string",
+					"statusMentionMessage.message.protocolMessage.type:number"
+				]
+			}
+		]
+	}
+}
