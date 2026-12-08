@@ -115,6 +115,8 @@ Finding **T1**: fixing about 20 roots removes all 124, but S2 must be solved fir
 | Hosted devices and hashes | `decode-wa-message.js` (hosted IDs and devices), `messages-recv.js` (`WAJIDHASH`) | Protocol features not implemented. |
 | Not LID/PN | 22 others (USync errors and backoff, history sync, caches, sharp-only images, stub types) | Upstream backlog. |
 
+Finding **R1** (found while building the 3.1 harness; inherited from upstream): `relayMessage` computes the message reporting token over `encodeWAMessage(...)`, which already carries the random padding. The token parser then reads the padding as protobuf fields and gives up whenever they are not valid, so the `<reporting>` node is attached to only a fraction of messages (4 of 30 in a local run). The token belongs over the unpadded message. Fixing it changes the stanza, so it is done with a live check.
+
 Finding **L1**: tests touch LID mapping in three places only; none covers group notifications or LID-addressed groups, so LID/PN work needs fixtures first.
 
 ## 7. Package, exports, dependencies and WAProto
@@ -158,7 +160,7 @@ Every phase follows the standing rules: a branch and a pull request, signed NABI
 | **3.1 Safety net** | Payload snapshots for every message type (G3); parity tests for Builders, rich helpers and compat against `sendMessage` (G4); Signal round trip (G1); receive pipeline test (G2); suite runner with per-suite results (G9) | G1-G4, G9 | no |
 | **3.2 Unified message system** | One type registry for every content kind (M5); `MessageBuilders` handlers, compat specs, `Builders` and rich helpers all produce content that goes through one send pipeline (M1, M2); one return shape, `WAMessage` (M3), with the old shapes kept and deprecated; explicit errors for ambiguous content (M4); `docs/MESSAGES.md` generated from the registry | M1-M5 | no (old shapes deprecated) |
 | **3.3 Types** | Socket declarations from one source (S2); remove every `any` by its root (T1); `test:types` extended to the unified API | S2, T1 | no |
-| **3.4 LID/PN** | Fixtures first (G5), then mapping storage from group notifications, USync and group metadata; own LID when sending in LID chats; each TODO closed or documented as upstream | L1 | no |
+| **3.4 LID/PN and protocol fixes** | Fixtures first (G5), then mapping storage from group notifications, USync and group metadata; own LID when sending in LID chats; each TODO closed or documented as upstream; the reporting token over the unpadded message (R1), with a live check | L1, R1 | no |
 | **3.5 Packaging** | `preinstall` replaced by a runtime check (P2); `sharp` range (P6); `exports` mapped to documented subpaths with `./src/*` deprecated (P3, P4); `engines` raised for v3 (P1); install test from a tarball and a GitHub tag in CI (G7) | P1-P6, G7 | in v3 only |
 | **3.6 Stability** | Baileys compatibility check (G10), media matrix, LID/PN, performance and memory benchmarks with stored baselines (G6) | G6, G10 | no |
 | **3.7 Standalone project** | A new consumer project that installs the package from GitHub and from the tarball, and runs every message type through a mock server and, on request, the live check (G8) | G8 | no |
