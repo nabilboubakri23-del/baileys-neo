@@ -10,8 +10,8 @@ Phase 2: API completeness, one category at a time.
 
 ### Added
 - Feature inventory (`docs/FEATURES.md`): every public API by category with its documentation, test and live status, and the Phase 2 order. `test/feature-inventory.test.mjs` keeps it in step with the code, and checks that every API of a reviewed category is on its reference page and in its tests.
-- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs), [Channels](docs/api/channels.md) (21 APIs), [Media](docs/api/media.md) (43 APIs) and [Authentication](docs/api/auth.md) (13 APIs).
-- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs`, `test/channels-api.test.mjs`, `test/media-api.test.mjs` and `test/auth-api.test.mjs`.
+- API reference in `docs/api/`, one page per category. [Connection](docs/api/connection.md) (24 APIs) [Messaging](docs/api/messaging.md) (44 APIs) [Groups and Communities](docs/api/groups.md) (42 APIs), [Account and Chats](docs/api/account.md) (37 APIs), [Channels](docs/api/channels.md) (21 APIs), [Media](docs/api/media.md) (43 APIs), [Authentication](docs/api/auth.md) (13 APIs) and [Database](docs/api/database.md) (2 APIs).
+- Mock WhatsApp server for API tests (`test/helpers/mock-server.mjs`), `test/connection-api.test.mjs`, `test/messaging-api.test.mjs`, `test/groups-api.test.mjs`, `test/account-api.test.mjs`, `test/channels-api.test.mjs`, `test/media-api.test.mjs`, `test/auth-api.test.mjs` and `test/database-api.test.mjs`.
 
 ### Changed
 - `requestPairingCode` accepts numbers written with spaces, dashes, dots, brackets or a leading `+`. It refuses a number that is not 7 to 15 digits or a custom code that is not 8 letters or digits (400), and an auth state that is already paired (409), before touching the credentials.
@@ -32,6 +32,7 @@ Phase 2: API completeness, one category at a time.
 - A missing FFmpeg binary and a forced image library that is not installed are 501 (missing optional dependency) instead of 500.
 - `createAuthCipher` and `resolveAuthCipher` throw Boom 400 errors instead of `TypeError` for a missing, short or wrong-sized key; messages are unchanged.
 - `migrateAuthState` checks that `from` and `to` are auth states and that `batchSize` is a positive whole number (400).
+- `useSqliteAuthState` refuses an empty `sessionId` (400) and adopts a legacy migrated row in one transaction, sealing it once.
 - Group and community participants share one parser: community members now carry `phoneNumber`, `lid` and `username` like group members.
 
 ### Fixed

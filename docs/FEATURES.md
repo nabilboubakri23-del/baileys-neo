@@ -51,7 +51,7 @@ Categories are taken one at a time, in order of impact on a bot built on the lib
 | 5 | Channels | Done: [reference](api/channels.md) and `test/channels-api.test.mjs` |
 | 6 | Media | Done: [reference](api/media.md) and `test/media-api.test.mjs` |
 | 7 | Authentication | Done: [reference](api/auth.md) and `test/auth-api.test.mjs` |
-| 8 | Database | Complete; review error and concurrency behaviour |
+| 8 | Database | Done: [reference](api/database.md) and `test/database-api.test.mjs` |
 | 9 | Interactive | Rich-content generators lack reference; payments need a payments-enabled live run |
 | 10 | Plugins | Host internals tested but not all documented |
 | 11 | Monitoring | Stream and server error codes are not documented |
@@ -451,6 +451,8 @@ Message compatibility layer, inspector, business catalog, raw queries.
 ## Database
 
 SQLite session storage and the in-memory store.
+
+Reference: [Database](api/database.md). Tests: `test/database-api.test.mjs`, `test/sqlite-auth-state.test.mjs`, `test/in-memory-store.test.mjs`.
 
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |

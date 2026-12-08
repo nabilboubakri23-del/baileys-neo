@@ -105,6 +105,9 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
         options = { database: options };
     }
     const sessionId = String(options.sessionId ?? 'default');
+    if (!sessionId.trim()) {
+        throw new Boom('useSqliteAuthState: sessionId must be a non-empty string', { statusCode: 400 });
+    }
     const cipher = resolveAuthCipher(options);
     const keyContext = (type, id) => `${sessionId}/${type}/${id}`;
     const credsContext = `${sessionId}/creds`;
@@ -208,9 +211,12 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
                             r = acts.keyGet.get(sessionId, type, legacyId);
                             if (r) {
                                 const json = unseal(r.value, keyContext(type, legacyId));
-                                acts.keySet.run(sessionId, type, id, seal(json, keyContext(type, id)));
-                                acts.keyDel.run(sessionId, type, legacyId);
-                                r = { value: seal(json, keyContext(type, id)) };
+                                const sealed = seal(json, keyContext(type, id));
+                                transaction(() => {
+                                    acts.keySet.run(sessionId, type, id, sealed);
+                                    acts.keyDel.run(sessionId, type, legacyId);
+                                });
+                                r = { value: sealed };
                             }
                         }
                         if (!r)
