@@ -1,8 +1,9 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { calculateAgreement, calculateSignature, generateKeyPair, verifySignature } from '@whiskeysockets/baileys-core';
+import { calculateAgreement, calculateSignature, generateKeyPair, verifySignature } from '../Core/index.js';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'crypto';
 import { KEY_BUNDLE_TYPE } from '../Defaults/index.js';
-export { md5, hkdf } from '@whiskeysockets/baileys-core';
+// Baileys-Neo (NABIL): md5 and hkdf run on node:crypto (src/Core)
+export { md5, hkdf } from '../Core/index.js';
 // insure browser & node compatibility
 const { subtle } = globalThis.crypto;
 /** prefix version byte to the pub keys, required for some curve crypto functions */

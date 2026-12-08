@@ -1820,6 +1820,7 @@ Repository layout:
 | `src/Socket` | The socket layers above |
 | `src/Utils` | Messages, media, auth states, crypto helpers and the core modules |
 | `src/Builders` | Chainable `Button`, `ButtonV2`, `Carousel` and `AIRich` builders |
+| `src/Core` | Baileys-Neo core: the single entry to cryptography and protocol primitives, moving off `@whiskeysockets/baileys-core` ([plan](docs/INDEPENDENCE.md)) |
 | `src/Store` | Optional in-memory store |
 | `src/Types` | Type definitions |
 | `WAProto` | Compatibility re-export of the protocol buffers; the library itself imports `protococktail` directly |

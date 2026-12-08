@@ -11,6 +11,7 @@ This product includes software from the following open-source projects:
 | [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) | Copyright (c) 2026 Rajeh Taher/WhiskeySockets | MIT |
 | [raoltech/baileys](https://github.com/raoltech/baileys) | Copyright (C) 2026 raoltech | GPL-3.0 |
 | [itsliaaa/baileys](https://github.com/itsliaaa/baileys) | Copyright (c) Lia Wynn | MIT |
+| [oxidezap/whatsapp-rust](https://github.com/oxidezap/whatsapp-rust) (app state rules, ported to JavaScript in `src/Core`) | Copyright (c) 2025 João Lucas de Oliveira Lopes | MIT |
 
 ## MIT License
 

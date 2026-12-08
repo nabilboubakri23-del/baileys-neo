@@ -1,6 +1,6 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
-import { processAppStatePatch, processAppStateSnapshot } from '@whiskeysockets/baileys-core';
+import { processAppStatePatch, processAppStateSnapshot } from '../Core/index.js';
 import { proto } from 'protococktail';
 import { downloadExternalPatch, LTHashMismatchError } from './chat-utils.js';
 import { toNumber } from './generics.js';

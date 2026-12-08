@@ -3,10 +3,8 @@
  * Byte-level message-secret ("addon") crypto: HKDF-SHA256 key derivation and
  * AES-256-GCM, for every `WAUseCaseSecret` addon and for Meta AI bot replies.
  *
- * The work is done by `@whiskeysockets/baileys-core` (Rust, vendored from wacore) when
- * the installed bridge exports it. Older bridges (<= 0.5.5) do not, so the same
- * algorithm is kept here on `node:crypto`. Both paths are checked against the
- * shared known-answer vectors in `packages/core/test/fixtures`.
+ * Baileys-Neo (NABIL): the work runs on `node:crypto`. It gives the same bytes as the
+ * former WASM core, checked by the known-answer vectors in `test/core/vectors.json`.
  */
 /** The literal WA Web feeds into the HKDF info for each addon kind */
 export type AddonUseCase = 'Poll Vote' | 'Enc Reaction' | 'Enc Comment' | 'Event Response' | 'Event Edit' | 'Poll Edit' | 'Poll Add Option' | 'Message Edit';
@@ -35,6 +33,9 @@ export interface MessageSecretCrypto {
 }
 /** Pure node:crypto implementation, used when the bridge lacks the WASM functions */
 export declare const nodeMessageSecretCrypto: MessageSecretCrypto;
-/** The Rust implementation, or undefined when the installed bridge predates it */
-export declare const wasmMessageSecretCrypto: MessageSecretCrypto | undefined;
+/**
+ * Baileys-Neo (NABIL): always undefined since the WASM core was dropped.
+ * @deprecated use `messageSecretCrypto`
+ */
+export declare const wasmMessageSecretCrypto: undefined;
 export declare const messageSecretCrypto: MessageSecretCrypto;

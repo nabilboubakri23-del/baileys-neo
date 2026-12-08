@@ -1,6 +1,5 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
-import * as bridge from '@whiskeysockets/baileys-core';
 import { createCipheriv, createDecipheriv, hkdfSync } from 'crypto';
 const GCM_IV_LENGTH = 12;
 const GCM_TAG_LENGTH = 16;
@@ -8,6 +7,13 @@ const MESSAGE_SECRET_LENGTH = 32;
 const BOT_MESSAGE_INFO = 'Bot Message';
 /** Only these two bind `stanzaId \0 addonSender` as AAD (WAWebAddonEncryption) */
 const AAD_USE_CASES = new Set(['Poll Vote', 'Event Response']);
+/** Baileys-Neo (NABIL): the addon kinds WA Web derives keys for; anything else is a caller error */
+const USE_CASES = new Set(['Poll Vote', 'Enc Reaction', 'Enc Comment', 'Event Response', 'Event Edit', 'Poll Edit', 'Poll Add Option', 'Message Edit']);
+const assertUseCase = (useCase) => {
+    if (!USE_CASES.has(useCase)) {
+        throw new Boom(`unknown addon use case: ${useCase}`, { statusCode: 400 });
+    }
+};
 const assertSecret = (secret) => {
     if (secret.length !== MESSAGE_SECRET_LENGTH) {
         throw new Boom(`invalid messageSecret size: expected ${MESSAGE_SECRET_LENGTH}, got ${secret.length}`, { statusCode: 422 });
@@ -36,9 +42,10 @@ const gcmOpen = (key, iv, aad, payload) => {
     return new Uint8Array(Buffer.concat([decipher.update(payload.subarray(0, payload.length - GCM_TAG_LENGTH)), decipher.final()]));
 };
 const addonAad = (useCase, stanzaId, addonSender) => AAD_USE_CASES.has(useCase) ? `${stanzaId}\u0000${addonSender}` : '';
-/** Pure node:crypto implementation, used when the bridge lacks the WASM functions */
+/** Baileys-Neo (NABIL): the message-secret crypto, on node:crypto */
 export const nodeMessageSecretCrypto = {
     deriveAddonKey(messageSecret, stanzaId, originalSender, addonSender, useCase) {
+        assertUseCase(useCase);
         assertSecret(messageSecret);
         return hkdf32(messageSecret, stanzaId + originalSender + addonSender + useCase);
     },
@@ -93,31 +100,10 @@ export const nodeMessageSecretCrypto = {
         throw new Boom('GCM tag verification failed', { statusCode: 422 });
     }
 };
-const takeResult = (result) => {
-    try {
-        return { plaintext: result.plaintext, index: result.index };
-    }
-    finally {
-        result.free?.();
-    }
-};
-const makeWasmMessageSecretCrypto = (wasm) => ({
-    deriveAddonKey: (messageSecret, stanzaId, originalSender, addonSender, useCase) => wasm.deriveAddonKey(messageSecret, stanzaId, originalSender, addonSender, useCase),
-    encryptAddon: (plaintext, messageSecret, iv, stanzaId, { originalSender, addonSender }, useCase) => wasm.encryptAddon(plaintext, messageSecret, iv, stanzaId, originalSender, addonSender, useCase),
-    decryptAddon: (encPayload, iv, messageSecret, stanzaId, candidates, useCase) => takeResult(wasm.decryptAddonWithCandidates(encPayload, iv, messageSecret, stanzaId, useCase, candidates.map(c => c.originalSender), candidates.map(c => c.addonSender))),
-    deriveBotMessageKey: (messageSecret, { msgId, targetSender, botJid }) => wasm.deriveBotMessageKey(messageSecret, msgId, targetSender, botJid),
-    encryptBotMessage: (plaintext, messageSecret, iv, { msgId, targetSender, botJid }) => wasm.encryptBotMessage(plaintext, messageSecret, iv, msgId, targetSender, botJid),
-    decryptBotMessage: (encPayload, iv, messageSecret, candidates) => takeResult(wasm.decryptBotMessageWithCandidates(encPayload, iv, messageSecret, candidates.map(c => c.msgId), candidates.map(c => c.targetSender), candidates.map(c => c.botJid)))
-});
-const bridgeExports = bridge;
-const hasBridgeMessageSecret = (exports) => typeof exports.deriveAddonKey === 'function' &&
-    typeof exports.encryptAddon === 'function' &&
-    typeof exports.decryptAddonWithCandidates === 'function' &&
-    typeof exports.deriveBotMessageKey === 'function' &&
-    typeof exports.encryptBotMessage === 'function' &&
-    typeof exports.decryptBotMessageWithCandidates === 'function';
-/** The Rust implementation, or undefined when the installed bridge predates it */
-export const wasmMessageSecretCrypto = hasBridgeMessageSecret(bridgeExports)
-    ? makeWasmMessageSecretCrypto(bridgeExports)
-    : undefined;
-export const messageSecretCrypto = wasmMessageSecretCrypto ?? nodeMessageSecretCrypto;
+/**
+ * Baileys-Neo (NABIL): always undefined. The WASM implementation was dropped with
+ * @whiskeysockets/baileys-core; `messageSecretCrypto` gives identical bytes on node:crypto.
+ * @deprecated use `messageSecretCrypto`
+ */
+export const wasmMessageSecretCrypto = undefined;
+export const messageSecretCrypto = nodeMessageSecretCrypto;
