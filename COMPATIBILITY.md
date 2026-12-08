@@ -58,7 +58,7 @@ Set `NEO_LIVE_GROUP_JID` to repeat them in a test group, since some interactive 
 | --- | --- | --- | --- | --- |
 | Text, mentions, mention all | `text`, `mentions`, `mentionAll` | Yes | 2026-12-08, 2.3000.1057620564, received, displayed (Android) | All |
 | Image, video, audio, voice note, sticker, document | `image`, `video`, `audio`, `sticker`, `document` | Yes | pending | All |
-| Location, contact, reaction | `location`, `contacts`, `react` | Yes | pending | All |
+| Location, contact, reaction | `location`, `contacts`, `react` | Yes | 2026-12-08, 2.3000.1057620564, server ack (`react` only; location and contact pending) | All |
 | Poll | `poll` | Yes | 2026-12-08, 2.3000.1057620564, delivered, displayed (Android) | All |
 | Edit, delete, pin | `edit`, `delete`, `pin` | Yes | pending | All |
 | Disappearing messages | `disappearingMessagesInChat`, `ephemeral` | Yes | 2026-12-08, 2.3000.1057620564, delivered, displayed (Android, `ephemeral`) | All |
@@ -73,7 +73,7 @@ Set `NEO_LIVE_GROUP_JID` to repeat them in a test group, since some interactive 
 | --- | --- | --- | --- | --- |
 | ◎ Native flow buttons (quick reply, URL, copy, call) | `interactiveButtons`, `interactiveMessage` | Yes | 2026-12-08, 2.3000.1057620564, received, displayed with quick reply button (Android) | Rendering of interactive messages from non-business accounts varies by client and region |
 | List (single select) | `interactiveMessage` | Yes | pending | Same as native flow buttons |
-| ◎ Carousel | `interactiveMessage.carouselMessage` | Yes | 2026-12-08, 2.3000.1057620564, received, not displayed (Android, with and without image cards): no `<biz>` node was attached; fixed in v2.16.1, re-run pending | Mobile clients |
+| ◎ Carousel | `interactiveMessage.carouselMessage` | Yes | 2026-12-08, 2.3000.1057620564, received, displayed (Android, v2.16.1). Before v2.16.1 it was not displayed, because no `<biz>` node was attached | Mobile clients |
 | ◎ Interactive as template | `interactiveAsTemplate` | Yes | 2026-12-08, 2.3000.1057620564, received (`templateMessage`) | Same as native flow buttons |
 | Album | `album` | Yes | pending | All |
 | Event | `event` | Yes | pending | All |
