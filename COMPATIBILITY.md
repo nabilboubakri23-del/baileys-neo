@@ -73,8 +73,8 @@ Set `NEO_LIVE_GROUP_JID` to repeat them in a test group, since some interactive 
 | --- | --- | --- | --- | --- |
 | ◎ Native flow buttons (quick reply, URL, copy, call) | `interactiveButtons`, `interactiveMessage` | Yes | 2026-12-08, 2.3000.1057620564, received, displayed with quick reply button (Android) | Rendering of interactive messages from non-business accounts varies by client and region |
 | List (single select) | `interactiveMessage` | Yes | pending | Same as native flow buttons |
-| ◎ Carousel | `interactiveMessage.carouselMessage` | Yes | 2026-12-08, 2.3000.1057620564, received, displayed with image cards (Android, v2.16.1: two image cards, each with its Select button). Cards without a media header: received, display not confirmed. Before v2.16.1 no carousel was displayed, because no `<biz>` node was attached | Mobile clients |
-| ◎ Interactive as template | `interactiveAsTemplate` | Yes | 2026-12-08, 2.3000.1057620564, received (`templateMessage`), display not confirmed (not reported on Android) | Same as native flow buttons |
+| ◎ Carousel | `interactiveMessage.carouselMessage` | Yes | 2026-12-08, 2.3000.1057620564, received, displayed with image cards (Android, v2.16.1: two image cards, each with a Select button; tapping it sends the reply). Cards without a media header: received, shown as an empty bubble on the sender's phone; use image or video headers. Before v2.16.1 no carousel was displayed, because no `<biz>` node was attached | Mobile clients |
+| ◎ Interactive as template | `interactiveAsTemplate` | Yes | 2026-12-08, 2.3000.1057620564, received (`templateMessage`), not displayed: the sender's phone (WhatsApp Business, Android) shows "your version of WhatsApp doesn't support it" | Same as native flow buttons |
 | Album | `album` | Yes | pending | All |
 | Event | `event` | Yes | pending | All |
 | Sticker pack | `makeStickerPack` | Yes | pending | Recent mobile clients |
