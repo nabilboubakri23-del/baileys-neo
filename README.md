@@ -57,7 +57,7 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.16.1
+npm install github:nabilboubakri23-del/baileys-neo#v2.16.2
 ```
 
 **Requirements**
@@ -824,7 +824,7 @@ await sock.sendMessage(jid, {
 
 ### Carousel Message
 
-Carousels are sent with the `<biz>` native flow node WhatsApp needs to display them (added in v2.16.1 after the live check showed carousels arriving but not displayed on Android). Cards with an image or video header are the safest form.
+Carousels are sent with the `<biz>` native flow node WhatsApp needs to display them (added in v2.16.1 after the live check showed carousels arriving but not displayed on Android). Give every card an image or video header: in the live check (Android, 2026-12-08) cards with image headers were displayed and their buttons sent replies, while cards without media were shown as an empty bubble. Baileys-Neo logs a warning for cards without media (`getCarouselCardsWithoutMedia` returns their indexes).
 
 ```js
 await sock.sendMessage(jid, {
@@ -1190,7 +1190,7 @@ Add these to any `sendMessage` content. They can be combined (e.g. `spoiler` + `
 | `groupStatus: true` | Posts the message as a group status (send it to the group JID) |
 | `isLottie: true` | Sends a sticker as a Lottie (animated vector) sticker |
 | `viewOnceV2: true` / `viewOnceV2Extension: true` | View once through the V2 wrappers (image, video, audio) |
-| `interactiveAsTemplate: true` | Sends an interactive message as a template message (`templateId` optional) |
+| `interactiveAsTemplate: true` | Sends an interactive message as a template message (`templateId` optional). WhatsApp only displays template messages sent through the Business API; in the live check (Android, 2026-12-08) it showed an "unsupported message" placeholder. Prefer plain native flow buttons |
 | `ai: true` | Shows the AI icon on the message. Private chats only, opt-in |
 | `secureMetaServiceLabel: true` | Adds the business node behind WhatsApp's secure service label |
 | `ephemeral: true` | Wraps the message in `ephemeralMessage` |
@@ -1866,7 +1866,7 @@ The suites cover the auth states, image and FFmpeg backends, the media engine, t
 Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.16.1
+npm install github:nabilboubakri23-del/baileys-neo#v2.16.2
 ```
 
 ---

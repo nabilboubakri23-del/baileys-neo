@@ -36,3 +36,23 @@ export const getInteractiveBizType = (message) => {
     const name = im.nativeFlowMessage.buttons?.[0]?.name;
     return Object.hasOwn(NATIVE_FLOW_BUTTON_MAP, name ?? '') ? NATIVE_FLOW_BUTTON_MAP[name] : 'interactive';
 };
+/**
+ * Indexes of carousel cards without an image or video header.
+ * Live check (2026-12-08, Android): a carousel whose cards have no media header is delivered
+ * but shown as an empty bubble; cards with image headers are displayed and their buttons work.
+ * @param {Array<object>} cards carousel cards as passed to sendMessage
+ * @returns {number[]}
+ */
+export const getCarouselCardsWithoutMedia = (cards) => {
+    if (!Array.isArray(cards)) {
+        return [];
+    }
+    const missing = [];
+    cards.forEach((card, index) => {
+        const header = card?.header;
+        if (!header?.imageMessage && !header?.videoMessage) {
+            missing.push(index);
+        }
+    });
+    return missing;
+};

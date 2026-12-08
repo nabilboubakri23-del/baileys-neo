@@ -11,6 +11,7 @@ import {
 } from '../Utils/index.js';
 import { getUrlInfo } from '../Utils/link-preview.js';
 import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
+import { getCarouselCardsWithoutMedia } from '../Utils/interactive-biz.js';
 import {
     isJidGroup,
     isLidUser,
@@ -362,6 +363,11 @@ export class MessageBuilders {
         const { interactiveMessage } = content;
         const { body, footer, header, carouselMessage, contextInfo } = interactiveMessage;
 
+        // Baileys-Neo (NABIL): warn on cards without media; the live check showed such carousels as an empty bubble
+        const cardsWithoutMedia = getCarouselCardsWithoutMedia(carouselMessage.cards);
+        if (cardsWithoutMedia.length) {
+            this.config?.logger?.warn?.({ cards: cardsWithoutMedia }, 'carousel cards without an image or video header may not be displayed (WhatsApp Android shows an empty bubble)');
+        }
         const processedCards = [];
         for (const card of carouselMessage.cards) {
             const cardMsg = {
