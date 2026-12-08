@@ -12,6 +12,12 @@ import { AuthDecryptError, generateAuthKey, isEncryptedAuthValue, makeInMemorySt
 
 const ok = (label) => console.log(`ok ${label}`)
 const statusOf = (error) => error?.output?.statusCode
+/** Array.fromAsync, which Node 20 lacks. */
+const collect = async (iterable) => {
+	const items = []
+	for await (const item of iterable) items.push(item)
+	return items
+}
 const dir = await mkdtemp(join(tmpdir(), 'neo-db-'))
 const DatabaseSync = await import('node:sqlite').then((m) => m.DatabaseSync).catch(async () => {
 	const m = await import('better-sqlite3')
@@ -54,9 +60,9 @@ const DatabaseSync = await import('node:sqlite').then((m) => m.DatabaseSync).cat
 	const shared = await useSqliteAuthState({ database: db, sessionId: 'bot-a' })
 	shared.saveCreds()
 	shared.state.keys.set({ 'pre-key': { 1: { public: Buffer.alloc(32, 1), private: Buffer.alloc(32, 2) }, 2: { public: Buffer.alloc(32, 3), private: Buffer.alloc(32, 4) } } })
-	const ids = await Array.fromAsync(shared.state.keys.listIds('pre-key'))
+	const ids = await collect(shared.state.keys.listIds('pre-key'))
 	assert.deepEqual(ids.sort(), ['1', '2'], 'listIds enumerates one type')
-	const listed = await Array.fromAsync(shared.state.keys.list('pre-key'))
+	const listed = await collect(shared.state.keys.list('pre-key'))
 	assert.ok(Buffer.isBuffer(listed[0][1].public), 'list yields decoded values')
 	const other = await useSqliteAuthState({ database: db, sessionId: 'bot-b' })
 	const result = await migrateAuthState({ from: shared.state, to: other.state })
