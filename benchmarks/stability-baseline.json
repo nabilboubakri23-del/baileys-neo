@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "author": "NABIL (NEO)",
+  "capturedAt": "2026-12-08T19:00:42.645Z",
+  "node": "v22.23.4",
+  "platform": "linux-arm64",
+  "storeLimit": 500,
+  "heapBytesPerRetainedMessage": 269,
+  "operations": {
+    "message-build": {
+      "description": "generateWAMessage(text), before network relay",
+      "iterationCount": 200,
+      "medianMsPerOperation": 0.06575
+    },
+    "protobuf-decode": {
+      "description": "decode one generated WebMessageInfo",
+      "iterationCount": 200,
+      "medianMsPerOperation": 0.010268
+    },
+    "app-state-lthash": {
+      "description": "mix 32 SET mutations and finish one LTHash batch",
+      "iterationCount": 40,
+      "medianMsPerOperation": 0.247784
+    },
+    "store-upsert": {
+      "description": "insert one message into a bounded in-memory store",
+      "iterationCount": 200,
+      "medianMsPerOperation": 0.00544
+    }
+  },
+  "maximumSlowdown": 6
+}

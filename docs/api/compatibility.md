@@ -41,3 +41,12 @@ The `browser` tuple passed to `makeWASocket` (`[platform, browser, version]`, se
 | `getCompanionPlatformId(browser)` | The same, as the string the pairing QR code carries |
 | `CompanionWebClientType` | `UNKNOWN` 0, `CHROME` 1, `EDGE` 2, `FIREFOX` 3, `IE` 4, `OPERA` 5, `SAFARI` 6, `ELECTRON` 7, `UWP` 8, `OTHER_WEB_CLIENT` 9 |
 | `isWABusinessPlatform(platform)` | Whether `creds.platform` is a WhatsApp Business app (`'smba'` Android, `'smbi'` iOS) |
+
+## Node.js version
+
+Baileys-Neo needs Node.js 20 or newer (`engines`). The check runs once when the package is imported; there is no install script.
+
+| Export | Meaning |
+| --- | --- |
+| `MIN_NODE_MAJOR` | `20`, the oldest supported Node.js major version |
+| `assertSupportedNode(version?)` | Throws a 426 Boom when `version` (default: `process.versions.node`) is older |

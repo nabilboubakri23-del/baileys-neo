@@ -11,10 +11,12 @@ import { fileURLToPath } from 'node:url'
 
 /** Every suite, in the order they run. test/repo-hygiene.test.mjs checks that none is missing. */
 export const SUITES = [
+	'baileys-compat',
 	'sqlite-auth-state',
 	'single-file-auth-state',
 	'media-image',
 	'media-engine',
+	'media-matrix',
 	'socket-health',
 	'message-inspector',
 	'message-compat',
@@ -27,7 +29,9 @@ export const SUITES = [
 	'protocol-compat',
 	'message-pipeline',
 	'lid-pn',
+	'packaging',
 	'in-memory-store',
+	'lid-pn-stability',
 	'newsletter-media',
 	'library-fixes',
 	'library-hardening',

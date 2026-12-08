@@ -38,6 +38,16 @@ A drift warning is a signal to review, never an automatic update. Protocol watch
 
 Until then, consumers who need the newest version can pass it themselves with `fetchLatestWaWebVersion()`; that choice stays theirs.
 
+## API and media stability checks
+
+`test/baileys-compat.test.mjs` compares the complete runtime export surface and JavaScript value kinds with the exact `@whiskeysockets/baileys` release pinned in `devDependencies`. The upstream package is a test fixture only; it is not installed by consumers as a runtime dependency. Updating the upstream pin is an explicit compatibility review, not an automatic update.
+
+`test/media-matrix.test.mjs` runs each supported encrypted-upload path through the real media preparation code and checks the media key, both SHA-256 digests, file length, media type and output protobuf. The matrix covers image, video, audio, voice note, sticker and document. Newsletter upload and source handling (buffer, data URL, URL, file and stream) are covered by `test/newsletter-media.test.mjs`, `test/media-api.test.mjs` and `test/media-engine.test.mjs`. Payload construction is not a live-delivery or client-rendering guarantee; those results remain recorded separately above.
+
+`test/lid-pn-stability.test.mjs` checks private and group message envelopes under both LID and PN addressing, verifies alternate-identity fields remain on the decoded message key, and checks that known PN senders resolve to the LID used by Signal.
+
+`npm run benchmark:stability` compares message construction, protobuf decode, app-state LTHash, bounded store upserts and retained memory with `benchmarks/stability-baseline.json`. The checked-in baseline is a reference, and CI allows up to 6x variance across Node versions and hosted runners. Refresh it deliberately with `npm run benchmark:stability:update` after reviewing a benchmark change; include the refreshed file and explanation in the same pull request.
+
 ## Live verification priority
 
 These features carry the highest risk that a correct payload is still refused or shown as unsupported. They are checked first and marked ◎ below.
