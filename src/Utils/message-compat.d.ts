@@ -1,7 +1,7 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { Readable } from 'stream';
 import type { proto } from 'protococktail';
-import type { InteractiveButton, NativeFlowButton, WAMessage, WAMessageKey, MiscMessageGenerationOptions } from '../Types/index.js';
+import type { AnyMessageContent, InteractiveButton, MessageRelayOptions, NativeFlowButton, WAMessage, WAMessageKey, MiscMessageGenerationOptions } from '../Types/index.js';
 import type { RichMessageResult, RichQuotedMessage } from './rich-messages.js';
 
 /** A URL or file path, a Buffer, { url } or { stream }. */
@@ -67,7 +67,7 @@ export type AdvancedTypeHelpers = {
     toNativeFlowButton: (button: AdvancedButton) => NativeFlowButton;
 };
 /** A custom type: return sendMessage content, or { rich: quoted => RichMessageResult }. */
-export type AdvancedTypeBuilder = (spec: { type: string; [field: string]: any }, helpers: AdvancedTypeHelpers) => Record<string, unknown> | { rich: (quoted?: RichQuotedMessage) => RichMessageResult };
+export type AdvancedTypeBuilder = (spec: { type: string; [field: string]: unknown }, helpers: AdvancedTypeHelpers) => Record<string, unknown> | { rich: (quoted?: RichQuotedMessage) => RichMessageResult };
 
 export type AdvancedSendOptions = MiscMessageGenerationOptions & { quoted?: WAMessage };
 
@@ -98,5 +98,9 @@ export type ParsedAdvancedMessage =
 export declare const ADVANCED_MESSAGE_TYPES: readonly string[];
 export declare const toMediaSource: (source: AdvancedMediaSource, where?: string) => Uint8Array | { url: string } | { stream: Readable };
 export declare const buildAdvancedMessage: (spec: AdvancedMessageSpec, options?: { types?: Record<string, AdvancedTypeBuilder> }) => AdvancedMessagePlan;
-export declare const createMessageCompat: (sock: { sendMessage: (...args: any[]) => Promise<any>; relayMessage: (...args: any[]) => Promise<any> }, options?: { types?: Record<string, AdvancedTypeBuilder> }) => MessageCompat;
+export declare const createMessageCompat: (sock: {
+    sendMessage: (jid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>;
+    relayMessage: (jid: string, message: proto.IMessage, options: MessageRelayOptions) => Promise<string>;
+    sendPreparedMessage?: (jid: string, message: proto.IMessage | WAMessage, options?: Partial<MessageRelayOptions>) => Promise<WAMessage>;
+}, options?: { types?: Record<string, AdvancedTypeBuilder> }) => MessageCompat;
 export declare const parseAdvancedMessage: (msg: WAMessage | proto.IWebMessageInfo | proto.IMessage) => ParsedAdvancedMessage;

@@ -44,4 +44,7 @@ export * from './keep-in-chat.js';
 export * from './payment-messages.js';
 export * from './flow-replies.js';
 export * from './message-aliases.js';
+export * from './message-types.js';
+export * from './lid-pn.js';
 export * from './interactive-biz.js';
+export * from '../runtime-check.js';

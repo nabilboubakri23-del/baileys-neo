@@ -23,6 +23,7 @@ WhatsApp changes its protocol without notice. Three checks guard against silent 
 | --- | --- | --- |
 | Payload snapshots | A builder change that alters the payload a feature sends (field added, removed or retyped) | `npm test` (`test/protocol-compat.test.mjs`); record a deliberate change with `npm run protocol:update` |
 | Dropped fields | A field the bundled WAProto does not know, which protobuf would silently discard | Same suite |
+| Send paths | Any change in what a send path delivers: the decrypted payload shape, the stanza around it, or the return value, for 64 paths through the real Signal pipeline | `npm test` (`test/message-pipeline.test.mjs`); `npm run protocol:update` records it |
 | Version drift | A newer WhatsApp Web version than the one bundled in `src/Defaults` | `npm run protocol:drift`; weekly in the **Protocol watch** workflow |
 | Stanza attributes | Attributes WhatsApp expects beside a payload (for example `edit="7"` when a sender releases a keep) | Same suite |
 
@@ -36,6 +37,16 @@ A drift warning is a signal to review, never an automatic update. Protocol watch
 4. Passes CI. `main` is protected: nothing merges without the required checks.
 
 Until then, consumers who need the newest version can pass it themselves with `fetchLatestWaWebVersion()`; that choice stays theirs.
+
+## API and media stability checks
+
+`test/baileys-compat.test.mjs` compares the complete runtime export surface and JavaScript value kinds with the exact `@whiskeysockets/baileys` release pinned in `devDependencies`. The upstream package is a test fixture only; it is not installed by consumers as a runtime dependency. Updating the upstream pin is an explicit compatibility review, not an automatic update.
+
+`test/media-matrix.test.mjs` runs each supported encrypted-upload path through the real media preparation code and checks the media key, both SHA-256 digests, file length, media type and output protobuf. The matrix covers image, video, audio, voice note, sticker and document. Newsletter upload and source handling (buffer, data URL, URL, file and stream) are covered by `test/newsletter-media.test.mjs`, `test/media-api.test.mjs` and `test/media-engine.test.mjs`. Payload construction is not a live-delivery or client-rendering guarantee; those results remain recorded separately above.
+
+`test/lid-pn-stability.test.mjs` checks private and group message envelopes under both LID and PN addressing, verifies alternate-identity fields remain on the decoded message key, and checks that known PN senders resolve to the LID used by Signal.
+
+`npm run benchmark:stability` compares message construction, protobuf decode, app-state LTHash, bounded store upserts and retained memory with `benchmarks/stability-baseline.json`. The checked-in baseline is a reference, and CI allows up to 6x variance across Node versions and hosted runners. Refresh it deliberately with `npm run benchmark:stability:update` after reviewing a benchmark change; include the refreshed file and explanation in the same pull request.
 
 ## Live verification priority
 

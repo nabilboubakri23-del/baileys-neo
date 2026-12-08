@@ -8,7 +8,7 @@ export type CatalogResult = {
                 after: string;
             };
         };
-        data: any[];
+        data: unknown[];
     };
 };
 export type ProductCreateResult = {

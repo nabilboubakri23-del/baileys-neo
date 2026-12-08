@@ -5,10 +5,14 @@ import type { MessageGenerationOptionsFromContent, MessageRelayOptions, NativeFl
 import type { CodeBlockToken, UnifiedCodeBlockToken } from '../Utils/rich-messages.js';
 /** Version of the chainable builder API. */
 export declare const BUILDER_VERSION = "4.5";
-/** The socket members the builders use. A `WASocket` fits. */
+/**
+ * The socket members the builders use. A `WASocket` fits: builders then send through its
+ * `sendPreparedMessage`; a client with only `relayMessage` is relayed to directly.
+ */
 export type BuilderSocket = {
     waUploadToServer: WAMediaUploadFunction;
     relayMessage: (jid: string, message: proto.IMessage, options: MessageRelayOptions) => Promise<string>;
+    sendPreparedMessage?: (jid: string, message: proto.IMessage | WAMessage, options?: Partial<MessageRelayOptions>) => Promise<WAMessage>;
 };
 /** Options for `build` / `send` of the message builders (generation and relay options). */
 export type BuilderSendOptions = Partial<MessageGenerationOptionsFromContent> & Partial<MessageRelayOptions>;

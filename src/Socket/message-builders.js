@@ -34,11 +34,22 @@ const buildInteractiveContextInfo = ({ contextInfo, mentions, externalAdReply })
 };
 
 export class MessageBuilders {
-    constructor(waUploadToServer, relayMessageFn, config, sock) {
+    constructor(waUploadToServer, relayMessageFn, config, sock, sendPreparedMessageFn) {
         this.relayMessage = relayMessageFn;
+        this.sendPreparedMessage = sendPreparedMessageFn;
         this.waUploadToServer = waUploadToServer;
         this.config = config;
         this.sock = sock;
+    }
+
+    /**
+     * Baileys-Neo (NABIL): relay a built WAMessage through the socket's single send step
+     * (sendPreparedMessage) and resolve to it; plain relayMessage when constructed without one.
+     */
+    async relay(jid, msg, options = {}) {
+        if (this.sendPreparedMessage) return this.sendPreparedMessage(jid, msg, options);
+        await this.relayMessage(jid, msg.message, { ...options, messageId: msg.key.id });
+        return msg;
     }
 
     detectType(content) {
@@ -459,7 +470,7 @@ export class MessageBuilders {
             upload: this.waUploadToServer
         });
 
-        await this.relayMessage(jid, album.message, { messageId: album.key.id });
+        await this.relay(jid, album);
 
         for (let item of array) {
             if (ctxInfo && Object.keys(ctxInfo).length > 0 && !item.contextInfo) {
@@ -476,7 +487,7 @@ export class MessageBuilders {
                     parentMessageKey: album.key
                 }
             };
-            await this.relayMessage(jid, img.message, { messageId: img.key.id });
+            await this.relay(jid, img);
         }
 
         return album;
@@ -516,7 +527,7 @@ export class MessageBuilders {
             quoted,
             userJid: jidNormalizedUser(this.sock.authState?.creds?.me?.id || '')
         });
-        await this.relayMessage(jid, msg.message, { messageId: msg.key.id });
+        await this.relay(jid, msg);
         return msg;
     }
 
@@ -536,7 +547,7 @@ export class MessageBuilders {
             quoted,
             userJid: jidNormalizedUser(this.sock.authState?.creds?.me?.id || '')
         });
-        await this.relayMessage(jid, msg.message, { messageId: msg.key.id });
+        await this.relay(jid, msg);
         return msg;
     }
 
@@ -564,7 +575,13 @@ export class MessageBuilders {
         }
 
         const finalMsg = { groupStatusMessageV2: { message: innerMsg } };
-        return await this.relayMessage(jid, finalMsg, { messageId: generateMessageID() });
+        // Baileys-Neo (NABIL): relayed through the single send step; still resolves to the message
+        // id in 2.x (a WAMessage, as every other form of sendMessage, in v3)
+        const msg = generateWAMessageFromContent(jid, finalMsg, {
+            messageId: generateMessageID(),
+            userJid: jidNormalizedUser(this.sock.authState?.creds?.me?.id || '')
+        });
+        return (await this.relay(jid, msg)).key.id;
     }
 
     /**
@@ -644,8 +661,7 @@ export class MessageBuilders {
             ptt
         });
 
-        await this.relayMessage(STORIES_JID, msg.message, {
-            messageId: msg.key.id,
+        await this.relay(STORIES_JID, msg, {
             statusJidList: uniqueUsers,
             additionalNodes: [{
                 tag: 'meta',
@@ -686,7 +702,7 @@ export class MessageBuilders {
                     userJid: jidNormalizedUser(this.sock.authState?.creds?.me?.id || '')
                 });
 
-                await this.relayMessage(normalizedId, statusMsg.message, {
+                await this.relay(normalizedId, statusMsg, {
                     additionalNodes: [{
                         tag: 'meta',
                         attrs: isPrivate

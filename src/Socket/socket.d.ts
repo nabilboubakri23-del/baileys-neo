@@ -17,7 +17,7 @@ export declare const makeSocket: (config: SocketConfig) => {
     ev: import("../index.js").BaileysEventEmitter & {
         process(handler: (events: Partial<import("../index.js").BaileysEventMap>) => void | Promise<void>): () => void;
         buffer(): void;
-        createBufferedFunction<A extends any[], T>(work: (...args: A) => Promise<T>): (...args: A) => Promise<T>;
+        createBufferedFunction<A extends unknown[], T>(work: (...args: A) => Promise<T>): (...args: A) => Promise<T>;
         flush(): boolean;
         isBuffering(): boolean;
         destroy(): void;
@@ -29,7 +29,8 @@ export declare const makeSocket: (config: SocketConfig) => {
     signalRepository: import("../index.js").SignalRepositoryWithLIDStore;
     readonly user: import("../index.js").Contact | undefined;
     generateMessageTag: () => string;
-    query: (node: BinaryNode, timeoutMs?: number) => Promise<any>;
+    /** Sends `node` and resolves to the reply. The type argument narrows it (`query<any>` for the 2.x result). */
+    query: <T = BinaryNode>(node: BinaryNode, timeoutMs?: number) => Promise<T>;
     waitForMessage: <T>(msgId: string, timeoutMs?: number | undefined) => Promise<T>;
     waitForSocketOpen: () => Promise<void>;
     sendRawMessage: (data: Uint8Array | Buffer) => Promise<void>;
@@ -57,7 +58,7 @@ export declare const makeSocket: (config: SocketConfig) => {
     wamBuffer: BinaryInfo;
     /** Waits for the connection to WA to reach a state */
     waitForConnectionUpdate: (check: (u: Partial<import("../index.js").ConnectionState>) => Promise<boolean | undefined>, timeoutMs?: number) => Promise<void>;
-    sendWAMBuffer: (wamBuffer: Buffer) => Promise<any>;
+    sendWAMBuffer: (wamBuffer: Buffer) => Promise<BinaryNode>;
     executeUSyncQuery: (usyncQuery: USyncQuery) => Promise<import("../index.js").USyncQueryResult | undefined>;
     /** Checks which phone numbers have a WhatsApp account; numbers without one are left out. */
     onWhatsApp: (...phoneNumber: string[]) => Promise<{

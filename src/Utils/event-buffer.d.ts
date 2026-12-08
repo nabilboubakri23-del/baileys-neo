@@ -17,7 +17,7 @@ type BaileysBufferableEventEmitter = BaileysEventEmitter & {
      * */
     buffer(): void;
     /** buffers all events till the promise completes */
-    createBufferedFunction<A extends any[], T>(work: (...args: A) => Promise<T>): (...args: A) => Promise<T>;
+    createBufferedFunction<A extends unknown[], T>(work: (...args: A) => Promise<T>): (...args: A) => Promise<T>;
     /**
      * flushes all buffered events
      * @returns returns true if the flush actually happened, otherwise false
