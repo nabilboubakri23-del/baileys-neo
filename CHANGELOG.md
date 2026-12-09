@@ -4,6 +4,16 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 2.19.3
+
+Released by NABIL (NEO) as an internal rich-message construction refactor.
+
+### Changed
+
+- Centralized rich-message `contextInfo` and quoted-message construction in an internal core with compatibility profiles for legacy V1, V2 and the AIRich builder.
+- Reused the shared table-row conversion across V1/V2 generators and the AIRich builder.
+- Preserved all public builder names, current payload profiles and existing quoted-message behavior.
+
 ## 2.19.2
 
 Released by NABIL (NEO) as a rich-message regression and consistency patch.

@@ -58,7 +58,7 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.19.2
+npm install github:nabilboubakri23-del/baileys-neo#v2.19.3
 ```
 
 **Requirements**
@@ -1901,7 +1901,7 @@ Every API category has its own suite (`test/<category>-api.test.mjs`) that runs 
 Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.19.2
+npm install github:nabilboubakri23-del/baileys-neo#v2.19.3
 ```
 
 ---
