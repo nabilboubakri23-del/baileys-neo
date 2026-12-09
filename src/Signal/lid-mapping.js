@@ -1,10 +1,11 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { LRUCache } from 'lru-cache';
 import { isHostedPnUser, isLidUser, isPnUser, jidDecode, jidNormalizedUser, WAJIDDomains } from '../WABinary/index.js';
+const LID_CACHE_TTL = 3 * 24 * 60 * 60 * 1000; // 3 days
 export class LIDMappingStore {
     constructor(keys, logger, pnToLIDFunc) {
         this.mappingCache = new LRUCache({
-            ttl: 3 * 24 * 60 * 60 * 1000, // 7 days
+            ttl: LID_CACHE_TTL,
             ttlAutopurge: true,
             updateAgeOnGet: true
         });
