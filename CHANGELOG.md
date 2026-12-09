@@ -6,7 +6,7 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
-Phase 3.8, `Rich`: one way to build a message. By NABIL (NEO). Designed with Nabil: `Rich` builds, `sendMessage` sends, `sendPreparedMessage` sends a message built elsewhere, `relayMessage` stays the protocol layer. Nothing sent to WhatsApp changes.
+Phase 3.8, `Rich`: one way to build a message, built on the unified rich-message core of 2.19.x. By NABIL (NEO). Designed with Nabil: `Rich` builds, `sendMessage` sends, `sendPreparedMessage` sends a message built elsewhere, `relayMessage` stays the protocol layer. Nothing sent to WhatsApp changes.
 
 ### Added
 - `Rich`: one synchronous function per message type returning plain `sendMessage` content (`Rich.text`, `Rich.image`, `Rich.document`, `Rich.buttons`, `Rich.list`, `Rich.carousel`, `Rich.poll`, `Rich.location`, ... 41 functions covering the 39 registry types) and `Rich.ai.*` for AI rich responses (table, list, code, link, LaTeX, mixed responses). Mistakes fail with a 400 Boom naming the builder and the field. Reference: `docs/api/rich.md`.
@@ -14,30 +14,24 @@ Phase 3.8, `Rich`: one way to build a message. By NABIL (NEO). Designed with Nab
 - Each registry entry names its Rich function; `docs/MESSAGES.md` has a Rich column.
 - `test/rich.test.mjs`: every registry type is built by its Rich function; 30 Rich messages send exactly the payloads recorded in `send-paths.json`; validation; deprecation notices.
 - `docs/MIGRATING-TO-RICH.md`: before and after for every deprecated API.
+- Hardening: no input makes a Rich builder throw anything but a 400 Boom naming the builder (`test/rich.test.mjs` calls all 50 builders 3,800 times with hostile values). `Rich.ai.*` is checked when it is built, by the same generator that sends it, so a mistake fails at the call that made it rather than inside `sendMessage`; generator errors reach `sendMessage` as `Rich.ai.<kind>: ...` 400s, never as a `TypeError`. `null` options are treated as no options everywhere.
 
 ### Changed
 - One implementation per type: the spec builders moved from `Utils/message-compat.js` to `src/Rich/` (`shared`, `text`, `media`, `interactive`, `cards`, `rich-response`, `specs`); `Rich` and `sendAdvancedMessage` both use them. `buildAdvancedMessage`, `ADVANCED_MESSAGE_TYPES` and `toMediaSource` keep their exports and behaviour.
 - README: Quick Start, TypeScript and the core modules use `Rich`.
+- Unified AIRich, V1 and V2 rich-message construction through one internal profile-based builder while preserving v2.x public wrappers and payload behavior.
+- Routed the `unifiedResponse` payload of every rich-response generator through one encoder, `encodeUnifiedResponse` in `src/Utils/rich-message-core.js`, instead of five copies of the base64 JSON document with a fresh response id. Output is byte-identical.
+- Collapsed the three code tokenizers (`tokenizeCode`, `tokenizeCodeV2` and `AIRich.tokenizer`) into one implementation, `src/Utils/code-tokenizer.js`, chosen by a version flag. The keyword tables, highlight values, token merge rule and argument checks now live in one place instead of three.
+- The `legacy` line scanner stays a strategy inside that module: its output differs from the stream scanner by design and it is public API, so forcing it through the stream scanner would have changed `tokenizeCode` results.
+- `AIRich.tokenizer` still scans a non-string argument as empty instead of throwing, exactly as before. No public name, return shape or payload changed.
+- Added `test/code-tokenizer-parity.test.mjs`, which pins all three tokenizers against a baseline captured before the unification: 144 cases across 8 language settings.
 
 ### Deprecated (removed in v3)
 - `Button`, `ButtonV2`, `Carousel`, `AIRich`: one `DeprecationWarning` per process, code `NEO_DEP_BUILDERS`.
 - `sock.sendAdvancedMessage`, `sock.messageCompat`: code `NEO_DEP_COMPAT`.
 - `sock.messageBuilders`: marked `@deprecated` in the declarations.
 
-### Changed (rich message core)
-
-- Unified AIRich, V1 and V2 rich-message construction through one internal profile-based builder while preserving v2.x public wrappers and payload behavior.
-- Routed the `unifiedResponse` payload of every rich-response generator through one encoder, `encodeUnifiedResponse` in `src/Utils/rich-message-core.js`, instead of five copies of the base64 JSON document with a fresh response id. Output is byte-identical.
-
-### Changed
-
-- Collapsed the three code tokenizers (`tokenizeCode`, `tokenizeCodeV2` and `AIRich.tokenizer`) into one implementation, `src/Utils/code-tokenizer.js`, chosen by a version flag. The keyword tables, highlight values, token merge rule and argument checks now live in one place instead of three.
-- The `legacy` line scanner stays a strategy inside that module: its output differs from the stream scanner by design and it is public API, so forcing it through the stream scanner would have changed `tokenizeCode` results.
-- `AIRich.tokenizer` still scans a non-string argument as empty instead of throwing, exactly as before. No public name, return shape or payload changed.
-- Added `test/code-tokenizer-parity.test.mjs`, which pins all three tokenizers against a baseline captured before the unification: 144 cases across 8 language settings.
-
 ### Removed
-
 - Dropped the unused `quoted` parameter from the product, interactive, interactive-buttons and carousel builders. The quoted message is applied by `sendPreparedMessage`, which injects the quoted `contextInfo` into the content those builders return, so the argument was never read. Runtime behaviour and the declared signatures are unchanged.
 
 ## 2.19.5

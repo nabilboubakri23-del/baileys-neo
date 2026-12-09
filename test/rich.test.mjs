@@ -1,12 +1,13 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Phase 3.8: Rich, the one way to build a message. Every registry type has a Rich function that
 // builds content of that type; Rich content sends the same payloads as the recorded send paths;
-// mistakes fail with a 400 Boom; the old builder APIs warn once as deprecated.
+// mistakes fail with a 400 Boom, whatever the input; the old builder APIs warn once as deprecated.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Button, detectMessageTypes, MESSAGE_TYPES, proto, Rich } from '../src/index.js'
 import { createE2EServer, GROUP, PEER } from './helpers/peer.mjs'
 import { shapeOf } from './protocol/payloads.mjs'
+import { buildAiRichMessage } from '../src/Rich/rich-response.js'
 
 const ok = (label) => console.log(`ok ${label}`)
 const badRequest = (pattern) => (error) => error?.output?.statusCode === 400 && pattern.test(error.message)
@@ -169,7 +170,41 @@ process.on('warning', (warning) => warnings.push(warning))
 	ok('mistakes fail with a 400 Boom naming the builder and the field')
 }
 
-// 4 the old APIs warn once, with stable codes, and keep working
+// 4 robustness: no input makes a builder throw anything but a 400 Boom, and AI content that builds
+// always sends (it is checked at build time by the generator that sends it)
+{
+	const junk = [undefined, null, 0, NaN, -1, '', ' ', 'x', [], [1], [[]], [{}], [null], {}, { a: 1 }, true, () => 1, Symbol('s'), new Uint8Array(0)]
+	const builders = [
+		...Object.entries(Rich).filter(([, fn]) => typeof fn === 'function').map(([name, fn]) => [`Rich.${name}`, fn]),
+		...Object.entries(Rich.ai).map(([name, fn]) => [`Rich.ai.${name}`, fn])
+	]
+	const base = ['ok', ['a'], [['b']], {}]
+	let calls = 0
+	for (const [name, fn] of builders) {
+		for (let position = 0; position < base.length; position++) {
+			for (const value of junk) {
+				const args = [...base]
+				args[position] = value
+				calls++
+				let content
+				try {
+					content = fn(...args)
+				} catch (error) {
+					assert.ok(error?.isBoom && error.output.statusCode === 400, `${name} argument ${position}: ${error?.constructor?.name} ${error?.message}`)
+					continue
+				}
+				if (content?.aiRich) assert.doesNotThrow(() => buildAiRichMessage(content.aiRich), `${name} built content that cannot be sent`)
+			}
+		}
+	}
+	assert.throws(() => buildAiRichMessage({ link: { text: 'a', links: 'nope', options: {} } }), badRequest(/^Rich\.ai\.link: links/))
+	assert.throws(() => Rich.ai.linkV2('See', []), badRequest(/^Rich\.ai\.linkV2: links must be a non-empty array/))
+	assert.throws(() => Rich.ai.tableV2('not a table'), badRequest(/^Rich\.ai\.tableV2: /))
+	assert.throws(() => Rich.pin(key, { time: -5 }), badRequest(/Rich\.pin: "time"/))
+	ok(`${builders.length} builders, ${calls} hostile calls: every failure is a 400 Boom, every AI content sends`)
+}
+
+// 5 the old APIs warn once, with stable codes, and keep working
 {
 	const e2e = createE2EServer()
 	const { sock } = e2e

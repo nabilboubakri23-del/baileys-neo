@@ -27,6 +27,27 @@ const GENERATORS = {
 /** The AI rich response kinds. */
 export const AI_RICH_KINDS = Object.freeze(Object.keys(GENERATORS));
 
+/** Optional options of an AI builder: absent is `{}`, anything but an object is a 400. */
+const optionsOf = (kind, options) => {
+    if (options === undefined || options === null) return {};
+    if (!isPlainObject(options)) fail(`Rich.ai.${kind}: options must be an object`);
+    return options;
+};
+
+/**
+ * Runs a generator and reports every failure as a 400 Boom naming the Rich builder, so a bad
+ * field never surfaces as a TypeError from deep inside the rich-message core.
+ */
+const generate = (kind, fields, quoted) => {
+    try {
+        return GENERATORS[kind](fields, quoted);
+    }
+    catch (error) {
+        const reason = String(error?.message ?? error).replace(/^generate\w+: /, '');
+        return fail(`Rich.ai.${kind}: ${reason}`);
+    }
+};
+
 /** Builds `{ message, messageId }` for `aiRich` content; 400 for an unknown kind or more than one. */
 export const buildAiRichMessage = (aiRich, quoted) => {
     if (!isPlainObject(aiRich)) fail('aiRich: expected { <kind>: fields }');
@@ -34,15 +55,22 @@ export const buildAiRichMessage = (aiRich, quoted) => {
     if (kinds.length !== 1 || !GENERATORS[kinds[0]]) fail(`aiRich: expected exactly one of ${AI_RICH_KINDS.join(', ')}, got ${kinds.join(', ') || 'none'}`);
     const [kind] = kinds;
     if (!isPlainObject(aiRich[kind])) fail(`aiRich.${kind}: fields must be an object`);
-    return GENERATORS[kind](aiRich[kind], quoted);
+    return generate(kind, aiRich[kind], quoted);
 };
 
-const content = (kind, fields) => ({ aiRich: { [kind]: fields } });
+/**
+ * Baileys-Neo (NABIL): AI content is checked when it is built, by the same generator that sends
+ * it, so `Rich.ai.*` fails at the call that made the mistake instead of later inside sendMessage.
+ */
+const content = (kind, fields) => {
+    generate(kind, fields, undefined);
+    return { aiRich: { [kind]: fields } };
+};
 
 /** `Rich.ai`: AI rich response content. */
 export const ai = Object.freeze({
     /** A table; `rows` are arrays with one cell per header. */
-    table: (title, headers, rows, options = {}) => {
+    table: (title, headers, rows, options) => {
         const spec = { type: 'table', title, headers, rows };
         requireString(spec, 'title');
         requireArray(spec, 'headers', 1, 20);
@@ -51,29 +79,29 @@ export const ai = Object.freeze({
             if (!Array.isArray(row)) fail(`table: row ${index} must be an array`);
             if (row.length !== headers.length) fail(`table: row ${index} has ${row.length} cells, headers have ${headers.length}`);
         });
-        return content('table', { title, headers: headers.map(String), rows, options });
+        return content('table', { title, headers: headers.map(String), rows, options: optionsOf('table', options) });
     },
     /** A table from the V2 shape (`generateTableContentV2`). */
-    tableV2: (table, options = {}) => content('tableV2', { table, options }),
+    tableV2: (table, options) => content('tableV2', { table, options: optionsOf('tableV2', options) }),
     /** A titled list of items. */
-    list: (title, items, options = {}) => {
+    list: (title, items, options) => {
         requireString({ type: 'list', title }, 'title');
         requireArray({ type: 'list', items }, 'items', 1, 200);
-        return content('list', { title, items, options });
+        return content('list', { title, items, options: optionsOf('list', options) });
     },
     /** A code block (`options.language`, default javascript; `title`, `footer`). */
-    code: (code, options = {}) => {
+    code: (code, options) => {
         requireString({ type: 'code', code }, 'code');
-        return content('code', { code, options });
+        return content('code', { code, options: optionsOf('code', options) });
     },
     /** A code block in the V2 layout. */
-    codeV2: (code, options = {}) => content('codeV2', { code, options }),
+    codeV2: (code, options) => content('codeV2', { code, options: optionsOf('codeV2', options) }),
     /** Text with link cards (`[{ title, url }]`). */
-    link: (text, links, options = {}) => content('link', { text, links, options }),
+    link: (text, links, options) => content('link', { text, links, options: optionsOf('link', options) }),
     /** Text with link cards in the V2 layout. */
-    linkV2: (text, links, options = {}) => content('linkV2', { text, links, options }),
+    linkV2: (text, links, options) => content('linkV2', { text, links, options: optionsOf('linkV2', options) }),
     /** A LaTeX block (`generateLatexContent` options). */
-    latex: (options = {}) => content('latex', { options }),
+    latex: (options) => content('latex', { options: optionsOf('latex', options) }),
     /** A response made of submessages (`generateRichMessageContent`). */
     response: (submessages) => {
         requireArray({ type: 'response', submessages }, 'submessages', 1, 100);

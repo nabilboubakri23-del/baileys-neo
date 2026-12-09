@@ -22,6 +22,8 @@ await sock.sendMessage(jid, Rich.buttons('Choose', [{ id: 'yes', text: 'Yes' }, 
 
 The validated builders (text, media, album, location, contact, reaction, poll, buttons, list, carousel and `Rich.ai`) throw a 400 Boom that names the builder and the field, before anything is uploaded or sent: `text: "text" must be a non-empty string`, `interactive: button 0: ...`, `table: row 0 has 1 cells, headers have 2`. The others check that a key or an object was given (`Rich.delete: expected a message key with an id`) and pass the fields to `sendMessage`, which validates them as it always has.
 
+A builder never throws anything else: whatever it is given, it returns content or a 400 Boom (the test suite calls every builder thousands of times with hostile values to keep it that way). `null` options mean no options. `Rich.ai.*` content is checked when it is built by the generator that will send it, so `Rich.ai.link('See', [])` fails on that line (`Rich.ai.link: links must be a non-empty array`), not later inside `sendMessage`.
+
 ## Common options
 
 Validated builders take these in their last argument:
