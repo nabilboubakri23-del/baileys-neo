@@ -8,6 +8,7 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ### Changed
 
+- Unified AIRich, V1 and V2 rich-message construction through one internal profile-based builder while preserving v2.x public wrappers and payload behavior.
 - Routed the `unifiedResponse` payload of every rich-response generator through one encoder, `encodeUnifiedResponse` in `src/Utils/rich-message-core.js`, instead of five copies of the base64 JSON document with a fresh response id. Output is byte-identical.
 
 ### Changed
