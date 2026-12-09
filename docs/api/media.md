@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Uploading, downloading and preparing media: the media connection, the unified media engine, thumbnails and image backends, FFmpeg, audio metadata, sticker packs and link previews. The APIs on this page are covered by `test/media-api.test.mjs`, `test/media-engine.test.mjs`, `test/media-image.test.mjs`, `test/ffmpeg.test.mjs` and `test/library-fixes.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors).
+Uploading, downloading and preparing media: the media connection, the unified media engine, thumbnails and image backends, FFmpeg, audio metadata, sticker packs and link previews. The APIs on this page are covered by `test/media-api.test.mjs`, `test/media-engine.test.mjs`, `test/media-image.test.mjs`, `test/ffmpeg.test.mjs` and `test/library-fixes.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
 
 - [Media connection](#media-connection): `refreshMediaConn`, `getMediaHost`, `getMediaUrl`, `waUploadToServer`, `getWAUploadToServer`, `isWhatsAppMediaHost`
 - [Preparing and downloading](#preparing-and-downloading): `prepareWAMessageMedia`, `downloadMediaMessage`, `downloadContentFromMessage`, `updateMediaMessage`, `assertMediaContent`, `extensionForMediaMessage`

@@ -14,7 +14,7 @@
  * emits `status`, `issue`, `resolved`, `latency`, `disconnect` and `error` events, and
  * returns a plain `snapshot()` for dashboards and health endpoints.
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { EventEmitter } from 'node:events';
 import { S_WHATSAPP_NET } from '../WABinary/index.js';
 
@@ -65,13 +65,13 @@ export const DEFAULT_SOCKET_HEALTH_OPTIONS = Object.freeze({
 
 const positiveNumber = (name, value, allowZero = false) => {
     if (!(Number.isFinite(value) && (allowZero ? value >= 0 : value > 0))) {
-        throw new Boom(`${name} must be a ${allowZero ? 'non-negative' : 'positive'} number`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `${name} must be a ${allowZero ? 'non-negative' : 'positive'} number`, { operation: 'createSocketHealthMonitor', field: name });
     }
 };
 
 const describeError = error => ({
     message: error?.message ?? String(error),
-    statusCode: error?.output?.statusCode ?? error?.statusCode ?? error?.status,
+    statusCode: error?.statusCode ?? error?.status,
     code: error?.code
 });
 
@@ -85,11 +85,11 @@ const percentile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.ceil((
  */
 export const createSocketHealthMonitor = (sock, options = {}) => {
     if (!sock?.ev || typeof sock.ev.on !== 'function') {
-        throw new Boom('createSocketHealthMonitor requires a socket with an event emitter (sock.ev)', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'createSocketHealthMonitor requires a socket with an event emitter (sock.ev)', { operation: 'createSocketHealthMonitor' });
     }
     const { logger = sock.logger, now = Date.now, autoStart = true, ...overrides } = options;
     for (const key of Object.keys(overrides)) {
-        if (!(key in DEFAULT_SOCKET_HEALTH_OPTIONS)) throw new Boom(`Unknown socket health option: ${key}`, { statusCode: 400 });
+        if (!(key in DEFAULT_SOCKET_HEALTH_OPTIONS)) throw new Rift('INVALID_ARGUMENT', `Unknown socket health option: ${key}`, { operation: 'createSocketHealthMonitor' });
     }
     const config = { ...DEFAULT_SOCKET_HEALTH_OPTIONS, ...overrides };
     positiveNumber('checkIntervalMs', config.checkIntervalMs);
@@ -249,8 +249,8 @@ export const createSocketHealthMonitor = (sock, options = {}) => {
 
     /** Send one ping to the server and record its round trip. Resolves with the latency in ms. */
     const ping = async () => {
-        if (typeof sock.query !== 'function') throw new Boom('This socket does not support queries', { statusCode: 501 });
-        if (state.connection !== 'open') throw new Boom('Socket is not open', { statusCode: 428 });
+        if (typeof sock.query !== 'function') throw new Rift('NOT_SUPPORTED', 'This socket does not support queries', { operation: 'createSocketHealthMonitor' });
+        if (state.connection !== 'open') throw new Rift('CONNECTION_CLOSED', 'Socket is not open', { operation: 'createSocketHealthMonitor' });
         const started = now();
         try {
             await sock.query({
@@ -311,7 +311,7 @@ export const createSocketHealthMonitor = (sock, options = {}) => {
         else if (connection === 'close') {
             state.sawClose = true;
             const error = lastDisconnect?.error;
-            const statusCode = error?.output?.statusCode;
+            const statusCode = error?.statusCode;
             const disconnect = {
                 at,
                 statusCode,

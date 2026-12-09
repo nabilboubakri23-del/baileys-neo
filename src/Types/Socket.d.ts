@@ -39,6 +39,11 @@ export type NoiseCertificateRoot = {
     serial?: number;
 };
 export type SocketConfig = {
+    /**
+     * Baileys-Neo (NABIL): a name for this session, carried by every connection error (`Rift.sessionId`).
+     * Useful when one process runs several WhatsApp sessions.
+     */
+    sessionId?: string;
     /** the WS url to connect to WA */
     waWebSocketUrl: string | URL;
     /**
@@ -173,7 +178,7 @@ export type SocketConfig = {
 export type ReconnectContext = {
     /** the error that closed the connection */
     error: Error | undefined;
-    /** the Boom status code of `error`, if any (see `DisconnectReason`) */
+    /** the status code of `error`, if any (see `DisconnectReason`) */
     statusCode: number | undefined;
     /** who ended the connection */
     initiatedBy: DisconnectInitiator;

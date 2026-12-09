@@ -1,7 +1,7 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { makeNewsletterSocket } from './newsletter.js';
 import NodeCache from '@cacheable/node-cache';
-import { Boom } from '@hapi/boom';
+import type { Rift } from '../Rift/index.js';
 import type { LRUCache } from 'lru-cache';
 import { proto } from 'protococktail';
 import type { AnyMessageContent, MessageReceiptType, MessageRelayOptions, MiscMessageGenerationOptions, SocketConfig, WAMessage, WAMessageKey } from '../Types/index.js';
@@ -14,8 +14,8 @@ import type { CapturedUnifiedResponse, CodeBlockOptions, CodeBlockV2Options, Lat
 import type { MessageBuilders } from './message-builders.js';
 export type PendingNewsletterAck = {
     mutation: boolean;
-    result: Promise<BinaryNode | Boom>;
-    finish: (ack?: BinaryNode | Boom) => void;
+    result: Promise<BinaryNode | Rift>;
+    finish: (ack?: BinaryNode | Rift) => void;
     cancelExpiry?: () => void;
     /** Callers currently waiting for this ACK. Retention does not end the entry while one is waiting. */
     waiters?: number;

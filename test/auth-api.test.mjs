@@ -23,7 +23,7 @@ import {
 import { createMockServer, recordingLogger } from './helpers/mock-server.mjs'
 
 const ok = (label) => console.log(`ok ${label}`)
-const statusOf = (error) => error?.output?.statusCode
+const statusOf = (error) => error?.statusCode
 /** Array.fromAsync, which Node 20 lacks. */
 const collect = async (iterable) => {
 	const items = []

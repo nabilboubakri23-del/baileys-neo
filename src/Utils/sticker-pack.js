@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 const DEFAULT_EMOJIS = [
     '😀', '😂', '😍', '🔥', '👍',
     '🎉', '😎', '🤩', '💯', '🥳',
@@ -32,8 +32,8 @@ export const makeStickerPack = ({
     cover,
     contextInfo,
 } = {}) => {
-    if (!name) throw new Boom('makeStickerPack: name is required', { statusCode: 400 });
-    if (!stickers.length) throw new Boom('makeStickerPack: at least one sticker is required', { statusCode: 400 });
+    if (!name) throw new Rift('INVALID_ARGUMENT', 'makeStickerPack: name is required', { operation: 'makeStickerPack', field: 'name' });
+    if (!stickers.length) throw new Rift('INVALID_ARGUMENT', 'makeStickerPack: at least one sticker is required', { operation: 'makeStickerPack' });
 
     const normalizedStickers = stickers.map(normalizeSticker);
     const resolvedCover = cover ?? normalizedStickers[0].sticker;

@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 import { areJidsSameUser, isHostedLidUser, isHostedPnUser, isJidBroadcast, isJidGroup, isJidMetaAI, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser
 //	transferDevice
@@ -133,10 +133,10 @@ export function decodeMessageNode(stanza, meId, meLid) {
     const participant = stanza.attrs.participant;
     const recipient = stanza.attrs.recipient;
     if (!msgId) {
-        throw new Boom('Invalid message stanza: missing id attribute', { statusCode: 422, data: stanza });
+        throw new Rift('INVALID_STANZA', 'Invalid message stanza: missing id attribute', { data: stanza, operation: 'decodeMessageNode' });
     }
     if (!from) {
-        throw new Boom('Invalid message stanza: missing from attribute', { statusCode: 422, data: stanza });
+        throw new Rift('INVALID_STANZA', 'Invalid message stanza: missing from attribute', { data: stanza, operation: 'decodeMessageNode' });
     }
     const addressingContext = extractAddressingContext(stanza);
     const isMe = (jid) => areJidsSameUser(jid, meId);
@@ -145,7 +145,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
     if (isPnUser(from) || isLidUser(from) || isHostedLidUser(from) || isHostedPnUser(from) || isJidMetaAI(from)) {
         if (recipient && !isJidMetaAI(recipient)) {
             if (!isMe(from) && !isMeLid(from)) {
-                throw new Boom('receipient present, but msg not from me', { statusCode: 422, data: stanza });
+                throw new Rift('INVALID_STANZA', 'receipient present, but msg not from me', { data: stanza, operation: 'decodeMessageNode' });
             }
             if (isMe(from) || isMeLid(from)) {
                 fromMe = true;
@@ -166,7 +166,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
     }
     else if (isJidGroup(from)) {
         if (!participant) {
-            throw new Boom('No participant in group message', { statusCode: 422 });
+            throw new Rift('INVALID_STANZA', 'No participant in group message', { operation: 'decodeMessageNode' });
         }
         if (isMe(participant) || isMeLid(participant)) {
             fromMe = true;
@@ -177,7 +177,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
     }
     else if (isJidBroadcast(from)) {
         if (!participant) {
-            throw new Boom('No participant in group message', { statusCode: 422 });
+            throw new Rift('INVALID_STANZA', 'No participant in group message', { operation: 'decodeMessageNode' });
         }
         const isParticipantMe = isMe(participant);
         if (isJidStatusBroadcast(from)) {
@@ -199,7 +199,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
         }
     }
     else {
-        throw new Boom('Unknown message type', { statusCode: 422, data: stanza });
+        throw new Rift('INVALID_STANZA', 'Unknown message type', { data: stanza, operation: 'decodeMessageNode' });
     }
     const pushname = stanza?.attrs?.notify;
     const key = {
@@ -288,7 +288,7 @@ export const decryptMessageNode = (stanza, meId, meLid, repository, logger) => {
                                 msgBuffer = content;
                                 break;
                             default:
-                                throw new Boom(`Unknown e2e type: ${e2eType}`, { statusCode: 422 });
+                                throw new Rift('INVALID_STANZA', `Unknown e2e type: ${e2eType}`, { operation: 'decryptMessageNode' });
                         }
                         let msg = proto.Message.decode(e2eType !== 'plaintext' ? unpadRandomMax16(msgBuffer) : msgBuffer);
                         msg = unwrapDeviceSentMessage(msg);

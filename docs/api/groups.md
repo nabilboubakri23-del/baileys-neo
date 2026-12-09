@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Creating and managing groups and communities: metadata, members, join requests, invites and settings. Every API on this page is covered by `test/groups-api.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors).
+Creating and managing groups and communities: metadata, members, join requests, invites and settings. Every API on this page is covered by `test/groups-api.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
 
 Every method checks its arguments before anything is sent and throws 400 with the method and argument in the message. An error the server returns keeps the server's code as its status (403 not an admin, 404 not found, 406 not allowed, 409 conflict); `error.data` holds the raw code.
 

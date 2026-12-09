@@ -11,7 +11,7 @@
  * "unsupported message" placeholder. `getPaymentSupport()` documents the known matrix;
  * verify on the target accounts before relying on them in production.
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 
 export const PaymentServiceType = proto.Message.PaymentInviteMessage.ServiceType;
@@ -35,7 +35,7 @@ const enumValue = (enumObject, value, field, fallback) => {
     }
     const named = typeof value === 'string' ? enumObject[value.toUpperCase()] : undefined;
     if (named === undefined) {
-        throw new Boom(`${field} must be one of ${Object.keys(enumObject).join(', ')}`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `${field} must be one of ${Object.keys(enumObject).join(', ')}`, { field, operation: field.startsWith('paymentInvite.') ? 'buildPaymentInviteMessage' : field.startsWith('invoice.') ? 'buildInvoiceMessage' : 'getPaymentSupport' });
     }
     return named;
 };
@@ -60,7 +60,7 @@ export const buildPaymentInviteMessage = (invite = {}) => {
     let expiryTimestamp = invite.expiryTimestamp;
     if (expiryTimestamp === undefined && invite.expiry !== undefined) {
         if (!Number.isFinite(invite.expiry) || invite.expiry <= 0) {
-            throw new Boom('paymentInvite.expiry must be a positive number of seconds', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'paymentInvite.expiry must be a positive number of seconds', { operation: 'buildPaymentInviteMessage', field: 'paymentInvite.expiry' });
         }
         expiryTimestamp = Math.floor(Date.now() / 1000) + Math.floor(invite.expiry);
     }
@@ -91,7 +91,7 @@ export const resolveInvoiceAttachmentType = (attachmentType, mimetype) => {
  */
 export const buildInvoiceMessage = (invoice = {}, media, attachmentType) => {
     if (!invoice.note && !invoice.token && !media) {
-        throw new Boom('invoice needs a note, a token or an attachment', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'invoice needs a note, a token or an attachment', { operation: 'buildInvoiceMessage', field: 'invoice' });
     }
     const message = {
         ...(invoice.note ? { note: String(invoice.note) } : {}),

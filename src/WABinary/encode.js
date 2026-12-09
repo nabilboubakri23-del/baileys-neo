@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import * as constants from './constants.js';
 import { jidDecode } from './jid-utils.js';
 export const encodeBinaryNode = (node, opts = constants, buffer = [0]) => {
@@ -26,7 +26,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
     const pushInt20 = (value) => pushBytes([(value >> 16) & 0x0f, (value >> 8) & 0xff, value & 0xff]);
     const writeByteLength = (length) => {
         if (length >= 4294967296) {
-            throw new Boom('string too large to encode: ' + length, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'string too large to encode: ' + length, { operation: 'encodeBinaryNode', field: 'content' });
         }
         if (length >= 1 << 20) {
             pushByte(TAGS.BINARY_32);
@@ -76,7 +76,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
                 if (char >= '0' && char <= '9') {
                     return char.charCodeAt(0) - '0'.charCodeAt(0);
                 }
-                throw new Boom(`invalid byte for nibble "${char}"`, { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', `invalid byte for nibble "${char}"`, { operation: 'encodeBinaryNode', field: 'content' });
         }
     };
     const packHex = (char) => {
@@ -92,11 +92,11 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         if (char === '\0') {
             return 15;
         }
-        throw new Boom(`Invalid hex char "${char}"`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `Invalid hex char "${char}"`, { operation: 'encodeBinaryNode', field: 'content' });
     };
     const writePackedBytes = (str, type) => {
         if (str.length > TAGS.PACKED_MAX) {
-            throw new Boom('Too many bytes to pack', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Too many bytes to pack', { operation: 'encodeBinaryNode', field: 'content' });
         }
         pushByte(type === 'nibble' ? TAGS.NIBBLE_8 : TAGS.HEX_8);
         let roundedLength = Math.ceil(str.length / 2.0);
@@ -186,7 +186,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         }
     };
     if (!tag) {
-        throw new Boom('Invalid node: tag cannot be undefined', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'Invalid node: tag cannot be undefined', { operation: 'encodeBinaryNode', field: 'node' });
     }
     const validAttributes = Object.keys(attrs || {}).filter(k => typeof attrs[k] !== 'undefined' && attrs[k] !== null);
     writeListStart(2 * validAttributes.length + 1 + (typeof content !== 'undefined' ? 1 : 0));
@@ -215,7 +215,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         // do nothing
     }
     else {
-        throw new Boom(`invalid children for header "${tag}": ${content} (${typeof content})`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `invalid children for header "${tag}": ${content} (${typeof content})`, { operation: 'encodeBinaryNode', field: 'node' });
     }
     return buffer;
 };

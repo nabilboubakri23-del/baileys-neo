@@ -6,7 +6,7 @@
  * Memory grows with every message stored. On busy bots set `maxMessagesPerChat`
  * and/or `storeHistory: false`, or keep only what you need yourself.
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
 import { proto } from 'protococktail';
@@ -57,7 +57,7 @@ export const makeInMemoryStore = (config = {}) => {
         storeHistory = true
     } = config;
     if (!(maxMessagesPerChat > 0)) {
-        throw new Boom('maxMessagesPerChat must be a positive number', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'maxMessagesPerChat must be a positive number', { operation: 'makeInMemoryStore', field: 'maxMessagesPerChat' });
     }
 
     const chats = new KeyedDB(chatKey, (c) => c.id);

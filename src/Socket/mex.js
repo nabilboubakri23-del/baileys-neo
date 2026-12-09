@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { getBinaryNodeChild, S_WHATSAPP_NET } from '../WABinary/index.js';
 const wMexQuery = (variables, queryId, query, generateMessageTag) => {
     return query({
@@ -27,10 +27,14 @@ export const executeWMexQuery = async (variables, queryId, dataPath, query, gene
         if (data.errors && data.errors.length > 0) {
             const errorMessages = data.errors.map((err) => err.message || 'Unknown error').join(', ');
             const firstError = data.errors[0];
-            // Baileys-Neo (NABIL): keep an HTTP-like error code as the status; anything else is 400
+            // Baileys-Neo (NABIL): an HTTP-like error code gets its precise Rift; anything else is a 400
             const errorCode = Number(firstError.extensions?.error_code);
-            const statusCode = errorCode >= 400 && errorCode < 600 ? errorCode : 400;
-            throw new Boom(`GraphQL server error: ${errorMessages}`, { statusCode, data: firstError });
+            const httpLike = errorCode >= 400 && errorCode < 600;
+            throw Rift.server({ code: Number.isFinite(errorCode) ? errorCode : undefined, text: firstError.message }, {
+                message: `GraphQL server error: ${errorMessages}`,
+                ...(httpLike ? {} : { statusCode: 400 }),
+                data: { error: firstError }
+            });
         }
         const response = dataPath ? data?.data?.[dataPath] : data?.data;
         if (typeof response !== 'undefined') {
@@ -40,5 +44,5 @@ export const executeWMexQuery = async (variables, queryId, dataPath, query, gene
     const action = (dataPath || '').startsWith('xwa2_')
         ? dataPath.substring(5).replace(/_/g, ' ')
         : dataPath?.replace(/_/g, ' ');
-    throw new Boom(`Failed to ${action}, unexpected response structure.`, { statusCode: 422, data: result });
+    throw new Rift('UNEXPECTED_RESPONSE', `Failed to ${action}, unexpected response structure.`, { data: result, operation: 'query' });
 };

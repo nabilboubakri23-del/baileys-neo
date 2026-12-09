@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '@whiskeysockets/baileys-core';
 import { addressToString, createSenderKeyDistribution, decrypt, deleteSession as deleteSignalSessions, encrypt, groupDecrypt, groupEncrypt, isSignalError, parseAddress, processPreKeyBundle, processSenderKeyDistribution, senderKeyId } from 'libsignal';
 import { hasOpenLegacySession, hasOpenSession, isLegacySessionRecord, legacySkippedKeyLimit, toStoredSession as toLegacyRow, toTypedRecord } from 'libsignal/session-format';
@@ -36,9 +36,9 @@ const SENDER_KEY_GROUP_ID = /^(?:\d+(?:-\d+)?@g\.us|(?:status|\d+)@broadcast)$/;
  */
 function normalizeDecryptError(error) {
     if (isSignalError(error, 'DUPLICATE_MESSAGE')) {
-        return new Boom(MISSING_KEYS_ERROR_TEXT, { statusCode: 404, data: { cause: error.message } });
+        return new Rift('SIGNAL_SESSION_MISSING', MISSING_KEYS_ERROR_TEXT, { data: { cause: error.message }, operation: 'signalRepository.decryptMessage' });
     }
-    return error instanceof Error ? error : new Boom(String(error), { statusCode: 500 });
+    return error instanceof Error ? error : new Rift('DECRYPTION_FAILED', String(error), { operation: 'signalRepository.decryptMessage' });
 }
 function toStoredSession(session) {
     return toLegacyRow(session);
@@ -111,15 +111,15 @@ export function makeLibSignalRepository(auth, logger, pnToLIDFunc) {
         async processSenderKeyDistributionMessage({ item, authorJid }) {
             const { groupId, axolotlSenderKeyDistributionMessage: distribution } = item;
             if (!groupId) {
-                throw new Boom('Group ID is required for sender key distribution message', { statusCode: 400 });
+                throw new Rift('SIGNAL_INVALID_MESSAGE', 'Group ID is required for sender key distribution message', { operation: 'processSenderKeyDistributionMessage' });
             }
             // groupId comes from the sender and becomes part of a key store id (a file name in
             // useMultiFileAuthState), so only accept well-formed group and broadcast JIDs
             if (!SENDER_KEY_GROUP_ID.test(groupId)) {
-                throw new Boom('Invalid group ID in sender key distribution message', { statusCode: 400 });
+                throw new Rift('SIGNAL_INVALID_MESSAGE', 'Invalid group ID in sender key distribution message', { operation: 'processSenderKeyDistributionMessage' });
             }
             if (!distribution) {
-                throw new Boom('Sender key distribution message is required', { statusCode: 400 });
+                throw new Rift('SIGNAL_INVALID_MESSAGE', 'Sender key distribution message is required', { operation: 'processSenderKeyDistributionMessage' });
             }
             return processSenderKeyDistribution(store, groupId, jidToSignalProtocolAddress(authorJid), distribution, options);
         },
@@ -280,12 +280,12 @@ const jidToSignalProtocolAddress = (jid) => {
     const decoded = jidDecode(jid);
     const { user, device, server, domainType } = decoded;
     if (!user) {
-        throw new Boom(`JID decoded but user is empty: "${jid}" -> user: "${user}", server: "${server}", device: ${device}`, { statusCode: 400 });
+        throw new Rift('INVALID_JID', `JID decoded but user is empty: "${jid}" -> user: "${user}", server: "${server}", device: ${device}`, { operation: 'jidToSignalProtocolAddress' });
     }
     const signalUser = domainType !== WAJIDDomains.WHATSAPP ? `${user}_${domainType}` : user;
     const finalDevice = device || 0;
     if (device === 99 && decoded.server !== 'hosted' && decoded.server !== 'hosted.lid') {
-        throw new Boom('Unexpected non-hosted device JID with device 99. This ID seems invalid. ID:' + jid, { statusCode: 400 });
+        throw new Rift('INVALID_JID', 'Unexpected non-hosted device JID with device 99. This ID seems invalid. ID:' + jid, { operation: 'jidToSignalProtocolAddress' });
     }
     return { name: signalUser, deviceId: finalDevice };
 };

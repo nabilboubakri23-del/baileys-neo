@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Your profile, privacy, blocklist, and the chat settings WhatsApp keeps in sync across your devices (archive, pin, mute, star, contacts, labels, quick replies). Every API on this page is covered by `test/account-api.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors).
+Your profile, privacy, blocklist, and the chat settings WhatsApp keeps in sync across your devices (archive, pin, mute, star, contacts, labels, quick replies). Every API on this page is covered by `test/account-api.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
 
 - [Privacy](#privacy): `fetchPrivacySettings`, the eight `update…Privacy` methods, `updateDefaultDisappearingMode`, `updateDisableLinkPreviewsPrivacy`
 - [Profile](#profile): `profilePictureUrl`, `updateProfilePicture`, `removeProfilePicture`, `updateProfileName`, `updateProfileStatus`, `fetchStatus`, `fetchDisappearingDuration`

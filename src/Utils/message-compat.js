@@ -20,7 +20,7 @@
  *
  * Custom types: `registerType(name, build)` on a compat instance (or `sock.messageCompat`).
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { unwrapMessage } from './message-inspector.js';
 // Baileys-Neo (NABIL): the spec builders moved to src/Rich, the single implementation behind
 // Rich.* and this layer; this layer is deprecated in favour of Rich (removed in v3)
@@ -34,13 +34,13 @@ export { ADVANCED_MESSAGE_TYPES, buildAdvancedMessage, toMediaSource };
  */
 export const createMessageCompat = (sock, { types: initialTypes = {} } = {}) => {
     if (!sock || typeof sock.sendMessage !== 'function' || typeof sock.relayMessage !== 'function') {
-        throw new Boom('createMessageCompat needs a socket with sendMessage and relayMessage', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'createMessageCompat needs a socket with sendMessage and relayMessage', { operation: 'createMessageCompat', field: 'sock' });
     }
     const types = {};
     const register = (name, build) => {
-        if (!nonEmptyString(name)) throw new Boom('registerType needs a type name', { statusCode: 400 });
-        if (typeof build !== 'function') throw new Boom(`registerType("${name}") needs a build function`, { statusCode: 400 });
-        if (BUILDERS[name] || ALIASES[name]) throw new Boom(`"${name}" is a built-in type`, { statusCode: 400 });
+        if (!nonEmptyString(name)) throw new Rift('INVALID_ARGUMENT', 'registerType needs a type name', { operation: 'registerType', field: 'name' });
+        if (typeof build !== 'function') throw new Rift('INVALID_ARGUMENT', `registerType("${name}") needs a build function`, { operation: 'registerType', field: 'build' });
+        if (BUILDERS[name] || ALIASES[name]) throw new Rift('INVALID_ARGUMENT', `"${name}" is a built-in type`, { operation: 'registerType', field: 'name' });
         types[name] = build;
     };
     for (const [name, build] of Object.entries(initialTypes)) register(name, build);
@@ -120,7 +120,7 @@ const dropEmpty = spec => Object.fromEntries(Object.entries(spec).filter(([, val
  * Replies come back as { type: 'reply', kind, id, text }.
  */
 export const parseAdvancedMessage = msg => {
-    if (!msg || typeof msg !== 'object') throw new Boom('parseAdvancedMessage expects a message object', { statusCode: 400 });
+    if (!msg || typeof msg !== 'object') throw new Rift('INVALID_ARGUMENT', 'parseAdvancedMessage expects a message object', { operation: 'parseAdvancedMessage', field: 'message' });
     const root = 'key' in msg || 'message' in msg ? msg.message : msg;
     const { content } = unwrapMessage(root || {});
     const node = content || {};

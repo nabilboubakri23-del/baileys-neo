@@ -6,6 +6,37 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Rift, the library's error system, replaces Boom. By NABIL (NEO). **Breaking**: this is the v3.0.0 change; see [Errors, upgrading from Boom](docs/api/errors.md#upgrading-from-boom).
+
+### Added
+- `Rift` (`src/Rift/`): one error system for the whole library. Every error has a stable `code` from one catalog of 68 (`RIFT_CODES`: connection, auth, session, protocol, server, message, media, validation, plugin, dependency, rate-limit, operation, internal), a `statusCode`, a `category`, `retryable`, `retryAfter`, `handledBy`, a `hint`, the `operation` and `field` that failed, the `jid` and `sessionId` it happened to, the `disconnectReason` when WhatsApp ended the connection, `data`, `cause`, `isOperational` and a `timestamp`.
+- Colored terminal output: `error.format({ colors, stack, cause })` and `console.log(error)` draw a block colored by category and retry advice (`RIFT_CATEGORY_COLORS`); colors follow the terminal, `FORCE_COLOR` and `NO_COLOR`, and the text is identical without them.
+- `error.toString()`, `error.toJSON()` (no stack unless asked), `error.is(...codes)`, `error.withContext()`.
+- `Rift.from(anything)` (never throws; reads catalog codes, status codes, Node.js network errors and foreign Boom errors), `Rift.disconnect(statusCode, message)`, `Rift.shouldReconnect(error)`, `Rift.isRift()`.
+- Code families: a code can refine a broader one (`INVALID_JID` refines `INVALID_ARGUMENT`, every server code refines `SERVER_ERROR`), and `error.is()` / `Rift.isRift(value, ...codes)` match the family.
+- Server errors by name: `Rift.server(errorNode)` maps WhatsApp's `<error code text/>` to `SERVER_BAD_REQUEST` (400), `NOT_AUTHORIZED` (401), `NOT_ALLOWED` (403), `ITEM_NOT_FOUND` (404), `NOT_ACCEPTABLE` (406), `SERVER_CONFLICT` (409), `RATE_LIMITED` (429), `SERVER_UNAVAILABLE` (503) or `SERVER_ERROR`, keeping `data.serverCode` and `data.text`. Used by `assertNodeErrorFree`, group and community metadata, and MEX queries.
+- `INVALID_JID` for a malformed or wrong kind of jid (group, channel, participant and `onWhatsApp` checks, Signal addresses).
+- `operation` and `field` on every validation error, always set by the thrower: every validation call site in the library names its public function and, where there is one, the argument (a test scans `src` for any that does not). Rich reads them from its fixed `type: "field" ...` message shape in one place. Shown as an `at` row in the terminal and in JSON. Rift itself never guesses them from message text (an earlier guess named the function as the field in 22 places).
+- `handledBy: 'library'` on codes the library already recovers from (`SIGNAL_SESSION_MISSING`, `SIGNAL_INVALID_MESSAGE`, `APP_STATE_*`), shown as "handled by the library".
+- `error.toResponse({ expose })`: a safe HTTP answer for a bot's own API (valid HTTP status, `Retry-After`, payload); like Boom, the message and `data` of a 5xx or a bug stay private unless `expose: true`.
+- `Rift.wrap(error, code)` (Boom's `boomify`, keeping the original as the cause), `Rift.assert(condition, code, message)` (a TypeScript assertion), `Rift.fromJSON(json)` (a full round trip across worker threads and processes).
+- Precise codes where `INVALID_ARGUMENT` was wrong: `MEDIA_INTEGRITY_FAILED` (MAC mismatch, truncated or empty media; retryable, refines `MEDIA_DOWNLOAD_FAILED`), `MEDIA_URL_REJECTED` (a received message pointing outside WhatsApp media hosts, or a redirect away from them), `HANDSHAKE_FAILED` (invalid Noise server hello or certificate; retryable).
+- Every error the library raises names a public `operation` (a test parses `src` and rejects a missing or internal name); problems in received data use `receive:<what>`. More precise codes for received data: sender key distribution messages raise `SIGNAL_INVALID_MESSAGE`, a received key without a chat `INVALID_STANZA`; a wrong IV when encrypting is `INVALID_ARGUMENT`, not `DECRYPTION_FAILED`.
+- Redacted logs: `toJSON()` (and `format()`) hide secret keys, show Buffers by size and cut cycles; `toJSON({ redact: false })` keeps `data` exactly. The error object itself is never changed.
+- The stack starts where the error was raised, not inside Rift; `toJSON` follows at most 5 causes.
+- Socket option `sessionId`, carried by every connection error of that socket.
+- `lastDisconnect.error` is always a Rift naming the account (without the device), the session and the exact `disconnectReason`; `retryable` matches `defaultReconnectPolicy` for every `DisconnectReason` (tested).
+- `test/rift.test.mjs`; reference page `docs/api/errors.md`.
+
+### Changed
+- All 411 errors the library raises now have a precise code chosen per call site (`INVALID_ARGUMENT`, `BINARY_DECODE_FAILED`, `SIGNAL_SESSION_MISSING`, `APP_STATE_KEY_MISSING`, `MEDIA_UPLOAD_FAILED`, `PLUGIN_PERMISSION_DENIED`, `DEPENDENCY_MISSING` ...), written as `new Rift('CODE', message, options)`. A few status codes follow their new code (for example an unparsable digest response is 422, a cancelled timeout 499).
+- `AuthDecryptError` (`DECRYPTION_FAILED`), `AuthFileCorruptError` (`AUTH_STATE_CORRUPT`) and `LTHashMismatchError` (`APP_STATE_MISMATCH`) extend Rift.
+- `library-hardening` enforces: no Boom anywhere in src, and every `new Rift(...)` starts with a catalog code.
+- Types: `lastDisconnect.error` and `ConnectionState.lastDisconnect.error` are `Rift`.
+
+### Removed
+- `@hapi/boom` dependency, and on every error: `isBoom`, `output` (with `output.headers` and `output.payload`), `reformat()`, `typeof`, `isServer`. Read `error.statusCode` and `error.code` instead.
+
 ## 2.20.0
 
 Released by NABIL (NEO) on 2026-12-09: `Rich`, the one way to build a message (PR #65), and hosted LID mapping identity (PR #60).

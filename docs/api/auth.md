@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Where a session lives and how it is protected: credentials, the auth states, encryption at rest, caching and migration between stores. The APIs on this page are covered by `test/auth-api.test.mjs`, `test/single-file-auth-state.test.mjs` and `test/security-compat.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors). The SQLite auth state is in the [Database](database.md) reference.
+Where a session lives and how it is protected: credentials, the auth states, encryption at rest, caching and migration between stores. The APIs on this page are covered by `test/auth-api.test.mjs`, `test/single-file-auth-state.test.mjs` and `test/security-compat.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md). The SQLite auth state is in the [Database](database.md) reference.
 
 - [Credentials](#credentials): `initAuthCreds`, `authState`, `BufferJSON`
 - [Auth states](#auth-states): `useMultiFileAuthState`, `useSingleFileAuthState`, `AuthFileCorruptError`

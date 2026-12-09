@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../../Rift/index.js';
 import { proto } from 'protococktail';
 import './legacy-crypto.js';
 import { CiphertextMessage } from './ciphertext-message.js';
@@ -23,7 +23,7 @@ export class SenderKeyDistributionMessage extends CiphertextMessage {
                         : distributionMessage.signingKey;
             }
             catch (e) {
-                throw new Boom(String(e), { statusCode: 422 });
+                throw new Rift('SIGNAL_INVALID_MESSAGE', String(e), { operation: 'signalRepository.processSenderKeyDistributionMessage' });
             }
         }
         else {

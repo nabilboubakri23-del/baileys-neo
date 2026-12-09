@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 // some extra useful utilities
 const indexCache = new WeakMap();
@@ -52,16 +52,15 @@ export const getBinaryNodeChildUInt = (node, childTag, length) => {
     }
 };
 /**
- * Throws the server's error when `node` carries one. The status code is the server's code when it
- * is an HTTP error code (403, 404, 406, 409 ...), otherwise 500; `error.data` keeps the raw code.
+ * Throws the server's error when `node` carries one, with its precise code: 404 is ITEM_NOT_FOUND,
+ * 403 NOT_ALLOWED, 401 NOT_AUTHORIZED ... (all `is('SERVER_ERROR')`); `error.data` keeps
+ * `serverCode` and `text`.
  */
 export const assertNodeErrorFree = (node) => {
     const errNode = getBinaryNodeChild(node, 'error');
     if (errNode) {
-        const code = +errNode.attrs.code;
-        // Baileys-Neo (NABIL): keep the server's code as the status so callers can tell 404 from 403
-        const statusCode = code >= 400 && code < 600 ? code : 500;
-        throw new Boom(errNode.attrs.text || 'Unknown error', { statusCode, data: code });
+        // Baileys-Neo (NABIL): Rift.server names the server's code, so callers can tell 404 from 403
+        throw Rift.server(errNode);
     }
 };
 export const reduceBinaryNodeToDictionary = (node, tag) => {

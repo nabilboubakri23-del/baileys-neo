@@ -1,8 +1,8 @@
-import { Boom } from '@hapi/boom';
 /**
  * Baileys-Neo Auth State Encryption.
  * Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
  */
+import type { Rift } from '../Rift/index.js';
 
 /** Encryption options accepted by every built-in auth state. */
 export interface AuthEncryptionOptions {
@@ -25,7 +25,7 @@ export interface AuthCipher {
     decrypt(stored: string, context?: string): string;
 }
 
-export declare class AuthDecryptError extends Boom {
+export declare class AuthDecryptError extends Rift {
     readonly context?: string;
     constructor(message: string, context?: string, cause?: unknown);
 }

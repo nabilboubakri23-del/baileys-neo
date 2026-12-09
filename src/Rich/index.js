@@ -13,7 +13,7 @@
  *   await sock.sendMessage(jid, Rich.ai.table('Plans', ['Plan', 'Price'], [['Pro', '9']]), { quoted })
  *
  * Validated types (text, media, buttons, list, carousel, poll, location, contact, reaction,
- * album, AI rich) fail with a 400 Boom before anything is sent; the rest pass their fields to
+ * album, AI rich) fail with a 400 Rift before anything is sent; the rest pass their fields to
  * `sendMessage` as they are. `docs/MESSAGES.md` lists every type with its Rich function.
  */
 import { ai } from './rich-response.js';

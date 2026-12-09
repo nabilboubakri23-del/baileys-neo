@@ -64,7 +64,7 @@ const start = async () => {
 			process.exit(0)
 		}
 		if (connection === 'close') {
-			const code = lastDisconnect?.error?.output?.statusCode
+			const code = lastDisconnect?.error?.statusCode
 			await auth.close()
 			if (code === DisconnectReason.loggedOut) fail('Logged out by WhatsApp; pair again')
 			if (!auth.state.creds.registered && attempts >= MAX_ATTEMPTS) fail(`Pairing did not complete after ${MAX_ATTEMPTS} connections`)

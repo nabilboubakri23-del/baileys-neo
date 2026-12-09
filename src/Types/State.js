@@ -1,5 +1,4 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
 export var SyncState;
 (function (SyncState) {
     /** The socket is connecting, but we haven't received pending notifications yet. */

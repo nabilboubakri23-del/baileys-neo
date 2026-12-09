@@ -397,10 +397,40 @@ void bizType;
 const missingMedia: number[] = getCarouselCardsWithoutMedia([{ header: { imageMessage: {} } }]);
 void missingMedia;
 
-// Baileys-Neo errors are Boom errors
-import type { Boom as BoomError } from '@hapi/boom';
-const decryptError: BoomError = new AuthDecryptError('wrong key');
-void decryptError.output.statusCode;
+// Baileys-Neo errors are Rift errors: a stable code, retry advice, colored output
+import { Rift } from '../../src/index.js';
+import type { RiftCode, RiftJSON } from '../../src/index.js';
+const decryptError: Rift = new AuthDecryptError('wrong key');
+const decryptStatus: number = decryptError.statusCode;
+const decryptBlock: string = decryptError.format({ colors: false, stack: true });
+const dropped = Rift.disconnect(440, 'Stream Errored (conflict)');
+void decryptStatus; void decryptBlock; void dropped;
+// @ts-expect-error Boom's output is gone
+void decryptError.output;
+const decryptCode: RiftCode | string = decryptError.code;
+void decryptCode;
+const closed = Rift.from(new Error('x'), { jid: '1@s.whatsapp.net', sessionId: 'bot-1', disconnect: true });
+const closedJson: RiftJSON = closed.toJSON();
+const shouldRetry: boolean = closed.retryable && Rift.shouldReconnect(closed) && closed.is('CONNECTION_CLOSED', 'LOGGED_OUT');
+void closedJson; void shouldRetry;
+const loggedOut = new Rift('LOGGED_OUT', { jid: '1@s.whatsapp.net' });
+const reason: string | undefined = loggedOut.disconnectReason;
+void reason;
+// v3: families, server codes, operation and field, safe HTTP answers, wrap, assert, fromJSON
+import type { RiftResponse, RiftServerData } from '../../src/index.js';
+const notFound: Rift<RiftServerData> = Rift.server({ attrs: { code: '404', text: 'item-not-found' } }, { operation: 'groupMetadata' });
+const serverCode: number | undefined = notFound.data?.serverCode;
+const where: [string | undefined, string | undefined, 'library' | undefined] = [notFound.operation, notFound.field, notFound.handledBy];
+const response: RiftResponse = notFound.toResponse({ expose: false });
+const retryHeader: string | undefined = response.headers['Retry-After'];
+const wrapped: Rift = Rift.wrap(new Error('x'), 'MEDIA_UPLOAD_FAILED', { override: true });
+const revived: Rift = Rift.fromJSON(wrapped.toJSON());
+const family: boolean = Rift.isRift(revived, 'SERVER_ERROR') && notFound.is('SERVER_ERROR');
+function needsText(value: unknown): string {
+    Rift.assert(typeof value === 'string', 'INVALID_ARGUMENT', 'needsText: "value" must be a string');
+    return value;
+}
+void serverCode; void where; void retryHeader; void family; void needsText;
 
 // Baileys-Neo (NABIL): Phase 3.3, precise types: no `any` in the results, and each socket layer
 // builds on the one below it

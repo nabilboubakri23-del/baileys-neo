@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { createHash, randomBytes } from 'crypto';
 import { proto } from 'protococktail';
 const baileysVersion = [2, 3000, 1057620564];
@@ -44,11 +44,11 @@ export const writeRandomPadMax16 = (msg) => {
 export const unpadRandomMax16 = (e) => {
     const t = new Uint8Array(e);
     if (0 === t.length) {
-        throw new Boom('unpadPkcs7 given empty bytes', { statusCode: 422 });
+        throw new Rift('DECRYPTION_FAILED', 'unpadPkcs7 given empty bytes', { operation: 'unpadRandomMax16' });
     }
     var r = t[t.length - 1];
     if (r > t.length) {
-        throw new Boom(`unpad given ${t.length} bytes, but pad is ${r}`, { statusCode: 422 });
+        throw new Rift('DECRYPTION_FAILED', `unpad given ${t.length} bytes, but pad is ${r}`, { operation: 'unpadRandomMax16' });
     }
     return new Uint8Array(t.buffer, t.byteOffset, t.length - r);
 };
@@ -102,11 +102,10 @@ export const delayCancellable = (ms) => {
     });
     const cancel = () => {
         clearTimeout(timeout);
-        reject(new Boom('Cancelled', {
-            statusCode: 500,
+        reject(new Rift('CANCELLED', 'Cancelled', {
             data: {
                 stack
-            }
+            }, operation: 'delayCancellable'
         }));
     };
     return { delay, cancel };
@@ -120,11 +119,10 @@ export async function promiseTimeout(ms, promise) {
     const { delay, cancel } = delayCancellable(ms);
     const p = new Promise((resolve, reject) => {
         delay
-            .then(() => reject(new Boom('Timed Out', {
-            statusCode: DisconnectReason.timedOut,
+            .then(() => reject(new Rift('TIMED_OUT', 'Timed Out', {
             data: {
                 stack
-            }
+            }, operation: 'promiseTimeout'
         })))
             .catch(err => reject(err));
         promise(resolve, reject);
@@ -157,7 +155,7 @@ export function bindWaitForEvent(ev, event) {
         await promiseTimeout(timeoutMs, (resolve, reject) => {
             closeListener = ({ connection, lastDisconnect }) => {
                 if (connection === 'close') {
-                    reject(lastDisconnect?.error || new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
+                    reject(lastDisconnect?.error || new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'bindWaitForEvent' }));
                 }
             };
             ev.on('connection.update', closeListener);
@@ -187,7 +185,7 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
             headers: options.headers
         });
         if (!response.ok) {
-            throw new Boom(`Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status });
+            throw new Rift('HTTP_ERROR', `Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status, operation: 'fetchLatestBaileysVersion' });
         }
         const text = await response.text();
         // Baileys-Neo (NABIL): search the whole file; a fixed line number breaks on any upstream edit
@@ -200,7 +198,7 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
             };
         }
         else {
-            throw new Boom('Could not parse version from Defaults/index.ts', { statusCode: 500 });
+            throw new Rift('UNEXPECTED_RESPONSE', 'Could not parse version from Defaults/index.ts', { operation: 'fetchLatestBaileysVersion' });
         }
     }
     catch (error) {
@@ -219,13 +217,13 @@ export const fetchLatestWaWebVersion = async (options = {}) => {
     try {
         const { response, version } = await requestWaWebVersion(options);
         if (!response.ok) {
-            throw new Boom(`Failed to fetch sw.js: ${response.statusText}`, { statusCode: response.status });
+            throw new Rift('HTTP_ERROR', `Failed to fetch sw.js: ${response.statusText}`, { statusCode: response.status, operation: 'fetchLatestWaWebVersion' });
         }
         if (!version) {
             return {
                 version: baileysVersion,
                 isLatest: false,
-                error: new Boom('Could not find client revision in the fetched content', { statusCode: 422 })
+                error: new Rift('UNEXPECTED_RESPONSE', 'Could not find client revision in the fetched content', { operation: 'fetchLatestWaWebVersion' })
             };
         }
         return {

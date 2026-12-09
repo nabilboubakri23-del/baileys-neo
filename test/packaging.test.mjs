@@ -57,9 +57,9 @@ const files = new Set(packed.files.map((file) => file.path))
 	assert.doesNotThrow(() => assertSupportedNode(`${MIN_NODE_MAJOR}.0.0`))
 	assert.doesNotThrow(() => assertSupportedNode('24.3.0'))
 	for (const version of ['18.19.0', 'garbage']) {
-		assert.throws(() => assertSupportedNode(version), (error) => error.isBoom && error.output.statusCode === 426)
+		assert.throws(() => assertSupportedNode(version), (error) => error.statusCode === 426)
 	}
-	ok('Node.js older than 20 is refused on import with a 426 Boom')
+	ok('Node.js older than 20 is refused on import with an UPGRADE_REQUIRED Rift (426)')
 }
 
 console.log('ALL PASS packaging')

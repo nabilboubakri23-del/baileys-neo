@@ -1,5 +1,5 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 /** Every record type that `migrateAuthState` will iterate. */
 const ALL_TYPES = [
     'pre-key',
@@ -38,14 +38,14 @@ export async function migrateAuthState({ from, to, batchSize = 100, skipExisting
     // Baileys-Neo (NABIL): explicit errors for a call without both auth states
     for (const [name, state] of [['from', from], ['to', to]]) {
         if (!state?.creds || typeof state.keys?.get !== 'function' || typeof state.keys?.set !== 'function') {
-            throw new Boom(`migrateAuthState: \`${name}\` must be an auth state ({ creds, keys })`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `migrateAuthState: \`${name}\` must be an auth state ({ creds, keys })`, { operation: 'migrateAuthState' });
         }
     }
     if (!Number.isInteger(batchSize) || batchSize < 1) {
-        throw new Boom(`migrateAuthState: batchSize must be a positive whole number, got ${String(batchSize)}`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `migrateAuthState: batchSize must be a positive whole number, got ${String(batchSize)}`, { operation: 'migrateAuthState', field: 'batchSize' });
     }
     if (!from.keys.list) {
-        throw new Boom('migrateAuthState: source store does not implement `list(type)`. Upgrade the source adapter or supply the records manually.', { statusCode: 501 });
+        throw new Rift('NOT_SUPPORTED', 'migrateAuthState: source store does not implement `list(type)`. Upgrade the source adapter or supply the records manually.', { operation: 'migrateAuthState' });
     }
     const result = {
         creds: { copied: false },

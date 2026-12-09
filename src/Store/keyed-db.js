@@ -1,5 +1,5 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 /**
  * KeyedDB: a list kept sorted by a key, with O(1) lookup by id.
  * API compatible with @adiwajshing/keyed-db, the structure the original Baileys store used.
@@ -18,10 +18,10 @@ export class KeyedDB {
      */
     constructor(spec, id) {
         if (typeof spec?.key !== 'function' || typeof spec?.compare !== 'function') {
-            throw new Boom('KeyedDB needs { key(value), compare(a, b) }', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'KeyedDB needs { key(value), compare(a, b) }', { operation: 'new KeyedDB' });
         }
         if (id !== undefined && typeof id !== 'function') {
-            throw new Boom('KeyedDB id must be a function', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'KeyedDB id must be a function', { operation: 'new KeyedDB' });
         }
         this.#spec = spec;
         this.#idOf = id || spec.key;
@@ -123,7 +123,7 @@ export class KeyedDB {
     deleteById(id, assertPresent = true) {
         const value = this.#byId.get(id);
         if (!value) {
-            if (assertPresent) throw new Boom('Value not found', { statusCode: 404 });
+            if (assertPresent) throw new Rift('NOT_FOUND', 'Value not found', { operation: 'KeyedDB.deleteById' });
             return undefined;
         }
         this.#remove(value);

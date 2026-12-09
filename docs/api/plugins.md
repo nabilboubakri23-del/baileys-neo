@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Modules that extend every socket without editing the library: a lifecycle per socket, a guarded view of the socket, dependencies between plugins, permissions and a policy. The APIs on this page are covered by `test/plugins-api.test.mjs`, `test/plugins.test.mjs` and `test/security-compat.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors). The README section [Plugin Architecture](../../README.md#plugin-architecture) has the full guide and examples.
+Modules that extend every socket without editing the library: a lifecycle per socket, a guarded view of the socket, dependencies between plugins, permissions and a policy. The APIs on this page are covered by `test/plugins-api.test.mjs`, `test/plugins.test.mjs` and `test/security-compat.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md). The README section [Plugin Architecture](../../README.md#plugin-architecture) has the full guide and examples.
 
 > Plugins are not sandboxed: they run in your process with full Node.js access. Load only plugins you trust.
 

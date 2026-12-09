@@ -10,7 +10,7 @@ export declare const hasMessageFlags: (content: unknown) => boolean;
 /**
  * Apply the flags in `content` to the generated message `m` (context flags first, then wrappers
  * from the inside out: template > lottie > view once > spoiler > group status).
- * Returns `m` unchanged when no flag is set; throws a 400 Boom on an invalid combination.
+ * Returns `m` unchanged when no flag is set; throws a 400 Rift on an invalid combination.
  */
 export declare const applyMessageFlags: <T extends proto.IMessage | null | undefined>(m: T, content: (NeoMessageOptions & {
     viewOnce?: boolean;

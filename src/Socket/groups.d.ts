@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { makeChatsSocket } from './chats.js';
-import { Boom } from '@hapi/boom';
+import type { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 import type { GroupMetadata, ParticipantAction, SocketConfig, WAMessageKey } from '../Types/index.js';
 import { type BinaryNode } from '../WABinary/index.js';

@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { createHash } from 'crypto';
 import { createWriteStream, promises as fs } from 'fs';
 import { tmpdir } from 'os';
@@ -94,7 +94,7 @@ export const toProductNode = (productId, product) => {
             attrs: {},
             content: product.images.map(img => {
                 if (!('url' in img)) {
-                    throw new Boom('Expected img for product to already be uploaded', { statusCode: 400 });
+                    throw new Rift('INVALID_ARGUMENT', 'Expected img for product to already be uploaded', { operation: 'productCreate', field: 'images' });
                 }
                 return {
                     tag: 'image',

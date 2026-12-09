@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import NodeCache from '@cacheable/node-cache';
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { randomBytes } from 'crypto';
 import { LRUCache } from 'lru-cache';
 import { proto } from 'protococktail';
@@ -107,14 +107,14 @@ export const makeMessagesRecvSocket = (config) => {
      */
     const fetchMessageHistory = async (count, oldestMsgKey, oldestMsgTimestamp) => {
         if (!authState.creds.me?.id) {
-            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'fetchMessageHistory' });
         }
         // Baileys-Neo (NABIL): refuse a request the phone cannot answer instead of sending it
         if (!Number.isInteger(count) || count < 1) {
-            throw new Boom(`fetchMessageHistory needs a positive whole count, got ${count}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `fetchMessageHistory needs a positive whole count, got ${count}`, { operation: 'fetchMessageHistory', field: 'count' });
         }
         if (!oldestMsgKey?.remoteJid || !oldestMsgKey.id) {
-            throw new Boom('fetchMessageHistory needs the key (remoteJid and id) of the oldest message held', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'fetchMessageHistory needs the key (remoteJid and id) of the oldest message held', { operation: 'fetchMessageHistory', field: 'oldestMsgKey' });
         }
         const pdoMessage = {
             historySyncOnDemandRequest: {
@@ -135,7 +135,7 @@ export const makeMessagesRecvSocket = (config) => {
      */
     const requestPlaceholderResend = async (messageKey, msgData) => {
         if (!authState.creds.me?.id) {
-            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'requestPlaceholderResend' });
         }
         // Guard against an undefined `messageKey.id`. Without this, the lock
         // would acquire on the empty-string id (serializing every
@@ -462,10 +462,10 @@ export const makeMessagesRecvSocket = (config) => {
     /** Rejects an incoming call; `callId` and `callFrom` come from the `call` event. */
     const rejectCall = async (callId, callFrom) => {
         if (!callId || !callFrom) {
-            throw new Boom('rejectCall needs the call id and the caller jid from the call event', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'rejectCall needs the call id and the caller jid from the call event', { operation: 'rejectCall' });
         }
         if (!authState.creds.me?.id) {
-            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'rejectCall' });
         }
         const stanza = {
             tag: 'call',
@@ -1151,7 +1151,7 @@ export const makeMessagesRecvSocket = (config) => {
     }
     function toRequiredBuffer(data) {
         if (data === undefined) {
-            throw new Boom('Invalid buffer', { statusCode: 400 });
+            throw new Rift('INVALID_STANZA', 'Invalid buffer: a field of the pairing-code notification is missing', { operation: 'requestPairingCode' });
         }
         return data instanceof Buffer ? data : Buffer.from(data);
     }
@@ -1600,7 +1600,7 @@ export const makeMessagesRecvSocket = (config) => {
                         acked = true;
                         // Skip the ack if the socket is no longer open. Without
                         // this guard, `sendMessageAck` would throw a
-                        // `Connection Closed` Boom inside the receive pipeline,
+                        // `CONNECTION_CLOSED` Rift inside the receive pipeline,
                         // surfacing as an unhandled rejection that interrupts
                         // downstream message handling. The server already moved
                         // on; missing an ack on a closed socket is benign.
@@ -1664,7 +1664,7 @@ export const makeMessagesRecvSocket = (config) => {
             const { attrs } = node;
             const [infoChild] = getAllBinaryNodeChildren(node);
             if (!infoChild) {
-                throw new Boom('Missing call info in call node', { statusCode: 422 });
+                throw new Rift('INVALID_STANZA', 'Missing call info in call node', { operation: 'receive:call' });
             }
             const status = getCallStatusFromNode(infoChild);
             const callId = infoChild.attrs['call-id'];

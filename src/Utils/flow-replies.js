@@ -19,7 +19,7 @@
  *
  *   await sock.sendMessage(jid, { flowReply: { name: 'quick_reply', id: '.menu', text: 'Menu' } }, { quoted })
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 import { unwrapMessage } from './message-inspector.js';
 
@@ -121,10 +121,10 @@ export const getFlowReplyId = (input) => parseFlowReply(input)?.id;
 export const buildFlowReply = (spec = {}) => {
     const kind = spec.kind ?? 'native_flow';
     if (!FLOW_REPLY_KINDS.includes(kind)) {
-        throw new Boom(`flowReply.kind must be one of ${FLOW_REPLY_KINDS.join(', ')}`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `flowReply.kind must be one of ${FLOW_REPLY_KINDS.join(', ')}`, { operation: 'buildFlowReply', field: 'flowReply.kind' });
     }
     if (kind !== 'native_flow' && !spec.id) {
-        throw new Boom(`flowReply.id is required for ${kind} replies`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `flowReply.id is required for ${kind} replies`, { operation: 'buildFlowReply', field: 'flowReply.id' });
     }
     switch (kind) {
         case 'buttons':
@@ -189,7 +189,7 @@ export const createFlowReplyRouter = () => {
         /** Match a reply id exactly (string) or by pattern (RegExp), or with a predicate. */
         on(matcher, handler) {
             if (typeof handler !== 'function') {
-                throw new Boom('createFlowReplyRouter().on needs a handler function', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'createFlowReplyRouter().on needs a handler function', { operation: 'FlowReplyRouter.on', field: 'handler' });
             }
             const test = typeof matcher === 'function'
                 ? matcher

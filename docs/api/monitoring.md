@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Watching a socket in production: its logger, the health monitor, and the codes WhatsApp uses for errors and restrictions. The APIs on this page are covered by `test/monitoring-api.test.mjs` and `test/socket-health.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors).
+Watching a socket in production: its logger, the health monitor, and the codes WhatsApp uses for errors and restrictions. The APIs on this page are covered by `test/monitoring-api.test.mjs` and `test/socket-health.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
 
 ## Logger
 

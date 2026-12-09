@@ -12,7 +12,7 @@ const ok = (label) => console.log(`ok ${label}`)
 
 // 1 every runtime export of the public modules is listed
 const exported = new Set()
-for (const module of ['src/Utils/index.js', 'src/Store/index.js', 'src/Builders/index.js', 'src/Rich/index.js']) {
+for (const module of ['src/Utils/index.js', 'src/Store/index.js', 'src/Builders/index.js', 'src/Rich/index.js', 'src/Rift/index.js']) {
 	for (const name of Object.keys(await import(join(root, module)))) if (name !== 'default') exported.add(name)
 }
 const unlisted = [...exported].filter((name) => !listed.has(name)).sort()

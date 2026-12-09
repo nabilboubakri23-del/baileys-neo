@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import type { Boom } from '@hapi/boom';
+import type { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 import type { AuthenticationCreds, LIDMapping } from './Auth.js';
 import type { WACallEvent } from './Call.js';
@@ -69,7 +69,8 @@ export type BaileysEventMap = {
             ciphertext: Uint8Array;
             iv: Uint8Array;
         };
-        error?: Boom;
+        /** Why the connection closed: code, status, retry advice, account, session and disconnect reason. */
+        error?: Rift;
     }[];
     /**
      * add/update the given messages. If they were received while the connection was online,

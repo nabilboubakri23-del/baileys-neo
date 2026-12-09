@@ -15,7 +15,7 @@
  *
  * `formatInspection(report)` renders the report as readable text, e.g. for a `.protocol` command.
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 import { isJidBroadcast, isJidBot, isJidGroup, isJidMetaAI, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, isHostedLidUser, isHostedPnUser, jidDecode } from '../WABinary/index.js';
 import { getDevice } from './messages.js';
@@ -537,7 +537,7 @@ const summarizeNested = (message, options) => {
  * @param {boolean} [options.raw=false]  include the JSON-safe raw content in the report
  */
 export const inspectMessage = (msg, options = {}) => {
-    if (!msg || typeof msg !== 'object') throw new Boom('inspectMessage expects a message object', { statusCode: 400 });
+    if (!msg || typeof msg !== 'object') throw new Rift('INVALID_ARGUMENT', 'inspectMessage expects a message object', { operation: 'inspectMessage', field: 'message' });
     const opts = { raw: false, depth: 0, ...options };
     const isFull = 'key' in msg || 'message' in msg;
     const root = isFull ? msg.message : msg;
@@ -596,7 +596,7 @@ const formatValue = (value, indent) => {
 
 /** Render an inspection report as readable plain text (no markdown), e.g. for a bot reply. */
 export const formatInspection = report => {
-    if (!report || typeof report !== 'object') throw new Boom('formatInspection expects a report from inspectMessage', { statusCode: 400 });
+    if (!report || typeof report !== 'object') throw new Rift('INVALID_ARGUMENT', 'formatInspection expects a report from inspectMessage', { operation: 'formatInspection', field: 'report' });
     const lines = ['Message Inspector'];
     lines.push(`Type: ${report.type ?? 'unknown'} (${report.category})`);
     if (report.id) lines.push(`ID: ${report.id}`);

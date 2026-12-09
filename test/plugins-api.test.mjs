@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { PLUGIN_PERMISSIONS, createPluginHost, definePlugin, getRegisteredPlugins, registerPlugin, unregisterPlugin } from '../src/index.js'
 
 const ok = (label) => console.log(`ok ${label}`)
-const statusOf = (error) => error?.output?.statusCode
+const statusOf = (error) => error?.statusCode
 const throwsWith = (fn, statusCode, pattern) =>
 	assert.throws(fn, (error) => {
 		assert.equal(statusOf(error), statusCode, `status ${statusCode}: ${error?.message}`)

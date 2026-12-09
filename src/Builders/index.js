@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import crypto from 'crypto';
 import {
     generateWAMessageFromContent,
@@ -106,32 +106,32 @@ class BaseBuilder {
     }
 
     setTitle(title) {
-        if (typeof title !== 'string') throw new Boom('Title must be a string', { statusCode: 400 });
+        if (typeof title !== 'string') throw new Rift('INVALID_ARGUMENT', 'Title must be a string', { operation: 'BaseBuilder.setTitle', field: 'title' });
         this._title = title;
         return this;
     }
 
     setSubtitle(subtitle) {
-        if (typeof subtitle !== 'string') throw new Boom('Subtitle must be a string', { statusCode: 400 });
+        if (typeof subtitle !== 'string') throw new Rift('INVALID_ARGUMENT', 'Subtitle must be a string', { operation: 'BaseBuilder.setSubtitle', field: 'subtitle' });
         this._subtitle = subtitle;
         return this;
     }
 
     setBody(body) {
-        if (typeof body !== 'string') throw new Boom('Body must be a string', { statusCode: 400 });
+        if (typeof body !== 'string') throw new Rift('INVALID_ARGUMENT', 'Body must be a string', { operation: 'BaseBuilder.setBody', field: 'body' });
         this._body = body;
         return this;
     }
 
     setFooter(footer) {
-        if (typeof footer !== 'string') throw new Boom('Footer must be a string', { statusCode: 400 });
+        if (typeof footer !== 'string') throw new Rift('INVALID_ARGUMENT', 'Footer must be a string', { operation: 'BaseBuilder.setFooter', field: 'footer' });
         this._footer = footer;
         return this;
     }
 
     setContextInfo(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new Boom('ContextInfo must be a plain object', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'ContextInfo must be a plain object', { operation: 'BaseBuilder.setContextInfo', field: 'contextInfo' });
         }
         this._contextInfo = obj;
         return this;
@@ -139,7 +139,7 @@ class BaseBuilder {
 
     addPayload(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new Boom('Payload must be a plain object', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Payload must be a plain object', { operation: 'BaseBuilder.addPayload', field: 'payload' });
         }
         Object.assign(this._extraPayload, obj);
         return this;
@@ -165,13 +165,13 @@ class BaseBuilder {
                 .resize(x, y, image.ResizeFilterType.Lanczos3, mode)
                 .png();
         }
-        throw new Boom('resize needs sharp or @napi-rs/image. Install one: npm i sharp  or  npm i @napi-rs/image', { statusCode: 501 });
+        throw new Rift('DEPENDENCY_MISSING', 'resize needs sharp or @napi-rs/image. Install one: npm i sharp  or  npm i @napi-rs/image', { operation: 'BaseBuilder.resize' });
     }
 
     static async fetchBuffer(url, options = {}, config = {}) {
         try {
             const response = await fetch(url, options);
-            if (!response.ok) throw new Boom(`HTTP ${response.status}`, { statusCode: 502 });
+            if (!response.ok) throw new Rift('HTTP_ERROR', `HTTP ${response.status}`, { operation: 'BaseBuilder.fetchBuffer' });
             return Buffer.from(await response.arrayBuffer());
         } catch (error) {
             if (config.silent) return Buffer.alloc(0);
@@ -187,7 +187,7 @@ class Button extends BaseBuilder {
         super();
         // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
         warnDeprecated('NEO_DEP_BUILDERS');
-        if (!client) throw new Boom('Socket is required', { statusCode: 400 });
+        if (!client) throw new Rift('INVALID_ARGUMENT', 'Socket is required', { operation: 'new Button', field: 'socket' });
         this.#client = client;
         this._buttons = [];
         this._data = undefined;
@@ -197,26 +197,26 @@ class Button extends BaseBuilder {
     }
 
     setVideo(path, options = {}) {
-        if (!path) throw new Boom('Url or buffer needed', { statusCode: 400 });
+        if (!path) throw new Rift('INVALID_ARGUMENT', 'Url or buffer needed', { operation: 'Button.setVideo' });
         this._data = Buffer.isBuffer(path) ? { video: path, ...options } : { video: { url: path }, ...options };
         return this;
     }
 
     setImage(path, options = {}) {
-        if (!path) throw new Boom('Url or buffer needed', { statusCode: 400 });
+        if (!path) throw new Rift('INVALID_ARGUMENT', 'Url or buffer needed', { operation: 'Button.setImage' });
         this._data = Buffer.isBuffer(path) ? { image: path, ...options } : { image: { url: path }, ...options };
         return this;
     }
 
     setDocument(path, options = {}) {
-        if (!path) throw new Boom('Url or buffer needed', { statusCode: 400 });
+        if (!path) throw new Rift('INVALID_ARGUMENT', 'Url or buffer needed', { operation: 'Button.setDocument' });
         this._data = Buffer.isBuffer(path) ? { document: path, ...options } : { document: { url: path }, ...options };
         return this;
     }
 
     setMedia(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new Boom('Media must be a plain object', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Media must be a plain object', { operation: 'Button.setMedia', field: 'media' });
         }
         this._data = obj;
         return this;
@@ -242,7 +242,7 @@ class Button extends BaseBuilder {
 
     makeRow(header = '', title = '', description = '', id = '') {
         if (this._currentSelectionIndex === -1 || this._currentSectionIndex === -1) {
-            throw new Boom('You need to create a selection and a section first', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'You need to create a selection and a section first', { operation: 'Button.makeRow' });
         }
         const buttonParams = JSON.parse(this._buttons[this._currentSelectionIndex].buttonParamsJson);
         buttonParams.sections[this._currentSectionIndex].rows.push({ header, title, description, id });
@@ -252,7 +252,7 @@ class Button extends BaseBuilder {
 
     makeSection(title = '', highlight_label = '') {
         if (this._currentSelectionIndex === -1) {
-            throw new Boom('You need to create a selection first', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'You need to create a selection first', { operation: 'Button.makeSection' });
         }
         const buttonParams = JSON.parse(this._buttons[this._currentSelectionIndex].buttonParamsJson);
         buttonParams.sections.push({ title, highlight_label, rows: [] });
@@ -422,7 +422,7 @@ class ButtonV2 extends BaseBuilder {
         super();
         // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
         warnDeprecated('NEO_DEP_BUILDERS');
-        if (!client) throw new Boom('Socket is required', { statusCode: 400 });
+        if (!client) throw new Rift('INVALID_ARGUMENT', 'Socket is required', { operation: 'new ButtonV2', field: 'socket' });
         this.#client = client;
         this._image = undefined;
         this._data = undefined;
@@ -440,21 +440,21 @@ class ButtonV2 extends BaseBuilder {
 
     addRawButton(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new Boom('Buttons must be a plain object', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Buttons must be a plain object', { operation: 'ButtonV2.addRawButton', field: 'buttons' });
         }
         this._buttons.push(obj);
         return this;
     }
 
     setThumbnail(path) {
-        if (!path) throw new Boom('Url or buffer needed', { statusCode: 400 });
+        if (!path) throw new Rift('INVALID_ARGUMENT', 'Url or buffer needed', { operation: 'ButtonV2.setThumbnail' });
         this._image = path;
         return this;
     }
 
     setMedia(obj) {
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
-            throw new Boom('Media must be a plain object', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Media must be a plain object', { operation: 'ButtonV2.setMedia', field: 'media' });
         }
         this._data = obj;
         return this;
@@ -497,7 +497,7 @@ class ButtonV2 extends BaseBuilder {
     }
 
     async send(jid, { ...options } = {}) {
-        if (this._buttons.length < 1) throw new Boom('ButtonV2 requires at least one button', { statusCode: 400 });
+        if (this._buttons.length < 1) throw new Rift('INVALID_ARGUMENT', 'ButtonV2 requires at least one button', { operation: 'ButtonV2.send' });
         const msg = await this.build(jid, options);
         await relayBuilt(this.#client, msg, {
             additionalNodes: [
@@ -526,7 +526,7 @@ class Carousel extends BaseBuilder {
         super();
         // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
         warnDeprecated('NEO_DEP_BUILDERS');
-        if (!client) throw new Boom('Socket is required', { statusCode: 400 });
+        if (!client) throw new Rift('INVALID_ARGUMENT', 'Socket is required', { operation: 'new Carousel', field: 'socket' });
         this.#client = client;
         this._cards = [];
     }
@@ -536,7 +536,7 @@ class Carousel extends BaseBuilder {
         const baseIndex = this._cards.length;
         for (const [index, c] of cards.entries()) {
             if (!c?.header?.hasMediaAttachment) {
-                throw new Boom(`Card [${baseIndex + index}] must include an image or video in header`, { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', `Card [${baseIndex + index}] must include an image or video in header`, { operation: 'Carousel.addCard' });
             }
         }
         this._cards.push(...cards);
@@ -561,7 +561,7 @@ class Carousel extends BaseBuilder {
     }
 
     async send(jid, { ...options } = {}) {
-        if (this._cards.length < 1) throw new Boom('Carousel requires at least one card', { statusCode: 400 });
+        if (this._cards.length < 1) throw new Rift('INVALID_ARGUMENT', 'Carousel requires at least one card', { operation: 'Carousel.send' });
         const msg = this.build(jid, options);
         await relayBuilt(this.#client, msg, {
             additionalNodes: [
@@ -587,7 +587,7 @@ class AIRich extends BaseBuilder {
     #client;
 
     constructor(client) {
-        if (!client) throw new Boom('Socket is required', { statusCode: 400 });
+        if (!client) throw new Rift('INVALID_ARGUMENT', 'Socket is required', { operation: 'new AIRich', field: 'socket' });
         super();
         // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
         warnDeprecated('NEO_DEP_BUILDERS');
@@ -611,7 +611,7 @@ class AIRich extends BaseBuilder {
         const items = Array.isArray(submessage) ? submessage : [submessage];
         for (const item of items) {
             if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-                throw new Boom('Submessage must be a plain object or array of plain objects', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'Submessage must be a plain object or array of plain objects', { operation: 'AIRich.addSubmessage', field: 'submessage' });
             }
             this._submessages.push(item);
         }
@@ -622,7 +622,7 @@ class AIRich extends BaseBuilder {
         const items = Array.isArray(section) ? section : [section];
         for (const item of items) {
             if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-                throw new Boom('Section must be a plain object or array of plain objects', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'Section must be a plain object or array of plain objects', { operation: 'AIRich.addSection', field: 'section' });
             }
             this._sections.push(item);
         }
@@ -630,7 +630,7 @@ class AIRich extends BaseBuilder {
     }
 
     addText(text, { hyperlink = true, citation = true, latex = true } = {}) {
-        if (typeof text != 'string') throw new Boom('Text must be a string', { statusCode: 400 });
+        if (typeof text != 'string') throw new Rift('INVALID_ARGUMENT', 'Text must be a string', { operation: 'AIRich.addText', field: 'text' });
         const extracted = extractIE(text, { hyperlink, citation, latex });
         const inline_entities = extracted.ie.map(({ type, ie }) => {
             if (type == 'hyperlink') {
@@ -785,7 +785,7 @@ class AIRich extends BaseBuilder {
 
     addImage(imageUrl) {
         if (!(typeof imageUrl === 'string' || (Array.isArray(imageUrl) && imageUrl.every((v) => typeof v === 'string')))) {
-            throw new Boom('imageUrl must be a string or array of strings', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'imageUrl must be a string or array of strings', { operation: 'AIRich.addImage', field: 'imageUrl' });
         }
         const sourceUrl = 'https://github.com/nabilboubakri23-del/baileys-neo';
         const imageUrls = Array.isArray(imageUrl)
@@ -814,7 +814,7 @@ class AIRich extends BaseBuilder {
 
     addVideo(videoUrl) {
         if (!(typeof videoUrl === 'string' || (Array.isArray(videoUrl) && videoUrl.every((v) => typeof v === 'string')))) {
-            throw new Boom('videoUrl must be a string or array of strings', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'videoUrl must be a string or array of strings', { operation: 'AIRich.addVideo', field: 'videoUrl' });
         }
         const sourceUrl = 'https://github.com/nabilboubakri23-del/baileys-neo';
         const videoUrls = (Array.isArray(videoUrl) ? videoUrl : [videoUrl]).map((item) => {
@@ -844,7 +844,7 @@ class AIRich extends BaseBuilder {
 
     addProduct(data = {}) {
         if (!((data && typeof data === 'object' && !Array.isArray(data)) || (Array.isArray(data) && data.every((item) => item && typeof item === 'object' && !Array.isArray(item))))) {
-            throw new Boom('Product items must be an object or an array of objects', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Product items must be an object or an array of objects', { operation: 'AIRich.addProduct' });
         }
         this._submessages.push({ messageType: 2, messageText: '[ CANNOT_LOAD_PRODUCT ]' });
         const items = Array.isArray(data) ? data : [data];
@@ -864,7 +864,7 @@ class AIRich extends BaseBuilder {
 
     addPost(data = {}) {
         if (!((data && typeof data === 'object' && !Array.isArray(data)) || (Array.isArray(data) && data.every((item) => item && typeof item === 'object' && !Array.isArray(item))))) {
-            throw new Boom('Post items must be an object or an array of objects', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Post items must be an object or an array of objects', { operation: 'AIRich.addPost' });
         }
         const posts = Array.isArray(data) ? data : [data];
         this._submessages.push({ messageType: 2, messageText: '[ CANNOT_LOAD_POST ]' });
@@ -903,7 +903,7 @@ class AIRich extends BaseBuilder {
 
     addSuggest(suggestion) {
         if (!(typeof suggestion === 'string' || (Array.isArray(suggestion) && suggestion.every((v) => typeof v === 'string')))) {
-            throw new Boom('Suggestion must be a string or array of strings', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Suggestion must be a string or array of strings', { operation: 'AIRich.addSuggest', field: 'suggestion' });
         }
         const suggest = Array.isArray(suggestion)
             ? suggestion.map((text) => ({
@@ -973,7 +973,7 @@ class AIRich extends BaseBuilder {
 
     static toTableMetadata(arr) {
         if (!Array.isArray(arr) || !arr.every((row) => Array.isArray(row) && row.every((cell) => typeof cell === 'string'))) {
-            throw new Boom('Table must be a nested array of strings', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Table must be a nested array of strings', { operation: 'AIRich.toTableMetadata', field: 'table' });
         }
         const [header, ...rows] = arr;
         const maxLen = Math.max(header.length, ...rows.map((r) => r.length));

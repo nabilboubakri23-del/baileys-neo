@@ -1,5 +1,5 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import * as bridge from '@whiskeysockets/baileys-core';
 import { createCipheriv, createDecipheriv, hkdfSync } from 'crypto';
 const GCM_IV_LENGTH = 12;
@@ -10,15 +10,15 @@ const BOT_MESSAGE_INFO = 'Bot Message';
 const AAD_USE_CASES = new Set(['Poll Vote', 'Event Response']);
 const assertSecret = (secret) => {
     if (secret.length !== MESSAGE_SECRET_LENGTH) {
-        throw new Boom(`invalid messageSecret size: expected ${MESSAGE_SECRET_LENGTH}, got ${secret.length}`, { statusCode: 422 });
+        throw new Rift('DECRYPTION_FAILED', `invalid messageSecret size: expected ${MESSAGE_SECRET_LENGTH}, got ${secret.length}`, { operation: 'messageSecretCrypto' });
     }
 };
 const assertEnvelope = (iv, payload) => {
     if (iv.length !== GCM_IV_LENGTH) {
-        throw new Boom(`invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`, { statusCode: 422 });
+        throw new Rift('DECRYPTION_FAILED', `invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`, { operation: 'messageSecretCrypto' });
     }
     if (payload.length < GCM_TAG_LENGTH) {
-        throw new Boom(`encrypted payload too short: need at least ${GCM_TAG_LENGTH} bytes, got ${payload.length}`, { statusCode: 422 });
+        throw new Rift('DECRYPTION_FAILED', `encrypted payload too short: need at least ${GCM_TAG_LENGTH} bytes, got ${payload.length}`, { operation: 'messageSecretCrypto' });
     }
 };
 const hkdf32 = (ikm, info) => new Uint8Array(hkdfSync('sha256', ikm, Buffer.alloc(32), Buffer.from(info), 32));
@@ -44,7 +44,7 @@ export const nodeMessageSecretCrypto = {
     },
     encryptAddon(plaintext, messageSecret, iv, stanzaId, { originalSender, addonSender }, useCase) {
         if (iv.length !== GCM_IV_LENGTH) {
-            throw new Boom(`invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`, { statusCode: 422 });
+            throw new Rift('INVALID_ARGUMENT', `invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`, { operation: 'messageSecretCrypto.encryptAddon', field: 'iv' });
         }
         const key = this.deriveAddonKey(messageSecret, stanzaId, originalSender, addonSender, useCase);
         return gcmSeal(key, iv, addonAad(useCase, stanzaId, addonSender), plaintext);
@@ -53,7 +53,7 @@ export const nodeMessageSecretCrypto = {
         assertEnvelope(iv, encPayload);
         assertSecret(messageSecret);
         if (!candidates.length)
-            throw new Boom('no JID candidates supplied', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'no JID candidates supplied', { operation: 'decryptAddon' });
         for (const [index, { originalSender, addonSender }] of candidates.entries()) {
             const key = this.deriveAddonKey(messageSecret, stanzaId, originalSender, addonSender, useCase);
             try {
@@ -63,7 +63,7 @@ export const nodeMessageSecretCrypto = {
                 // wrong JID pair for this payload, try the next one
             }
         }
-        throw new Boom('GCM tag verification failed', { statusCode: 422 });
+        throw new Rift('DECRYPTION_FAILED', 'GCM tag verification failed', { operation: 'messageSecretCrypto.decryptAddon' });
     },
     deriveBotMessageKey(messageSecret, { msgId, targetSender, botJid }) {
         assertSecret(messageSecret);
@@ -71,7 +71,7 @@ export const nodeMessageSecretCrypto = {
     },
     encryptBotMessage(plaintext, messageSecret, iv, candidate) {
         if (iv.length !== GCM_IV_LENGTH) {
-            throw new Boom(`invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`, { statusCode: 422 });
+            throw new Rift('INVALID_ARGUMENT', `invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`, { operation: 'messageSecretCrypto.encryptBotMessage', field: 'iv' });
         }
         const key = this.deriveBotMessageKey(messageSecret, candidate);
         return gcmSeal(key, iv, `${candidate.msgId}\u0000${candidate.botJid}`, plaintext);
@@ -80,7 +80,7 @@ export const nodeMessageSecretCrypto = {
         assertEnvelope(iv, encPayload);
         assertSecret(messageSecret);
         if (!candidates.length)
-            throw new Boom('no JID candidates supplied', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'no JID candidates supplied', { operation: 'decryptBotMessage' });
         for (const [index, candidate] of candidates.entries()) {
             const key = this.deriveBotMessageKey(messageSecret, candidate);
             try {
@@ -90,7 +90,7 @@ export const nodeMessageSecretCrypto = {
                 // wrong id or JID for this payload, try the next one
             }
         }
-        throw new Boom('GCM tag verification failed', { statusCode: 422 });
+        throw new Rift('DECRYPTION_FAILED', 'GCM tag verification failed', { operation: 'messageSecretCrypto.decryptBotMessage' });
     }
 };
 const takeResult = (result) => {

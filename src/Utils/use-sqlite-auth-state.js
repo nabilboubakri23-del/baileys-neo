@@ -10,7 +10,7 @@
  *
  * Driver order: bun:sqlite, node:sqlite (Node >= 22.13), better-sqlite3.
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { chmodSync, mkdirSync, existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join } from 'path';
 import { proto } from 'protococktail';
@@ -56,7 +56,7 @@ const loadDriver = async (logger) => {
     }
     catch (cause) {
         // Baileys-Neo (NABIL): name the running version and the exact fix
-        throw Object.assign(new Boom(`No SQLite driver found on Node ${process.versions.node}. node:sqlite needs Node >= 22.13; on older versions run "npm install better-sqlite3", or use Bun.`, { statusCode: 501 }), { cause });
+        throw Object.assign(new Rift('DEPENDENCY_MISSING', `No SQLite driver found on Node ${process.versions.node}. node:sqlite needs Node >= 22.13; on older versions run "npm install better-sqlite3", or use Bun.`, { operation: 'useSqliteAuthState' }), { cause });
     }
 };
 
@@ -107,7 +107,7 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
     }
     const sessionId = String(options.sessionId ?? 'default');
     if (!sessionId.trim()) {
-        throw new Boom('useSqliteAuthState: sessionId must be a non-empty string', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'useSqliteAuthState: sessionId must be a non-empty string', { operation: 'useSqliteAuthState', field: 'sessionId' });
     }
     const cipher = resolveAuthCipher(options);
     const keyContext = (type, id) => `${sessionId}/${type}/${id}`;

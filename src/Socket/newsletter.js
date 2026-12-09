@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { QueryIds, XWAPaths } from '../Types/index.js';
 import { generateProfilePicture } from '../Utils/messages-media.js';
 import { getBinaryNodeChild, isJidNewsletter, isLidUser, isPnUser } from '../WABinary/index.js';
@@ -10,7 +10,7 @@ const SUBSCRIBED_QUERY_ID = '6388546374527196';
 const parseNewsletterCreateResponse = (response) => {
     const { id, thread_metadata: thread = {}, viewer_metadata: viewer = {} } = response || {};
     if (!id) {
-        throw new Boom('Invalid newsletter create response: missing id', { statusCode: 422, data: response });
+        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid newsletter create response: missing id', { data: response, operation: 'newsletterCreate' });
     }
     // Baileys-Neo (NABIL): a new channel has no picture yet; optional fields no longer throw
     return {
@@ -32,11 +32,14 @@ const parseNewsletterCreateResponse = (response) => {
     };
 };
 const fail = (method, message) => {
-    throw new Boom(`${method}: ${message}`, { statusCode: 400 });
+    throw new Rift('INVALID_ARGUMENT', `${method}: ${message}`, { operation: method });
+};
+const failJid = (method, message) => {
+    throw new Rift('INVALID_JID', `${method}: ${message}`, { operation: method, field: 'jid' });
 };
 const assertNewsletterJid = (method, jid) => {
     if (typeof jid !== 'string' || !isJidNewsletter(jid)) {
-        fail(method, `jid must be a channel jid (…@newsletter), got ${String(jid)}`);
+        failJid(method, `jid must be a channel jid (…@newsletter), got ${String(jid)}`);
     }
 };
 const assertUserJid = (method, jid) => {

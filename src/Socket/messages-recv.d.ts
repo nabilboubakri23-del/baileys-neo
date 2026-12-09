@@ -1,7 +1,7 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { makeMessagesSocket } from './messages-send.js';
 import NodeCache from '@cacheable/node-cache';
-import { Boom } from '@hapi/boom';
+import type { Rift } from '../Rift/index.js';
 import type Long from 'long';
 import { proto } from 'protococktail';
 import type { MessageReceiptType, MessageRelayOptions, NewChatMessageCapInfo, SocketConfig, WAMessage, WAMessageKey } from '../Types/index.js';

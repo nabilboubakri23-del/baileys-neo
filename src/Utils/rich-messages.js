@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { buildRichContextInfoCore, buildRichResponseEnvelope, tableRowsFromMetadata } from './rich-message-core.js';
 import { buildRich } from './rich-builder.js';
 import { tokenizeCodeCore, CodeHighlightType, JS_KEYWORDS, PYTHON_KEYWORDS, GO_KEYWORDS, LUA_KEYWORDS, BASH_KEYWORDS, LANGUAGE_KEYWORDS } from './code-tokenizer.js';
@@ -9,7 +9,7 @@ import { randomBytes } from 'crypto';
 // Baileys-Neo (NABIL): argument checks, so a wrong call fails with a 400 naming the argument
 // instead of a TypeError inside a generator
 const fail = (fn, message) => {
-    throw new Boom(`${fn}: ${message}`, { statusCode: 400 });
+    throw new Rift('INVALID_ARGUMENT', `${fn}: ${message}`, { operation: fn });
 };
 const assertText = (fn, name, value) => {
     if (typeof value !== 'string') fail(fn, `${name} must be a string`);
@@ -191,7 +191,7 @@ const generateLatexInlineImageContent = async (quoted, options, uploadFn, render
 };
 
 const toTableMetadataV2 = (arr) => {
-    if (!Array.isArray(arr) || arr.length === 0) throw new Boom('Input must be a non-empty array', { statusCode: 400 });
+    if (!Array.isArray(arr) || arr.length === 0) throw new Rift('INVALID_ARGUMENT', 'Table must be a non-empty array of rows', { operation: 'generateTableContentV2', field: 'table' });
     const [title, headerStr, ...rest] = arr;
     const splitCols = (str) => typeof str !== 'string' ? [] : str.includes('|') ? str.split('|').map(s => s.trim()) : str.split(',').map(s => s.trim());
     const splitRows = (str) => typeof str !== 'string' ? [] : str.split(';;').map(row => splitCols(row));

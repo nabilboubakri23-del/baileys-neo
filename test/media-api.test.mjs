@@ -33,7 +33,7 @@ import {
 import { createMockServer, recordingLogger } from './helpers/mock-server.mjs'
 
 const ok = (label) => console.log(`ok ${label}`)
-const statusOf = (error) => error?.output?.statusCode
+const statusOf = (error) => error?.statusCode
 const rejectsWith = (promise, statusCode, pattern) =>
 	assert.rejects(promise, (error) => {
 		assert.equal(statusOf(error), statusCode, `status ${statusCode}: ${error?.message}`)
@@ -88,7 +88,7 @@ const wav = (seconds, rate = 8000) => {
 	await sock.refreshMediaConn(true)
 	assert.equal(answered, 2, 'forceGet fetches again')
 	assert.equal(sock.getMediaUrl('/v/t62.7118-24/abc?ccb=11'), 'https://mmg.whatsapp.net/v/t62.7118-24/abc?ccb=11')
-	throwsWith(() => sock.getMediaUrl('@evil.example/x'), 400)
+	throwsWith(() => sock.getMediaUrl('@evil.example/x'), 403) // Baileys-Neo (NABIL): MEDIA_URL_REJECTED
 	assert.equal(typeof sock.waUploadToServer, 'function')
 	assert.equal(typeof getWAUploadToServer({ logger: recordingLogger(), options: {} }, sock.refreshMediaConn), 'function')
 	await server.close()
@@ -103,11 +103,11 @@ const wav = (seconds, rate = 8000) => {
 	assert.equal(isWhatsAppMediaHost('whatsapp.net.evil.example'), false)
 	assert.equal(isWhatsAppMediaHost(undefined), false)
 	const media = { mediaKey: Buffer.alloc(32, 1) }
-	await rejectsWith(downloadContentFromMessage({ ...media, url: 'https://evil.example/file.enc' }, 'image'), 400, /not on a WhatsApp media host/)
-	await rejectsWith(downloadContentFromMessage({ ...media, url: 'http://mmg.whatsapp.net/file.enc' }, 'image'), 400, /not on a WhatsApp media host/)
+	await rejectsWith(downloadContentFromMessage({ ...media, url: 'https://evil.example/file.enc' }, 'image'), 403, /not on a WhatsApp media host/)
+	await rejectsWith(downloadContentFromMessage({ ...media, url: 'http://mmg.whatsapp.net/file.enc' }, 'image'), 403, /not on a WhatsApp media host/)
 	await rejectsWith(downloadContentFromMessage(media, 'image'), 400, /No valid media URL/)
-	await rejectsWith(downloadContentFromMessage({ ...media, directPath: '@evil.example/x' }, 'image'), 400)
-	ok('isWhatsAppMediaHost and downloadContentFromMessage: only WhatsApp media hosts, 400 otherwise')
+	await rejectsWith(downloadContentFromMessage({ ...media, directPath: '@evil.example/x' }, 'image'), 403)
+	ok('isWhatsAppMediaHost and downloadContentFromMessage: only WhatsApp media hosts, 403 (MEDIA_URL_REJECTED) otherwise')
 }
 
 // 3 media content and extensions

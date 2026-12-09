@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 
 /**
  * Image processing backends used for thumbnails, profile pictures and resizing.
@@ -44,9 +44,7 @@ const normalizeName = (name) => {
     const value = String(name).trim().toLowerCase();
     const resolved = ALIASES[value] || value;
     if (!IMAGE_PROCESSING_LIBRARIES.includes(resolved)) {
-        throw new Boom(`Unknown image processing library "${name}". Use one of: ${IMAGE_PROCESSING_LIBRARIES.join(', ')}`, {
-            statusCode: 400
-        });
+        throw new Rift('INVALID_ARGUMENT', `Unknown image processing library "${name}". Use one of: ${IMAGE_PROCESSING_LIBRARIES.join(', ')}`, { operation: 'setImageProcessingLibrary', field: 'name' });
     }
     return resolved;
 };
@@ -77,7 +75,7 @@ export const getImageProcessingLibrary = async () => {
     if (forced) {
         const lib = await load(forced);
         if (!lib) {
-            throw new Boom(`Image processing library "${forced}" is not installed. Install it with: npm i ${forced}`, { statusCode: 501 });
+            throw new Rift('DEPENDENCY_MISSING', `Image processing library "${forced}" is not installed. Install it with: npm i ${forced}`, { operation: 'getImageProcessingLibrary' });
         }
         cached = lib;
         return cached;
@@ -89,7 +87,7 @@ export const getImageProcessingLibrary = async () => {
             return cached;
         }
     }
-    throw new Boom('No image processing library available. Install one of: sharp, @napi-rs/image, jimp', { statusCode: 501 });
+    throw new Rift('DEPENDENCY_MISSING', 'No image processing library available. Install one of: sharp, @napi-rs/image, jimp', { operation: 'getImageProcessingLibrary' });
 };
 
 /** Name of the backend in use ('sharp', '@napi-rs/image' or 'jimp'). */

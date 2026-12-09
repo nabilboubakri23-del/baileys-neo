@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Business catalog and profile, call links, bots, USync queries, raw stanzas, the message compatibility layer, the message inspector and the LT hash. The APIs on this page are covered by `test/advanced-api.test.mjs`, `test/message-compat.test.mjs` and `test/message-inspector.test.mjs`. Errors are Boom errors; every method checks its arguments (400) and server errors keep the server's code. Status codes are listed in the README under [Errors](../../README.md#errors).
+Business catalog and profile, call links, bots, USync queries, raw stanzas, the message compatibility layer, the message inspector and the LT hash. The APIs on this page are covered by `test/advanced-api.test.mjs`, `test/message-compat.test.mjs` and `test/message-inspector.test.mjs`. Errors are Rift errors; every method checks its arguments (400) and server errors keep the server's code. Codes are listed in [Errors](errors.md).
 
 ## Business
 

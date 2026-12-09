@@ -18,7 +18,7 @@ import { encodeBinaryNode } from '../src/WABinary/index.js'
 import { createMockServer, roundTrip } from './helpers/mock-server.mjs'
 
 const ok = (label) => console.log(`ok ${label}`)
-const statusOf = (error) => error?.output?.statusCode
+const statusOf = (error) => error?.statusCode
 const rejectsWith = (promise, statusCode, pattern) =>
 	assert.rejects(promise, (error) => {
 		assert.equal(statusOf(error), statusCode, `status ${statusCode}: ${error?.message}`)

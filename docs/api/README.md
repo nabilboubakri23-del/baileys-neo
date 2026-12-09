@@ -2,13 +2,14 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-One page per category of the [Feature Inventory](../FEATURES.md). Each page lists every public API of its category with its parameters, return value and errors, and names the test suite that covers it. Errors are Boom errors with the status codes in the README under [Errors](../../README.md#errors).
+One page per category of the [Feature Inventory](../FEATURES.md). Each page lists every public API of its category with its parameters, return value and errors, and names the test suite that covers it. Errors are Rift errors with the codes in [errors.md](errors.md).
 
 | Category | Reference | Tests |
 | --- | --- | --- |
 | Connection | [connection.md](connection.md) | `test/connection-api.test.mjs` |
 | Messaging | [messaging.md](messaging.md) | `test/messaging-api.test.mjs` |
 | Rich (building messages) | [rich.md](rich.md) | `test/rich.test.mjs` |
+| Errors (Rift) | [errors.md](errors.md) | `test/rift.test.mjs`, `test/library-hardening.test.mjs` |
 | Groups and communities | [groups.md](groups.md) | `test/groups-api.test.mjs` |
 | Account and chats | [account.md](account.md) | `test/account-api.test.mjs` |
 | Channels | [channels.md](channels.md) | `test/channels-api.test.mjs` |

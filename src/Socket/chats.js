@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import NodeCache from '@cacheable/node-cache';
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 import { DEFAULT_CACHE_TTLS, HISTORY_SYNC_PAUSED_TIMEOUT_MS, PROCESSABLE_HISTORY_TYPES } from '../Defaults/index.js';
 import { ALL_WA_PATCH_NAMES, DisconnectReason } from '../Types/index.js';
@@ -26,7 +26,7 @@ const PRIVACY_VALUES = {
 };
 const assertJid = (method, jid) => {
     if (typeof jid !== 'string' || !jidDecode(jid)) {
-        throw new Boom(`${method}: not a jid: ${String(jid)}`, { statusCode: 400 });
+        throw new Rift('INVALID_JID', `${method}: not a jid: ${String(jid)}`, { operation: method, field: 'jid' });
     }
 };
 /** Presence types `sendPresenceUpdate` accepts. */
@@ -129,7 +129,7 @@ export const makeChatsSocket = (config) => {
             });
             const privacy = getBinaryNodeChild(reply, 'privacy');
             if (!privacy)
-                throw new Boom('missing privacy settings in query response', { statusCode: 502 });
+                throw new Rift('UNEXPECTED_RESPONSE', 'missing privacy settings in query response', { operation: 'fetchPrivacySettings' });
             privacySettings = reduceBinaryNodeToDictionary(privacy, 'category');
         }
         return privacySettings;
@@ -138,7 +138,7 @@ export const makeChatsSocket = (config) => {
     const privacyQuery = async (name, value) => {
         // Baileys-Neo (NABIL): an unknown value used to be sent and silently ignored by the server
         if (!PRIVACY_VALUES[name].includes(value)) {
-            throw new Boom(`Privacy '${name}' must be one of ${PRIVACY_VALUES[name].map(v => `'${v}'`).join(', ')}, got ${String(value)}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `Privacy '${name}' must be one of ${PRIVACY_VALUES[name].map(v => `'${v}'`).join(', ')}, got ${String(value)}`, { operation: 'privacyQuery' });
         }
         await query({
             tag: 'iq',
@@ -191,7 +191,7 @@ export const makeChatsSocket = (config) => {
     };
     const updateDefaultDisappearingMode = async (duration) => {
         if (!Number.isInteger(duration) || duration < 0) {
-            throw new Boom(`updateDefaultDisappearingMode: duration must be a whole number of seconds (0 turns it off), got ${String(duration)}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `updateDefaultDisappearingMode: duration must be a whole number of seconds (0 turns it off), got ${String(duration)}`, { operation: 'updateDefaultDisappearingMode', field: 'duration' });
         }
         await query({
             tag: 'iq',
@@ -271,11 +271,11 @@ export const makeChatsSocket = (config) => {
     const updateProfilePicture = async (jid, content, dimensions) => {
         let targetJid;
         if (!jid) {
-            throw new Boom('Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update', { operation: 'updateProfilePicture' });
         }
         assertJid('profile picture', jid);
         if (!authState.creds.me?.id) {
-            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'updateProfilePicture' });
         }
         if (jidNormalizedUser(jid) !== jidNormalizedUser(authState.creds.me.id)) {
             targetJid = jidNormalizedUser(jid); // in case it is someone other than us
@@ -305,11 +305,11 @@ export const makeChatsSocket = (config) => {
     const removeProfilePicture = async (jid) => {
         let targetJid;
         if (!jid) {
-            throw new Boom('Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update', { operation: 'removeProfilePicture' });
         }
         assertJid('profile picture', jid);
         if (!authState.creds.me?.id) {
-            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'removeProfilePicture' });
         }
         if (jidNormalizedUser(jid) !== jidNormalizedUser(authState.creds.me.id)) {
             targetJid = jidNormalizedUser(jid); // in case it is someone other than us
@@ -330,7 +330,7 @@ export const makeChatsSocket = (config) => {
     /** update the profile status for yourself */
     const updateProfileStatus = async (status) => {
         if (typeof status !== 'string') {
-            throw new Boom('updateProfileStatus: status must be a string', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'updateProfileStatus: status must be a string', { operation: 'updateProfileStatus', field: 'status' });
         }
         await query({
             tag: 'iq',
@@ -362,11 +362,11 @@ export const makeChatsSocket = (config) => {
             const pn = await signalRepository.lidMapping.getPNForLID(jid);
             return { phoneNumber: pn ? jidNormalizedUser(pn) : undefined, lid: jid };
         }
-        throw new Boom(`findUserId needs a phone number or LID user jid, got ${id}`, { statusCode: 400 });
+        throw new Rift('INVALID_JID', `findUserId needs a phone number or LID user jid, got ${id}`, { operation: 'findUserId', field: 'id' });
     };
     const updateProfileName = async (name) => {
         if (typeof name !== 'string' || !name.trim()) {
-            throw new Boom('updateProfileName: name must be a non-empty string', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'updateProfileName: name must be a non-empty string', { operation: 'updateProfileName', field: 'name' });
         }
         await chatModify({ pushNameSetting: name }, '');
     };
@@ -384,7 +384,7 @@ export const makeChatsSocket = (config) => {
     };
     const updateBlockStatus = async (jid, action) => {
         if (action !== 'block' && action !== 'unblock') {
-            throw new Boom(`updateBlockStatus: action must be 'block' or 'unblock', got ${String(action)}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `updateBlockStatus: action must be 'block' or 'unblock', got ${String(action)}`, { operation: 'updateBlockStatus', field: 'action' });
         }
         assertJid('updateBlockStatus', jid);
         const normalizedJid = jidNormalizedUser(jid);
@@ -395,7 +395,7 @@ export const makeChatsSocket = (config) => {
             if (action === 'block') {
                 const pn = await signalRepository.lidMapping.getPNForLID(normalizedJid);
                 if (!pn) {
-                    throw new Boom(`Unable to resolve PN JID for LID: ${jid}`, { statusCode: 400 });
+                    throw new Rift('INVALID_ARGUMENT', `Unable to resolve PN JID for LID: ${jid}`, { operation: 'updateBlockStatus' });
                 }
                 pn_jid = jidNormalizedUser(pn);
             }
@@ -403,7 +403,7 @@ export const makeChatsSocket = (config) => {
         else if (isPnUser(normalizedJid) || isHostedPnUser(normalizedJid)) {
             const mapped = await signalRepository.lidMapping.getLIDForPN(normalizedJid);
             if (!mapped) {
-                throw new Boom(`Unable to resolve LID for PN JID: ${jid}`, { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', `Unable to resolve LID for PN JID: ${jid}`, { operation: 'updateBlockStatus' });
             }
             lid = mapped;
             if (action === 'block') {
@@ -411,7 +411,7 @@ export const makeChatsSocket = (config) => {
             }
         }
         else {
-            throw new Boom(`Invalid jid: ${jid}`, { statusCode: 400 });
+            throw new Rift('INVALID_JID', `Invalid jid: ${jid}`, { operation: 'updateBlockStatus' });
         }
         const itemAttrs = {
             action,
@@ -419,7 +419,7 @@ export const makeChatsSocket = (config) => {
         };
         if (action === 'block') {
             if (!pn_jid) {
-                throw new Boom(`pn_jid required for block: ${jid}`, { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', `pn_jid required for block: ${jid}`, { operation: 'updateBlockStatus' });
             }
             itemAttrs.pn_jid = pn_jid;
         }
@@ -525,7 +525,7 @@ export const makeChatsSocket = (config) => {
         const response = getBinaryNodeChild(getBinaryNodeChild(reply, 'sync'), 'collection');
         if (response?.attrs.type === 'error') {
             assertNodeErrorFree(response);
-            throw new Boom('app-state collection request failed', { statusCode: 502 });
+            throw new Rift('APP_STATE_SYNC_FAILED', 'app-state collection request failed', { operation: 'resyncAppState' });
         }
         return reply;
     };
@@ -556,12 +556,12 @@ export const makeChatsSocket = (config) => {
                     });
                     const { [name]: page } = await extractSyncdPatches(reply, config.options, getMediaHost());
                     if (!page)
-                        throw new Boom('missing app-state collection in query response', { statusCode: 502 });
+                        throw new Rift('APP_STATE_SYNC_FAILED', 'missing app-state collection in query response', { operation: 'resyncAppState' });
                     const next = await applyAppStatePage(name, page, state, ids => Promise.resolve(authState.keys.get('app-state-sync-key', ids)), config.options, getMediaHost(), appStateMacVerification, initialVersion);
                     if (!isAppStateConnectionActive(connection))
                         return undefined;
                     if (page.hasMorePatches && next.state.version <= state.version) {
-                        throw new Boom('app-state pagination did not advance', { statusCode: 502 });
+                        throw new Rift('APP_STATE_SYNC_FAILED', 'app-state pagination did not advance', { operation: 'resyncAppState' });
                     }
                     if (page.snapshot || page.patches.length) {
                         await saveAppState(name, next.state);
@@ -609,7 +609,7 @@ export const makeChatsSocket = (config) => {
     const profilePictureUrl = async (jid, type = 'preview', timeoutMs) => {
         assertJid('profilePictureUrl', jid);
         if (type !== 'preview' && type !== 'image') {
-            throw new Boom(`profilePictureUrl: type must be 'preview' or 'image', got ${String(type)}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `profilePictureUrl: type must be 'preview' or 'image', got ${String(type)}`, { operation: 'profilePictureUrl', field: 'type' });
         }
         // WA Web only includes tctoken for user JIDs (not groups/newsletters)
         // and never for own profile pic (Chat model for self has no tcToken).
@@ -643,10 +643,10 @@ export const makeChatsSocket = (config) => {
     /** A call link for an audio or video call; `event.startTime` (seconds) schedules it. Returns the link token. */
     const createCallLink = async (type, event, timeoutMs) => {
         if (type !== 'audio' && type !== 'video') {
-            throw new Boom(`createCallLink: type must be 'audio' or 'video', got ${String(type)}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `createCallLink: type must be 'audio' or 'video', got ${String(type)}`, { operation: 'createCallLink', field: 'type' });
         }
         if (event !== undefined && !Number.isFinite(Number(event?.startTime))) {
-            throw new Boom('createCallLink: event must be { startTime } in seconds', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'createCallLink: event must be { startTime } in seconds', { operation: 'createCallLink', field: 'event' });
         }
         const result = await query({
             tag: 'call',
@@ -673,13 +673,13 @@ export const makeChatsSocket = (config) => {
         const me = authState.creds.me;
         // Baileys-Neo (NABIL): explicit errors instead of a TypeError deep inside jidDecode
         if (!PRESENCE_TYPES.has(type)) {
-            throw new Boom(`Unknown presence type: ${type}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `Unknown presence type: ${type}`, { operation: 'sendPresenceUpdate' });
         }
         if (!me?.id) {
-            throw new Boom('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'sendPresenceUpdate' });
         }
         if (type !== 'available' && type !== 'unavailable' && !jidDecode(toJid)) {
-            throw new Boom(`sendPresenceUpdate('${type}') needs the chat jid`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `sendPresenceUpdate('${type}') needs the chat jid`, { operation: 'sendPresenceUpdate' });
         }
         const isAvailableType = type === 'available';
         if (isAvailableType || type === 'unavailable') {
@@ -723,7 +723,7 @@ export const makeChatsSocket = (config) => {
      */
     const presenceSubscribe = async (toJid) => {
         if (!jidDecode(toJid)) {
-            throw new Boom('presenceSubscribe needs a jid', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'presenceSubscribe needs a jid', { operation: 'presenceSubscribe', field: 'jid' });
         }
         // Only include tctoken for user JIDs — groups/newsletters don't use tctokens
         const normalizedToJid = jidNormalizedUser(toJid);
@@ -777,19 +777,19 @@ export const makeChatsSocket = (config) => {
         const { type: name, index, syncAction, apiVersion } = patchCreate;
         const myAppStateKeyId = authState.creds.myAppStateKeyId;
         if (!myAppStateKeyId) {
-            throw new Boom('App state key not present!', { statusCode: 400 });
+            throw new Rift('APP_STATE_KEY_MISSING', 'App state key not present!', { operation: 'appPatch' });
         }
         const connection = appStateConnection;
         const assertConnection = () => {
             if (!isAppStateConnectionActive(connection)) {
-                throw new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed });
+                throw new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'appPatch' });
             }
         };
         await appStatePatchMutex.mutex(name, async () => {
             const initial = await syncAppStateCollection(name, false, connection);
             assertConnection();
             if (!initial)
-                throw new Boom('app-state collection is not synchronized', { statusCode: 409 });
+                throw new Rift('CONFLICT', 'app-state collection is not synchronized', { operation: 'appPatch' });
             const { patch, state } = await encodeSyncdPatch(patchCreate, myAppStateKeyId, initial, getAppStateSyncKey);
             assertConnection();
             await appStateQuery({
@@ -879,7 +879,7 @@ export const makeChatsSocket = (config) => {
      */
     const star = async (jid, messages, star) => {
         if (!Array.isArray(messages) || messages.length === 0) {
-            throw new Boom('star: messages must be a non-empty array of { id, fromMe }', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'star: messages must be a non-empty array of { id, fromMe }', { operation: 'star', field: 'messages' });
         }
         // Baileys-Neo (NABIL): one patch per message; only the first message used to be starred
         for (const message of messages) {
@@ -907,7 +907,7 @@ export const makeChatsSocket = (config) => {
      */
     const addLabel = async (jid, labels) => {
         if (!labels?.id) {
-            throw new Boom('addLabel: the label needs an id', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'addLabel: the label needs an id', { operation: 'addLabel' });
         }
         return chatModify({
             addLabel: {
@@ -970,7 +970,7 @@ export const makeChatsSocket = (config) => {
      */
     const removeQuickReply = async (timestamp) => {
         if (timestamp === undefined || timestamp === null || timestamp === '') {
-            throw new Boom('removeQuickReply: the timestamp of the quick reply is required', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'removeQuickReply: the timestamp of the quick reply is required', { operation: 'removeQuickReply' });
         }
         return chatModify({
             quickReply: { timestamp: String(timestamp), deleted: true }
