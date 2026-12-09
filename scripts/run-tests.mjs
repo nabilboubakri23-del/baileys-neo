@@ -30,6 +30,7 @@ export const SUITES = [
 	'protocol-compat',
 	'message-pipeline',
 	'rich-message-values',
+	'code-tokenizer-parity',
 	'lid-pn',
 	'packaging',
 	'in-memory-store',
