@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/nabilboubakri23-del/baileys-neo/releases/latest"><img src="https://img.shields.io/github/v/release/nabilboubakri23-del/baileys-neo?style=flat-square&color=25D366&label=release" alt="Latest release"/></a>
   <a href="https://github.com/nabilboubakri23-del/baileys-neo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nabilboubakri23-del/baileys-neo/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"/></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D20-128C7E?style=flat-square&logo=node.js&logoColor=white" alt="Node.js 20+"/>
+  <img src="https://img.shields.io/badge/node-20%20%7C%2022%20%7C%2024-128C7E?style=flat-square&logo=node.js&logoColor=white" alt="Node.js 20, 22 and 24"/>
   <img src="https://img.shields.io/badge/types-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"/>
   <img src="https://img.shields.io/badge/module-ESM-075E54?style=flat-square" alt="ESM"/>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-25D366?style=flat-square" alt="License: GPL-3.0"/></a>
@@ -49,7 +49,7 @@
 
 ## Requirements
 
-- **Node.js 20 or newer** (checked on install).
+- **Node.js 20, 22 or 24** for v2.20 (Node.js 20 is deprecated, Node.js 22 is LTS and Node.js 24 is the latest LTS; v3 will require Node.js 22+).
 - An ES module project: `"type": "module"` in your `package.json`, or `.mjs` files.
 - Optional peer dependencies, installed only when you need them: `sharp`, `@napi-rs/image` or `jimp` for images, `audio-decode` for voice-note waveforms, `better-sqlite3` for the SQLite auth state, `link-preview-js` for link previews, and FFmpeg on the `PATH` for video thumbnails.
 
