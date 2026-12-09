@@ -17,7 +17,7 @@ async function resolveSignalAddressId(id, lidMapping) {
     const domainType = parseInt(domainType_ || '0');
     if (domainType === WAJIDDomains.LID || domainType === WAJIDDomains.HOSTED_LID)
         return id;
-    const pnJid = `${user}${device !== '0' ? `:${device}` : ''}@${domainType === WAJIDDomains.HOSTED ? 'hosted' : 's.whatsapp.net'}`;
+    const pnJid = jidEncode(user, domainType === WAJIDDomains.HOSTED ? 'hosted' : 's.whatsapp.net', Number(device));
     const lidForPN = await lidMapping.getLIDForPN(pnJid);
     if (lidForPN) {
         return addressId(lidForPN);
