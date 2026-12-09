@@ -385,7 +385,7 @@ export class MessageBuilders {
             const cardMsg = {
                 body: card.body || { text: '' },
                 footer: card.footer || { text: '' },
-                header: { title: card.header?.title || '', hasMediaAttachment: false }
+                header: { title: card.header?.title || '', subtitle: card.header?.subtitle || '', hasMediaAttachment: false }
             };
 
             if (card.nativeFlowMessage) {
@@ -415,6 +415,7 @@ export class MessageBuilders {
 
                 cardMsg.header = {
                     title: card.header?.title || '',
+                    subtitle: card.header?.subtitle || '',
                     hasMediaAttachment: mediaAttached,
                     ...headerContent
                 };
