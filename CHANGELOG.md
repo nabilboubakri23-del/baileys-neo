@@ -4,6 +4,16 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 2.19.4
+
+Released by NABIL (NEO) as the final rich-message core routing patch.
+
+### Changed
+
+- Routed legacy and V2 rich link context construction through the internal core.
+- Preserved link forwarding profiles, quoted-message fields and public APIs.
+- Added value-level regression coverage for rich link contexts.
+
 ## 2.19.3
 
 Released by NABIL (NEO) as an internal rich-message construction refactor.
