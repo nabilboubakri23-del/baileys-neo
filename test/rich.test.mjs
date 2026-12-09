@@ -132,7 +132,7 @@ process.on('warning', (warning) => warnings.push(warning))
 		assert.ok(want, `${name}: recorded`)
 		const from = e2e.sent.length
 		const sent = await sock.sendMessage(jid, content)
-		// a group status still resolves to the message id until v3 (docs/MESSAGES.md)
+		// a group status still resolves to the message id until v4 (docs/MESSAGES.md)
 		assert.ok(sent?.key?.id || (name === 'sendMessage groupStatusMessage' && typeof sent === 'string'), `${name}: sendMessage resolves to the WAMessage`)
 		const delivered = await e2e.delivered(from)
 		assert.equal(delivered.length, want.delivered.length, `${name}: deliveries`)

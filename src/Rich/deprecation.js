@@ -6,8 +6,8 @@
  */
 /** The deprecated APIs, their codes and what replaces them. */
 export const DEPRECATIONS = Object.freeze({
-    NEO_DEP_BUILDERS: 'Button, ButtonV2, Carousel and AIRich are deprecated and will be removed in v3: build the content with Rich (Rich.buttons, Rich.list, Rich.carousel, Rich.ai) and send it with sock.sendMessage. See docs/MIGRATING-TO-RICH.md.',
-    NEO_DEP_COMPAT: 'sock.sendAdvancedMessage and sock.messageCompat are deprecated and will be removed in v3: build the content with Rich and send it with sock.sendMessage. See docs/MIGRATING-TO-RICH.md.'
+    NEO_DEP_BUILDERS: 'Button, ButtonV2, Carousel and AIRich are deprecated and are planned for removal in v4: build the content with Rich (Rich.buttons, Rich.list, Rich.carousel, Rich.ai) and send it with sock.sendMessage. See docs/MIGRATING-TO-RICH.md.',
+    NEO_DEP_COMPAT: 'sock.sendAdvancedMessage and sock.messageCompat are deprecated and are planned for removal in v4: build the content with Rich and send it with sock.sendMessage. See docs/MIGRATING-TO-RICH.md.'
 });
 const warned = new Set();
 /** Emits the DeprecationWarning for `code` the first time it is called in this process. */

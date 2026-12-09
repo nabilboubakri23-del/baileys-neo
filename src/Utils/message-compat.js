@@ -23,7 +23,7 @@
 import { Rift } from '../Rift/index.js';
 import { unwrapMessage } from './message-inspector.js';
 // Baileys-Neo (NABIL): the spec builders moved to src/Rich, the single implementation behind
-// Rich.* and this layer; this layer is deprecated in favour of Rich (removed in v3)
+// Rich.* and this layer; this layer is deprecated in favour of Rich (planned for removal in v4)
 import { ADVANCED_MESSAGE_TYPES, ALIASES, BUILDERS, buildAdvancedMessage } from '../Rich/specs.js';
 import { fail, MEDIA_TYPES, nonEmptyString, toMediaSource } from '../Rich/shared.js';
 import { warnDeprecated } from '../Rich/deprecation.js';

@@ -139,7 +139,7 @@ export type NativeFlowCard = proto.Message.IInteractiveMessage & {
     };
 };
 /** Native flow (interactive) message builder: replies, links, copy, call, lists and more. */
-/** @deprecated Use `Rich.buttons / Rich.list` with `sock.sendMessage`; removed in v3 (docs/MIGRATING-TO-RICH.md). */
+/** @deprecated Use `Rich.buttons / Rich.list` with `sock.sendMessage`; planned for removal in v4 (docs/MIGRATING-TO-RICH.md). */
 export declare class Button extends BaseBuilder {
     #private;
     /** Message params understood by native flow (limited time offer, bottom sheet, tap target). */
@@ -193,7 +193,7 @@ export declare class Button extends BaseBuilder {
 /** A classic button (`buttonsMessage`). */
 export type ClassicButton = proto.Message.ButtonsMessage.IButton;
 /** Classic buttons message builder (`buttonsMessage`). */
-/** @deprecated Use `Rich.buttons` with `sock.sendMessage`; removed in v3 (docs/MIGRATING-TO-RICH.md). */
+/** @deprecated Use `Rich.buttons` with `sock.sendMessage`; planned for removal in v4 (docs/MIGRATING-TO-RICH.md). */
 export declare class ButtonV2 extends BaseBuilder {
     #private;
     protected _image: string | Buffer | undefined;
@@ -218,7 +218,7 @@ export type CarouselCard = proto.Message.IInteractiveMessage & {
     };
 };
 /** Carousel (interactive message with cards) builder. */
-/** @deprecated Use `Rich.carousel` with `sock.sendMessage`; removed in v3 (docs/MIGRATING-TO-RICH.md). */
+/** @deprecated Use `Rich.carousel` with `sock.sendMessage`; planned for removal in v4 (docs/MIGRATING-TO-RICH.md). */
 export declare class Carousel extends BaseBuilder {
     #private;
     protected _cards: CarouselCard[];
@@ -349,7 +349,7 @@ export type AIRichTableMetadata = {
     }[];
 };
 /** AI rich response builder (`botForwardedMessage` styled like Meta AI replies). */
-/** @deprecated Use `Rich.ai` with `sock.sendMessage`; removed in v3 (docs/MIGRATING-TO-RICH.md). */
+/** @deprecated Use `Rich.ai` with `sock.sendMessage`; planned for removal in v4 (docs/MIGRATING-TO-RICH.md). */
 export declare class AIRich extends BaseBuilder {
     #private;
     protected _submessages: proto.IAIRichResponseSubMessage[];

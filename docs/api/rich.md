@@ -101,4 +101,4 @@ LaTeX rendered to an image needs a renderer and an upload, so it stays on `sock.
 
 ## Deprecated
 
-`sock.messageBuilders`, the `Button`, `ButtonV2`, `Carousel` and `AIRich` builders, and `sock.sendAdvancedMessage` / `sock.messageCompat` keep working in 2.x and are removed in v3. The builders and `sendAdvancedMessage` emit one `DeprecationWarning` per process (`NEO_DEP_BUILDERS`, `NEO_DEP_COMPAT`). See [Migrating to Rich](../MIGRATING-TO-RICH.md).
+`sock.messageBuilders`, the `Button`, `ButtonV2`, `Carousel` and `AIRich` builders, and `sock.sendAdvancedMessage` / `sock.messageCompat` keep working in 2.x and are planned for removal in v4. The builders and `sendAdvancedMessage` emit one `DeprecationWarning` per process (`NEO_DEP_BUILDERS`, `NEO_DEP_COMPAT`). See [Migrating to Rich](../MIGRATING-TO-RICH.md).

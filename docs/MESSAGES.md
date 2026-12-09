@@ -93,7 +93,7 @@ Fields that change how any type is sent.
 
 ## Return values
 
-Every entry point resolves to the sent `WAMessage`, with two exceptions kept for compatibility until v3: a group status (`groupStatusMessage`) and `AIRich.send` resolve to the message id. The AI rich helpers also keep `messageId` on the `WAMessage` they return (deprecated; use `key.id`).
+Every entry point resolves to the sent `WAMessage`, with two exceptions kept for compatibility until v4: a group status (`groupStatusMessage`) and `AIRich.send` resolve to the message id. The AI rich helpers also keep `messageId` on the `WAMessage` they return (deprecated; use `key.id`).
 
 ## Verification
 
