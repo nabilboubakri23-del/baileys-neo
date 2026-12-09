@@ -14,7 +14,7 @@ How each message type looks on a phone, and which ones WhatsApp displays, is rec
 
 ## Native flow buttons
 
-Interactive messages are sent with `sendMessage` (`interactiveButtons`, `sections`, `cards`) or `sendAdvancedMessage`; see the README under [Advanced Messages](../../README.md#advanced-messages). These helpers are what they use.
+Interactive messages are built with [`Rich`](rich.md) (`Rich.buttons`, `Rich.list`, `Rich.carousel`) and sent with `sendMessage`; see the README under [Advanced Messages](../../README.md#advanced-messages). These helpers are what they use.
 
 | API | Meaning |
 | --- | --- |

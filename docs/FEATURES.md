@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 were complete; Phase 3.2 added the single send step and the message type registry, Phase 3.4 the LID / phone number pair helpers, Phase 3.5 the Node.js version check (351). `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
+Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 were complete; Phase 3.2 added the single send step and the message type registry, Phase 3.4 the LID / phone number pair helpers, Phase 3.5 the Node.js version check, Phase 3.8 `Rich` (352). `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
 
 ## When a feature is complete
 
@@ -24,6 +24,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Connection | Socket lifecycle, pairing, reconnection and session events | 24 | 24 | 0 | 0 |
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 13 | 0 | 0 |
 | Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat, message types | 50 | 50 | 0 | 0 |
+| Rich | Building every message type | 1 | 1 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 43 | 0 | 0 |
 | Groups | Groups and communities, LID / phone number pairs | 45 | 45 | 0 | 0 |
@@ -34,7 +35,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 10 | 10 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
-| **Total** | | **351** | **351** | **0** | **0** |
+| **Total** | | **352** | **352** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -171,6 +172,16 @@ Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`, 
 | `updateMessageWithPollUpdate` | Utils | Yes | Yes | No | Complete |
 | `updateMessageWithReaction` | Utils | Yes | Yes | No | Complete |
 | `updateMessageWithReceipt` | Utils | Yes | Yes | No | Complete |
+
+## Rich
+
+The one way to build a message: every type, sent with `sendMessage`.
+
+Reference: [Rich](api/rich.md). Tests: `test/rich.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `Rich` | Rich | Yes | Yes | No | Complete |
 
 ## Interactive
 

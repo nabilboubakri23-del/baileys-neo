@@ -9,6 +9,7 @@ import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
 import { tableRowsFromMetadata } from '../Utils/rich-message-core.js';
 import { buildRich, buildRichQuotedContext } from '../Utils/rich-builder.js';
 import { tokenizeCodeCore } from '../Utils/code-tokenizer.js';
+import { warnDeprecated } from '../Rich/deprecation.js';
 
 const BUILDER_VERSION = '4.5';
 
@@ -184,6 +185,8 @@ class Button extends BaseBuilder {
 
     constructor(client) {
         super();
+        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
+        warnDeprecated('NEO_DEP_BUILDERS');
         if (!client) throw new Boom('Socket is required', { statusCode: 400 });
         this.#client = client;
         this._buttons = [];
@@ -417,6 +420,8 @@ class ButtonV2 extends BaseBuilder {
 
     constructor(client) {
         super();
+        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
+        warnDeprecated('NEO_DEP_BUILDERS');
         if (!client) throw new Boom('Socket is required', { statusCode: 400 });
         this.#client = client;
         this._image = undefined;
@@ -519,6 +524,8 @@ class Carousel extends BaseBuilder {
 
     constructor(client) {
         super();
+        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
+        warnDeprecated('NEO_DEP_BUILDERS');
         if (!client) throw new Boom('Socket is required', { statusCode: 400 });
         this.#client = client;
         this._cards = [];
@@ -582,6 +589,8 @@ class AIRich extends BaseBuilder {
     constructor(client) {
         if (!client) throw new Boom('Socket is required', { statusCode: 400 });
         super();
+        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
+        warnDeprecated('NEO_DEP_BUILDERS');
         this.#client = client;
         this._contextInfo = {};
         this._submessages = [];

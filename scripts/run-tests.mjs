@@ -34,6 +34,7 @@ export const SUITES = [
 	'lid-pn',
 	'lid-mapping-hosted',
 	'packaging',
+	'rich',
 	'in-memory-store',
 	'lid-pn-stability',
 	'newsletter-media',

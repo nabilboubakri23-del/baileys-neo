@@ -8,6 +8,7 @@ One page per category of the [Feature Inventory](../FEATURES.md). Each page list
 | --- | --- | --- |
 | Connection | [connection.md](connection.md) | `test/connection-api.test.mjs` |
 | Messaging | [messaging.md](messaging.md) | `test/messaging-api.test.mjs` |
+| Rich (building messages) | [rich.md](rich.md) | `test/rich.test.mjs` |
 | Groups and communities | [groups.md](groups.md) | `test/groups-api.test.mjs` |
 | Account and chats | [account.md](account.md) | `test/account-api.test.mjs` |
 | Channels | [channels.md](channels.md) | `test/channels-api.test.mjs` |

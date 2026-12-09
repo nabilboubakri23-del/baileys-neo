@@ -1,0 +1,60 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+import type { proto } from 'protococktail';
+import type { AnyMessageContent, InteractiveButton, NeoCarouselInteractiveMessage, NeoEventMessage, NeoNativeFlowInteractiveMessage, NeoPaymentRequest, NeoProductMessage, WAMessage, WAMessageKey } from '../Types/index.js';
+import type { AdvancedCard, AdvancedCommonFields, AdvancedContact, AdvancedListSection, AdvancedMediaSource } from '../Utils/message-compat.js';
+import type { ai } from './rich-response.js';
+/** Fields every validated Rich builder accepts in its options. */
+export type RichOptions = AdvancedCommonFields;
+export type RichMediaOptions = RichOptions & { caption?: string; mimetype?: string; viewOnce?: boolean };
+export type RichVideoOptions = RichMediaOptions & { gif?: boolean; ptv?: boolean };
+export type RichAudioOptions = RichOptions & { mimetype?: string; ptt?: boolean; viewOnce?: boolean };
+export type RichDocumentOptions = RichOptions & { caption?: string; mimetype?: string; fileName?: string };
+export type RichInteractiveOptions = RichOptions & { title?: string; subtitle?: string; footer?: string; image?: AdvancedMediaSource; video?: AdvancedMediaSource; document?: AdvancedMediaSource; mimetype?: string };
+export type RichAlbumItem = { image: AdvancedMediaSource; caption?: string } | { video: AdvancedMediaSource; caption?: string };
+/** Plain `sendMessage` content. */
+export type RichContent = AnyMessageContent;
+/** Builders for every message type; each returns `sendMessage` content and sends nothing. */
+export declare const Rich: Readonly<{
+    text: (text: string, options?: RichOptions) => RichContent;
+    location: (latitude: number, longitude: number, options?: RichOptions & { name?: string; address?: string }) => RichContent;
+    contact: (contacts: AdvancedContact | AdvancedContact[], options?: RichOptions) => RichContent;
+    reaction: (key: WAMessageKey, emoji: string) => RichContent;
+    poll: (name: string, values: string[], options?: RichOptions & { selectableCount?: number }) => RichContent;
+    edit: (key: WAMessageKey, text: string) => RichContent;
+    delete: (key: WAMessageKey) => RichContent;
+    forward: (message: WAMessage, options?: { force?: boolean }) => RichContent;
+    pin: (key: WAMessageKey, options?: { time?: 86400 | 604800 | 2592000 | number; unpin?: boolean }) => RichContent;
+    keepInChat: (key: WAMessageKey, options?: { undo?: boolean }) => RichContent;
+    disappearing: (seconds: number | boolean) => RichContent;
+    event: (event: Record<string, unknown>) => RichContent;
+    groupInvite: (invite: Record<string, unknown>) => RichContent;
+    paymentInvite: (invite: Record<string, unknown>) => RichContent;
+    invoice: (invoice: Record<string, unknown>) => RichContent;
+    product: (product: Record<string, unknown>) => RichContent;
+    stickerPack: (pack: Record<string, unknown>) => RichContent;
+    sharePhoneNumber: () => RichContent;
+    requestPhoneNumber: () => RichContent;
+    limitSharing: (enabled?: boolean) => RichContent;
+    buttonReply: (reply: { displayText: string; id: string; index?: number }, type?: 'template' | 'plain') => RichContent;
+    listReply: (reply: Record<string, unknown>) => RichContent;
+    flowReply: (reply: Record<string, unknown>) => RichContent;
+    image: (source: AdvancedMediaSource, options?: RichMediaOptions) => RichContent;
+    video: (source: AdvancedMediaSource, options?: RichVideoOptions) => RichContent;
+    audio: (source: AdvancedMediaSource, options?: RichAudioOptions) => RichContent;
+    voice: (source: AdvancedMediaSource, options?: RichAudioOptions) => RichContent;
+    document: (source: AdvancedMediaSource, options?: RichDocumentOptions) => RichContent;
+    sticker: (source: AdvancedMediaSource, options?: RichOptions & { mimetype?: string }) => RichContent;
+    ptv: (source: AdvancedMediaSource) => RichContent;
+    album: (items: RichAlbumItem[], options?: RichOptions) => RichContent;
+    albumParent: (counts?: { expectedImageCount?: number; expectedVideoCount?: number }) => RichContent;
+    buttons: (body: string, buttons: InteractiveButton[], options?: RichInteractiveOptions) => RichContent;
+    list: (body: string, buttonText: string, sections: AdvancedListSection[], options?: RichInteractiveOptions) => RichContent;
+    carousel: (cards: AdvancedCard[], options?: RichOptions & { body?: string; footer?: string; title?: string }) => RichContent;
+    interactive: (message: NeoNativeFlowInteractiveMessage | NeoCarouselInteractiveMessage) => RichContent;
+    requestPayment: (request: NeoPaymentRequest) => RichContent;
+    productCard: (product: NeoProductMessage) => RichContent;
+    eventMessage: (event: NeoEventMessage) => RichContent;
+    pollResult: (name: string, votes: { optionName: string; optionVoteCount: number | string }[]) => RichContent;
+    groupStory: (content: AnyMessageContent | { message: proto.IMessage }) => RichContent;
+    ai: typeof ai;
+}>;

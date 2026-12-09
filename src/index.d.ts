@@ -8,6 +8,7 @@ export * from './WABinary/index.js';
 export * from './WAM/index.js';
 export * from './WAUSync/index.js';
 export * from './Builders/index.js';
+export * from './Rich/index.js';
 export * from './Ads.js';
 export * from './Store/index.js';
 export type WASocket = ReturnType<typeof makeWASocket>;
