@@ -4,9 +4,9 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
-## Unreleased
+## 3.0.0
 
-Rift, the library's error system, replaces Boom. By NABIL (NEO). **Breaking**: this is the v3.0.0 change; see [Errors, upgrading from Boom](docs/api/errors.md#upgrading-from-boom).
+Released by NABIL (NEO) on 2026-12-09: `Rift`, the library's complete error system, replaces Boom (PR #67). **Breaking**: see [Errors, upgrading from Boom](docs/api/errors.md#upgrading-from-boom).
 
 ### Added
 - `Rift` (`src/Rift/`): one error system for the whole library. Every error has a stable `code` from one catalog of 68 (`RIFT_CODES`: connection, auth, session, protocol, server, message, media, validation, plugin, dependency, rate-limit, operation, internal), a `statusCode`, a `category`, `retryable`, `retryAfter`, `handledBy`, a `hint`, the `operation` and `field` that failed, the `jid` and `sessionId` it happened to, the `disconnectReason` when WhatsApp ended the connection, `data`, `cause`, `isOperational` and a `timestamp`.
