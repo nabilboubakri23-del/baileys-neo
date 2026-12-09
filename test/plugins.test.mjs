@@ -2,6 +2,7 @@
 // Plugin Architecture: lifecycle, isolation, dependencies, cleanup, and a real socket.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { Boom } from '@hapi/boom'
 import makeWASocket, {
 	createMessageCompat,
 	createPluginHost,
@@ -73,7 +74,7 @@ assert.equal(infos[0].status, 'ready')
 assert.equal(infos[0].version, '1.2.0')
 assert.equal(infos[0].listeners, 1)
 assert.equal(infos[0].timers, 1)
-sock.ev.emit('messages.upsert', { messages: [{}, {}], type: 'notify' })
+	sock.ev.emit('messages.upsert', { messages: [{}, {}], type: 'notify' })
 sock.open(); await tick()
 sock.close(new Error('lost')); await tick()
 sock.open(); await tick()
@@ -98,11 +99,15 @@ ok('lifecycle: initialize, onConnect, onDisconnect, reconnect, destroy; listener
 
 // 3. isolation: no patching the socket, no emitting events, handler errors contained
 const errors = []
+const normalizedErrors = []
 sock = fakeSocket()
 const originalSend = sock.sendMessage
 host = createPluginHost(sock, {
 	useGlobal: false,
-	onError: (error, where) => errors.push([where.plugin, where.stage, error.message]),
+	onError: (error, where) => {
+		errors.push([where.plugin, where.stage, error.message])
+		normalizedErrors.push([error, where])
+	},
 	plugins: [{
 		name: 'naughty',
 		initialize(s, ctx) {
@@ -115,17 +120,24 @@ host = createPluginHost(sock, {
 			assert.equal(typeof s.sendMessage, 'function', 'socket functions stay callable')
 			ctx.on('messages.upsert', () => { throw new Error('sync boom') })
 			ctx.on('chats.update', async () => { throw new Error('async boom') })
+			ctx.on('contacts.upsert', () => { throw new Boom('boom plugin', { statusCode: 409 }) })
 		}
 	}]
 })
 await host.ready
 assert.equal(sock.sendMessage, originalSend)
-sock.ev.emit('messages.upsert', { messages: [] })
-sock.ev.emit('chats.update', [])
-await tick()
-assert.deepEqual(errors, [['naughty', 'event messages.upsert', 'sync boom'], ['naughty', 'event chats.update', 'async boom']])
+	sock.ev.emit('messages.upsert', { messages: [] })
+	sock.ev.emit('chats.update', [])
+	sock.ev.emit('contacts.upsert', [])
+	await tick()
+	assert.deepEqual([...errors].sort((a, b) => a[1].localeCompare(b[1])), [['naughty', 'event chats.update', 'async boom'], ['naughty', 'event contacts.upsert', 'boom plugin'], ['naughty', 'event messages.upsert', 'sync boom']])
+	const normalized = normalizedErrors.find(([error]) => error.message === 'boom plugin')[0]
+	assert.ok(normalized instanceof Error && normalized.isBoom && normalized.constructor.name === 'Rift')
+	assert.equal(normalized.statusCode, 409)
+	assert.equal(normalized.cause.message, 'boom plugin')
+	assert.ok(normalized.cause instanceof Boom && normalized.cause.isBoom)
 assert.equal(host.get('naughty').status, 'ready', 'a throwing handler does not kill the plugin')
-assert.equal(host.get('naughty').errors.length, 2)
+	assert.equal(host.get('naughty').errors.length, 3)
 assert.equal((await sock.sendMessage('1@s.whatsapp.net', { text: 'x' })).key.id, 'X', 'socket still works')
 ok('isolation: socket cannot be patched or emitted on; handler errors recorded, socket unaffected')
 

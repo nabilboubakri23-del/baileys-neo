@@ -174,15 +174,16 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
     let destroyed = false;
 
     const record = (name, stage, error) => {
+        const normalized = Rift.from(error);
         const entry = records.get(name);
-        const item = { stage, message: describeError(error), at: Date.now() };
+        const item = { stage, message: describeError(normalized), at: Date.now() };
         if (entry) {
             entry.errors.push(item);
             if (entry.errors.length > MAX_ERRORS) entry.errors.shift();
         }
-        entry?.logger.error({ err: error, plugin: name, stage }, `plugin ${name}: ${stage} failed`);
+        entry?.logger.error({ err: normalized, plugin: name, stage }, `plugin ${name}: ${stage} failed`);
         try {
-            onError?.(error, { plugin: name, stage });
+            onError?.(normalized, { plugin: name, stage });
         }
         catch (handlerError) {
             // Baileys-Neo (NABIL): a failing onError handler is logged and never breaks the socket
