@@ -6,7 +6,8 @@ import {
     prepareWAMessageMedia
 } from '../Utils/index.js';
 import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
-import { buildRichContextInfoCore, buildRichResponseEnvelope, encodeUnifiedResponse, quotedContext, tableRowsFromMetadata } from '../Utils/rich-message-core.js';
+import { tableRowsFromMetadata } from '../Utils/rich-message-core.js';
+import { buildRich, buildRichQuotedContext } from '../Utils/rich-builder.js';
 import { tokenizeCodeCore } from '../Utils/code-tokenizer.js';
 
 const BUILDER_VERSION = '4.5';
@@ -911,19 +912,27 @@ class AIRich extends BaseBuilder {
     }
 
     build({ forwarded = true, includesUnifiedResponse = true, includesSubmessages = true, quoted, quotedParticipant } = {}) {
-        const contextInfo = forwarded
-            ? buildRichContextInfoCore(quoted, { profile: 'builder', includeQuotedType: true })
-            : quotedContext(quoted, { includeQuotedType: true });
-        if (quotedParticipant && quoted) contextInfo.participant = quotedParticipant;
-
         const sections = this._footer
             ? [
                 ...this._sections,
                 AIRich.newLayout('Single', { text: this._footer, __typename: 'GenAIMetadataTextPrimitive' })
             ]
             : [...this._sections];
-
-        return buildRichResponseEnvelope({
+        const contextOptions = {
+            extra: {
+                ...this._contextInfo,
+                ...(quotedParticipant && quoted ? { participant: quotedParticipant } : {})
+            }
+        };
+        const contextInfo = forwarded
+            ? undefined
+            : { ...buildRichQuotedContext(quoted), ...this._contextInfo, ...(quotedParticipant && quoted ? { participant: quotedParticipant } : {}) };
+        return buildRich({
+            profile: 'airich',
+            quoted: forwarded ? quoted : undefined,
+            contextInfo,
+            contextOptions,
+            sections,
             messageContextInfo: {
                 deviceListMetadata: {},
                 deviceListMetadataVersion: 2,
@@ -934,9 +943,8 @@ class AIRich extends BaseBuilder {
             },
             extraPayload: this._extraPayload,
             submessages: includesSubmessages ? this._submessages : [],
-            unifiedResponse: includesUnifiedResponse ? encodeUnifiedResponse(sections) : { data: '' },
-            contextInfo: { ...contextInfo, ...this._contextInfo }
-        });
+            includeUnifiedResponse: includesUnifiedResponse
+        }).message;
     }
 
     async send(jid, { forwarded, includesUnifiedResponse, includesSubmessages, ...options } = {}) {
