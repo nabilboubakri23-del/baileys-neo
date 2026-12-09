@@ -34,13 +34,13 @@ export { ADVANCED_MESSAGE_TYPES, buildAdvancedMessage, toMediaSource };
  */
 export const createMessageCompat = (sock, { types: initialTypes = {} } = {}) => {
     if (!sock || typeof sock.sendMessage !== 'function' || typeof sock.relayMessage !== 'function') {
-        throw new Rift('INVALID_ARGUMENT', 'createMessageCompat needs a socket with sendMessage and relayMessage');
+        throw new Rift('INVALID_ARGUMENT', 'createMessageCompat needs a socket with sendMessage and relayMessage', { operation: 'createMessageCompat' });
     }
     const types = {};
     const register = (name, build) => {
-        if (!nonEmptyString(name)) throw new Rift('INVALID_ARGUMENT', 'registerType needs a type name');
-        if (typeof build !== 'function') throw new Rift('INVALID_ARGUMENT', `registerType("${name}") needs a build function`);
-        if (BUILDERS[name] || ALIASES[name]) throw new Rift('INVALID_ARGUMENT', `"${name}" is a built-in type`);
+        if (!nonEmptyString(name)) throw new Rift('INVALID_ARGUMENT', 'registerType needs a type name', { operation: 'register' });
+        if (typeof build !== 'function') throw new Rift('INVALID_ARGUMENT', `registerType("${name}") needs a build function`, { operation: 'register' });
+        if (BUILDERS[name] || ALIASES[name]) throw new Rift('INVALID_ARGUMENT', `"${name}" is a built-in type`, { operation: 'register' });
         types[name] = build;
     };
     for (const [name, build] of Object.entries(initialTypes)) register(name, build);

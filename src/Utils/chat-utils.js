@@ -428,13 +428,13 @@ export const chatModificationToAppPatch = (mod, jid) => {
                 messages: lastMessages?.length
                     ? lastMessages.map(m => {
                         if (!m.key?.id || !m.key?.remoteJid) {
-                            throw new Rift('INVALID_ARGUMENT', 'Incomplete key', { data: m });
+                            throw new Rift('INVALID_ARGUMENT', 'Incomplete key', { operation: 'getMessageRange', data: m });
                         }
                         if (isJidGroup(m.key.remoteJid) && !m.key.fromMe && !m.key.participant) {
-                            throw new Rift('INVALID_ARGUMENT', 'Expected not from me message to have participant', { data: m });
+                            throw new Rift('INVALID_ARGUMENT', 'Expected not from me message to have participant', { operation: 'getMessageRange', data: m });
                         }
                         if (!m.messageTimestamp || !toNumber(m.messageTimestamp)) {
-                            throw new Rift('INVALID_ARGUMENT', 'Missing timestamp in last message list', { data: m });
+                            throw new Rift('INVALID_ARGUMENT', 'Missing timestamp in last message list', { operation: 'getMessageRange', data: m });
                         }
                         if (m.key.participant) {
                             m.key.participant = jidNormalizedUser(m.key.participant);
@@ -558,7 +558,7 @@ export const chatModificationToAppPatch = (mod, jid) => {
     else if ('star' in mod) {
         const key = mod.star.messages?.[0];
         if (!key?.id) {
-            throw new Rift('INVALID_ARGUMENT', 'star needs the key of the message to star');
+            throw new Rift('INVALID_ARGUMENT', 'star needs the key of the message to star', { operation: 'chatModificationToAppPatch' });
         }
         patch = {
             syncAction: {
@@ -691,7 +691,7 @@ export const chatModificationToAppPatch = (mod, jid) => {
         };
     }
     else {
-        throw new Rift('INVALID_ARGUMENT', `chat modification not supported: ${Object.keys(mod || {}).join(', ') || 'empty'}`);
+        throw new Rift('INVALID_ARGUMENT', `chat modification not supported: ${Object.keys(mod || {}).join(', ') || 'empty'}`, { operation: 'chatModificationToAppPatch' });
     }
     patch.syncAction.timestamp = Date.now();
     return patch;

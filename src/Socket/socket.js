@@ -307,10 +307,10 @@ export const makeSocket = (config) => {
     /** Runs a USync query (device lists, contacts, status, LIDs ...) and returns its parsed result. */
     const executeUSyncQuery = async (usyncQuery) => {
         if (!Array.isArray(usyncQuery?.protocols) || !Array.isArray(usyncQuery?.users)) {
-            throw new Rift('INVALID_ARGUMENT', 'executeUSyncQuery needs a USyncQuery');
+            throw new Rift('INVALID_ARGUMENT', 'executeUSyncQuery needs a USyncQuery', { operation: 'executeUSyncQuery' });
         }
         if (usyncQuery.protocols.length === 0) {
-            throw new Rift('INVALID_ARGUMENT', 'USyncQuery must have at least one protocol');
+            throw new Rift('INVALID_ARGUMENT', 'USyncQuery must have at least one protocol', { operation: 'executeUSyncQuery' });
         }
         // todo: validate users, throw WARNING on no valid users
         // variable below has only validated users
@@ -368,7 +368,7 @@ export const makeSocket = (config) => {
         let contactEnabled = false;
         for (const jid of phoneNumber) {
             if (typeof jid !== 'string' || !jid) {
-                throw new Rift('INVALID_ARGUMENT', `onWhatsApp needs phone numbers as strings, got ${String(jid)}`);
+                throw new Rift('INVALID_JID', `onWhatsApp needs phone numbers as strings, got ${String(jid)}`, { operation: 'onWhatsApp' });
             }
             if (isLidUser(jid)) {
                 logger?.warn('LIDs are not supported with onWhatsApp');
@@ -378,7 +378,7 @@ export const makeSocket = (config) => {
                 // Baileys-Neo (NABIL): reject what is not a phone number instead of querying '+abc'
                 const digits = normalizePhoneNumber(jid.split('@')[0]?.split(':')[0]);
                 if (!digits) {
-                    throw new Rift('INVALID_ARGUMENT', `onWhatsApp needs phone numbers, got ${jid}`);
+                    throw new Rift('INVALID_JID', `onWhatsApp needs phone numbers, got ${jid}`, { operation: 'onWhatsApp' });
                 }
                 if (!contactEnabled) {
                     contactEnabled = true;
@@ -1086,10 +1086,10 @@ export const makeSocket = (config) => {
         // Baileys-Neo (NABIL): validate before overwriting creds.me
         const digits = normalizePhoneNumber(phoneNumber);
         if (!digits) {
-            throw new Rift('INVALID_ARGUMENT', 'Pairing needs a phone number in international format, digits only (for example 212600000000)');
+            throw new Rift('INVALID_ARGUMENT', 'Pairing needs a phone number in international format, digits only (for example 212600000000)', { operation: 'requestPairingCode' });
         }
         if (customPairingCode !== undefined && !/^[A-Za-z0-9]{8}$/.test(customPairingCode)) {
-            throw new Rift('INVALID_ARGUMENT', 'Custom pairing code must be exactly 8 chars');
+            throw new Rift('INVALID_ARGUMENT', 'Custom pairing code must be exactly 8 chars', { operation: 'requestPairingCode' });
         }
         if (authState.creds.registered) {
             throw new Rift('ALREADY_PAIRED', 'This session is already paired; log out or use a new auth state to pair again');

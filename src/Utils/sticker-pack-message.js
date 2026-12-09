@@ -84,10 +84,10 @@ const uploadFile = async (buffer, mediaType, { isNewsletter, mediaKey, options }
  */
 export const prepareStickerPackMessage = async (pack, options) => {
     const { name, publisher = '', description = '', packId, stickers = [], cover } = pack || {};
-    if (!name) throw new Rift('INVALID_ARGUMENT', 'Sticker pack needs a name');
-    if (!stickers.length) throw new Rift('INVALID_ARGUMENT', 'Sticker pack needs at least one sticker');
+    if (!name) throw new Rift('INVALID_ARGUMENT', 'Sticker pack needs a name', { operation: 'prepareStickerPackMessage' });
+    if (!stickers.length) throw new Rift('INVALID_ARGUMENT', 'Sticker pack needs at least one sticker', { operation: 'prepareStickerPackMessage' });
     if (stickers.length > STICKER_PACK_MAX_STICKERS) {
-        throw new Rift('INVALID_ARGUMENT', `Sticker pack holds at most ${STICKER_PACK_MAX_STICKERS} stickers`);
+        throw new Rift('INVALID_ARGUMENT', `Sticker pack holds at most ${STICKER_PACK_MAX_STICKERS} stickers`, { operation: 'prepareStickerPackMessage' });
     }
     const isNewsletter = !!options.jid && isJidNewsletter(options.jid);
     const stickerPackId = packId || generateMessageIDV2();
@@ -98,7 +98,7 @@ export const prepareStickerPackMessage = async (pack, options) => {
         const source = await readMedia(entry.sticker ?? entry.data);
         const webp = await toWebP(source);
         if (webp.length > MAX_STICKER_BYTES) {
-            throw new Rift('INVALID_ARGUMENT', `Sticker ${index} is larger than 1 MB`);
+            throw new Rift('INVALID_ARGUMENT', `Sticker ${index} is larger than 1 MB`, { operation: 'prepareStickerPackMessage' });
         }
         const fileName = `${sha256(webp).toString('base64').replace(/\//g, '-')}.webp`;
         files[index] = { name: fileName, data: webp };

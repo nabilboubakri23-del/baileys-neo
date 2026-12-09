@@ -13,12 +13,15 @@ export const GROUP_SETTINGS = ['announcement', 'not_announcement', 'locked', 'un
 export const MEMBER_ADD_MODES = ['admin_add', 'all_member_add'];
 export const JOIN_APPROVAL_MODES = ['on', 'off'];
 const fail = (method, message) => {
-    throw new Rift('INVALID_ARGUMENT', `${method}: ${message}`);
+    throw new Rift('INVALID_ARGUMENT', `${method}: ${message}`, { operation: method });
+};
+const failJid = (method, message, field) => {
+    throw new Rift('INVALID_JID', `${method}: ${message}`, { operation: method, field });
 };
 /** A group jid (`...@g.us`). */
 export const assertGroupJid = (method, jid, name = 'jid') => {
     if (typeof jid !== 'string' || !isJidGroup(jid) || !jidDecode(jid)?.user) {
-        fail(method, `${name} must be a group jid (…@g.us), got ${String(jid)}`);
+        failJid(method, `${name} must be a group jid (…@g.us), got ${String(jid)}`, name);
     }
 };
 /** A non-empty list of user jids (phone number or LID). */
@@ -28,7 +31,7 @@ export const assertParticipants = (method, participants) => {
     }
     const invalid = participants.filter(jid => typeof jid !== 'string' || !(isPnUser(jid) || isLidUser(jid)));
     if (invalid.length) {
-        fail(method, `not a user jid: ${invalid.map(String).join(', ')}`);
+        failJid(method, `not a user jid: ${invalid.map(String).join(', ')}`, 'participants');
     }
 };
 /** A participant list that may be empty (group creation). */

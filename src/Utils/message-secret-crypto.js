@@ -53,7 +53,7 @@ export const nodeMessageSecretCrypto = {
         assertEnvelope(iv, encPayload);
         assertSecret(messageSecret);
         if (!candidates.length)
-            throw new Rift('INVALID_ARGUMENT', 'no JID candidates supplied');
+            throw new Rift('INVALID_ARGUMENT', 'no JID candidates supplied', { operation: 'decryptAddon' });
         for (const [index, { originalSender, addonSender }] of candidates.entries()) {
             const key = this.deriveAddonKey(messageSecret, stanzaId, originalSender, addonSender, useCase);
             try {
@@ -80,7 +80,7 @@ export const nodeMessageSecretCrypto = {
         assertEnvelope(iv, encPayload);
         assertSecret(messageSecret);
         if (!candidates.length)
-            throw new Rift('INVALID_ARGUMENT', 'no JID candidates supplied');
+            throw new Rift('INVALID_ARGUMENT', 'no JID candidates supplied', { operation: 'decryptBotMessage' });
         for (const [index, candidate] of candidates.entries()) {
             const key = this.deriveBotMessageKey(messageSecret, candidate);
             try {

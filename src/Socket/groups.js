@@ -333,9 +333,7 @@ export const extractGroupMetadata = (result) => {
         // Mirror WAWeb: surface server/client errors with their code+text instead of crashing.
         const errorNode = getBinaryNodeChild(result, 'error');
         if (errorNode) {
-            const code = errorNode.attrs.code ? +errorNode.attrs.code : 500;
-            const text = errorNode.attrs.text || 'group metadata query failed';
-            throw new Rift('SERVER_ERROR', text, { statusCode: code, data: errorNode });
+            throw Rift.server(errorNode, { operation: 'groupMetadata' });
         }
         throw new Rift('UNEXPECTED_RESPONSE', 'Invalid group metadata response: missing <group> node', { data: result });
     }

@@ -57,7 +57,7 @@ export const makeInMemoryStore = (config = {}) => {
         storeHistory = true
     } = config;
     if (!(maxMessagesPerChat > 0)) {
-        throw new Rift('INVALID_ARGUMENT', 'maxMessagesPerChat must be a positive number');
+        throw new Rift('INVALID_ARGUMENT', 'maxMessagesPerChat must be a positive number', { operation: 'makeInMemoryStore' });
     }
 
     const chats = new KeyedDB(chatKey, (c) => c.id);

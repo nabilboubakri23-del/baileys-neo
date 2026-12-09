@@ -13,12 +13,18 @@
  *     session  bot-1
  *     reason   loggedOut
  *     retry    no · delete the auth state and pair again
+ *
+ *   ✖ Rift INVALID_ARGUMENT · 400 · validation
+ *     poll: "options" needs 2 to 12 items, got 0
+ *     at       poll → options
+ *     retry    no · fix the argument named by error.field
  */
 
 const ANSI = Object.freeze({
     reset: 0, bold: 1, dim: 2,
     red: 31, green: 32, yellow: 33, blue: 34, magenta: 35, cyan: 36, gray: 90,
-    brightRed: 91, brightYellow: 93, brightBlue: 94, brightMagenta: 95, brightCyan: 96
+    brightRed: 91, brightYellow: 93, brightBlue: 94, brightMagenta: 95, brightCyan: 96,
+    orange: '38;5;208'
 });
 
 /** The color of each category, so a glance tells connection trouble from bad input. */
@@ -27,6 +33,7 @@ export const RIFT_CATEGORY_COLORS = Object.freeze({
     auth: 'red',
     session: 'magenta',
     protocol: 'brightMagenta',
+    server: 'orange',
     message: 'cyan',
     media: 'brightCyan',
     validation: 'brightYellow',
@@ -70,12 +77,17 @@ export const formatRift = (error, { colors = supportsColor(), stack = false, cau
         `  ${error.message}`
     ];
     const row = (label, value) => lines.push(`  ${paint('gray', label.padEnd(LABEL_WIDTH))}${value}`);
+    if (error.operation || error.field) {
+        row('at', [error.operation && paint('bold', error.operation), error.field && paint(tone, error.field)].filter(Boolean).join(paint('gray', ' → ')));
+    }
     if (error.jid) row('jid', paint('cyan', error.jid));
     if (error.sessionId) row('session', paint('cyan', error.sessionId));
     if (error.disconnectReason) row('reason', paint(tone, error.disconnectReason));
-    const retry = error.retryable
-        ? paint('bold.green', error.retryAfter === undefined ? 'yes' : error.retryAfter === 0 ? 'yes, now' : `yes, after ${error.retryAfter} ms`)
-        : paint('bold.red', 'no');
+    const retry = error.handledBy === 'library'
+        ? paint('bold.green', 'handled by the library')
+        : error.retryable
+            ? paint('bold.green', error.retryAfter === undefined ? 'yes' : error.retryAfter === 0 ? 'yes, now' : `yes, after ${error.retryAfter} ms`)
+            : paint('bold.red', 'no');
     row('retry', error.hint ? `${retry}${dot}${error.hint}` : retry);
     if (error.data !== null && error.data !== undefined) row('data', paint('dim', preview(error.data)));
     if (cause && error.cause !== undefined) {

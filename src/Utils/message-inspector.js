@@ -537,7 +537,7 @@ const summarizeNested = (message, options) => {
  * @param {boolean} [options.raw=false]  include the JSON-safe raw content in the report
  */
 export const inspectMessage = (msg, options = {}) => {
-    if (!msg || typeof msg !== 'object') throw new Rift('INVALID_ARGUMENT', 'inspectMessage expects a message object');
+    if (!msg || typeof msg !== 'object') throw new Rift('INVALID_ARGUMENT', 'inspectMessage expects a message object', { operation: 'inspectMessage' });
     const opts = { raw: false, depth: 0, ...options };
     const isFull = 'key' in msg || 'message' in msg;
     const root = isFull ? msg.message : msg;
@@ -596,7 +596,7 @@ const formatValue = (value, indent) => {
 
 /** Render an inspection report as readable plain text (no markdown), e.g. for a bot reply. */
 export const formatInspection = report => {
-    if (!report || typeof report !== 'object') throw new Rift('INVALID_ARGUMENT', 'formatInspection expects a report from inspectMessage');
+    if (!report || typeof report !== 'object') throw new Rift('INVALID_ARGUMENT', 'formatInspection expects a report from inspectMessage', { operation: 'formatInspection' });
     const lines = ['Message Inspector'];
     lines.push(`Type: ${report.type ?? 'unknown'} (${report.category})`);
     if (report.id) lines.push(`ID: ${report.id}`);

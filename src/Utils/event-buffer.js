@@ -511,7 +511,7 @@ eventData, logger) {
             }
             break;
         default:
-            throw new Rift('INVALID_ARGUMENT', `"${event}" cannot be buffered`);
+            throw new Rift('INVALID_ARGUMENT', `"${event}" cannot be buffered`, { operation: 'append' });
     }
     function absorbingChatUpdate(existing) {
         const chatId = existing.id || '';

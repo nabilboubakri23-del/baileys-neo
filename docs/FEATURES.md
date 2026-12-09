@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 were complete; Phase 3.2 added the single send step and the message type registry, Phase 3.4 the LID / phone number pair helpers, Phase 3.5 the Node.js version check, Phase 3.8 `Rich` (352), and Rift, the library's error system (355). `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
+Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 were complete; Phase 3.2 added the single send step and the message type registry, Phase 3.4 the LID / phone number pair helpers, Phase 3.5 the Node.js version check, Phase 3.8 `Rich` (352), and Rift, the library's error system (355; v3 adds code families, server codes, `operation` and `field`, `toResponse`, `wrap`, `assert` and `fromJSON` as members of `Rift`). `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
 
 ## When a feature is complete
 

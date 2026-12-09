@@ -445,7 +445,7 @@ export const extractCommunityMetadata = (result) => {
     if (!community) {
         const errorNode = getBinaryNodeChild(result, 'error');
         if (errorNode) {
-            throw new Rift('SERVER_ERROR', errorNode.attrs.text || 'community metadata query failed', { statusCode: errorNode.attrs.code ? +errorNode.attrs.code : 500, data: errorNode });
+            throw Rift.server(errorNode, { operation: 'communityMetadata' });
         }
         throw new Rift('UNEXPECTED_RESPONSE', 'Invalid community metadata response: missing <community> or <group> node', { data: result });
     }

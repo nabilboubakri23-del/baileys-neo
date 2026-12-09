@@ -32,11 +32,14 @@ const parseNewsletterCreateResponse = (response) => {
     };
 };
 const fail = (method, message) => {
-    throw new Rift('INVALID_ARGUMENT', `${method}: ${message}`);
+    throw new Rift('INVALID_ARGUMENT', `${method}: ${message}`, { operation: method });
+};
+const failJid = (method, message) => {
+    throw new Rift('INVALID_JID', `${method}: ${message}`, { operation: method, field: 'jid' });
 };
 const assertNewsletterJid = (method, jid) => {
     if (typeof jid !== 'string' || !isJidNewsletter(jid)) {
-        fail(method, `jid must be a channel jid (…@newsletter), got ${String(jid)}`);
+        failJid(method, `jid must be a channel jid (…@newsletter), got ${String(jid)}`);
     }
 };
 const assertUserJid = (method, jid) => {

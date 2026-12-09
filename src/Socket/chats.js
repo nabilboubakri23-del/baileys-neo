@@ -26,7 +26,7 @@ const PRIVACY_VALUES = {
 };
 const assertJid = (method, jid) => {
     if (typeof jid !== 'string' || !jidDecode(jid)) {
-        throw new Rift('INVALID_ARGUMENT', `${method}: not a jid: ${String(jid)}`);
+        throw new Rift('INVALID_JID', `${method}: not a jid: ${String(jid)}`, { operation: method, field: 'jid' });
     }
 };
 /** Presence types `sendPresenceUpdate` accepts. */
@@ -138,7 +138,7 @@ export const makeChatsSocket = (config) => {
     const privacyQuery = async (name, value) => {
         // Baileys-Neo (NABIL): an unknown value used to be sent and silently ignored by the server
         if (!PRIVACY_VALUES[name].includes(value)) {
-            throw new Rift('INVALID_ARGUMENT', `Privacy '${name}' must be one of ${PRIVACY_VALUES[name].map(v => `'${v}'`).join(', ')}, got ${String(value)}`);
+            throw new Rift('INVALID_ARGUMENT', `Privacy '${name}' must be one of ${PRIVACY_VALUES[name].map(v => `'${v}'`).join(', ')}, got ${String(value)}`, { operation: 'privacyQuery' });
         }
         await query({
             tag: 'iq',
@@ -271,7 +271,7 @@ export const makeChatsSocket = (config) => {
     const updateProfilePicture = async (jid, content, dimensions) => {
         let targetJid;
         if (!jid) {
-            throw new Rift('INVALID_ARGUMENT', 'Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update');
+            throw new Rift('INVALID_ARGUMENT', 'Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update', { operation: 'updateProfilePicture' });
         }
         assertJid('profile picture', jid);
         if (!authState.creds.me?.id) {
@@ -305,7 +305,7 @@ export const makeChatsSocket = (config) => {
     const removeProfilePicture = async (jid) => {
         let targetJid;
         if (!jid) {
-            throw new Rift('INVALID_ARGUMENT', 'Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update');
+            throw new Rift('INVALID_ARGUMENT', 'Illegal no-jid profile update. Please specify either your ID or the ID of the chat you wish to update', { operation: 'removeProfilePicture' });
         }
         assertJid('profile picture', jid);
         if (!authState.creds.me?.id) {
@@ -362,7 +362,7 @@ export const makeChatsSocket = (config) => {
             const pn = await signalRepository.lidMapping.getPNForLID(jid);
             return { phoneNumber: pn ? jidNormalizedUser(pn) : undefined, lid: jid };
         }
-        throw new Rift('INVALID_ARGUMENT', `findUserId needs a phone number or LID user jid, got ${id}`);
+        throw new Rift('INVALID_JID', `findUserId needs a phone number or LID user jid, got ${id}`, { operation: 'findUserId' });
     };
     const updateProfileName = async (name) => {
         if (typeof name !== 'string' || !name.trim()) {
@@ -395,7 +395,7 @@ export const makeChatsSocket = (config) => {
             if (action === 'block') {
                 const pn = await signalRepository.lidMapping.getPNForLID(normalizedJid);
                 if (!pn) {
-                    throw new Rift('INVALID_ARGUMENT', `Unable to resolve PN JID for LID: ${jid}`);
+                    throw new Rift('INVALID_ARGUMENT', `Unable to resolve PN JID for LID: ${jid}`, { operation: 'updateBlockStatus' });
                 }
                 pn_jid = jidNormalizedUser(pn);
             }
@@ -403,7 +403,7 @@ export const makeChatsSocket = (config) => {
         else if (isPnUser(normalizedJid) || isHostedPnUser(normalizedJid)) {
             const mapped = await signalRepository.lidMapping.getLIDForPN(normalizedJid);
             if (!mapped) {
-                throw new Rift('INVALID_ARGUMENT', `Unable to resolve LID for PN JID: ${jid}`);
+                throw new Rift('INVALID_ARGUMENT', `Unable to resolve LID for PN JID: ${jid}`, { operation: 'updateBlockStatus' });
             }
             lid = mapped;
             if (action === 'block') {
@@ -411,7 +411,7 @@ export const makeChatsSocket = (config) => {
             }
         }
         else {
-            throw new Rift('INVALID_ARGUMENT', `Invalid jid: ${jid}`);
+            throw new Rift('INVALID_JID', `Invalid jid: ${jid}`, { operation: 'updateBlockStatus' });
         }
         const itemAttrs = {
             action,
@@ -419,7 +419,7 @@ export const makeChatsSocket = (config) => {
         };
         if (action === 'block') {
             if (!pn_jid) {
-                throw new Rift('INVALID_ARGUMENT', `pn_jid required for block: ${jid}`);
+                throw new Rift('INVALID_ARGUMENT', `pn_jid required for block: ${jid}`, { operation: 'updateBlockStatus' });
             }
             itemAttrs.pn_jid = pn_jid;
         }
@@ -673,13 +673,13 @@ export const makeChatsSocket = (config) => {
         const me = authState.creds.me;
         // Baileys-Neo (NABIL): explicit errors instead of a TypeError deep inside jidDecode
         if (!PRESENCE_TYPES.has(type)) {
-            throw new Rift('INVALID_ARGUMENT', `Unknown presence type: ${type}`);
+            throw new Rift('INVALID_ARGUMENT', `Unknown presence type: ${type}`, { operation: 'sendPresenceUpdate' });
         }
         if (!me?.id) {
             throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
         }
         if (type !== 'available' && type !== 'unavailable' && !jidDecode(toJid)) {
-            throw new Rift('INVALID_ARGUMENT', `sendPresenceUpdate('${type}') needs the chat jid`);
+            throw new Rift('INVALID_ARGUMENT', `sendPresenceUpdate('${type}') needs the chat jid`, { operation: 'sendPresenceUpdate' });
         }
         const isAvailableType = type === 'available';
         if (isAvailableType || type === 'unavailable') {
@@ -723,7 +723,7 @@ export const makeChatsSocket = (config) => {
      */
     const presenceSubscribe = async (toJid) => {
         if (!jidDecode(toJid)) {
-            throw new Rift('INVALID_ARGUMENT', 'presenceSubscribe needs a jid');
+            throw new Rift('INVALID_ARGUMENT', 'presenceSubscribe needs a jid', { operation: 'presenceSubscribe' });
         }
         // Only include tctoken for user JIDs — groups/newsletters don't use tctokens
         const normalizedToJid = jidNormalizedUser(toJid);

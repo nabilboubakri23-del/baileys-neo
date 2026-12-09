@@ -9,7 +9,7 @@ import { randomBytes } from 'crypto';
 // Baileys-Neo (NABIL): argument checks, so a wrong call fails with a 400 naming the argument
 // instead of a TypeError inside a generator
 const fail = (fn, message) => {
-    throw new Rift('INVALID_ARGUMENT', `${fn}: ${message}`);
+    throw new Rift('INVALID_ARGUMENT', `${fn}: ${message}`, { operation: fn });
 };
 const assertText = (fn, name, value) => {
     if (typeof value !== 'string') fail(fn, `${name} must be a string`);

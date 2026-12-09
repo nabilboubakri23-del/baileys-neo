@@ -121,10 +121,10 @@ export const getFlowReplyId = (input) => parseFlowReply(input)?.id;
 export const buildFlowReply = (spec = {}) => {
     const kind = spec.kind ?? 'native_flow';
     if (!FLOW_REPLY_KINDS.includes(kind)) {
-        throw new Rift('INVALID_ARGUMENT', `flowReply.kind must be one of ${FLOW_REPLY_KINDS.join(', ')}`);
+        throw new Rift('INVALID_ARGUMENT', `flowReply.kind must be one of ${FLOW_REPLY_KINDS.join(', ')}`, { operation: 'buildFlowReply' });
     }
     if (kind !== 'native_flow' && !spec.id) {
-        throw new Rift('INVALID_ARGUMENT', `flowReply.id is required for ${kind} replies`);
+        throw new Rift('INVALID_ARGUMENT', `flowReply.id is required for ${kind} replies`, { operation: 'buildFlowReply' });
     }
     switch (kind) {
         case 'buttons':
@@ -189,7 +189,7 @@ export const createFlowReplyRouter = () => {
         /** Match a reply id exactly (string) or by pattern (RegExp), or with a predicate. */
         on(matcher, handler) {
             if (typeof handler !== 'function') {
-                throw new Rift('INVALID_ARGUMENT', 'createFlowReplyRouter().on needs a handler function');
+                throw new Rift('INVALID_ARGUMENT', 'createFlowReplyRouter().on needs a handler function', { operation: 'on' });
             }
             const test = typeof matcher === 'function'
                 ? matcher

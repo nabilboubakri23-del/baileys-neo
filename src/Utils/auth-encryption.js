@@ -76,14 +76,14 @@ export const isEncryptedAuthValue = (text) => typeof text === 'string' && text.s
  */
 export const createAuthCipher = (secret, { requireEncryption = false } = {}) => {
     if (secret === undefined || secret === null || secret === '') {
-        throw new Rift('INVALID_ARGUMENT', 'createAuthCipher needs a key or a passphrase');
+        throw new Rift('INVALID_ARGUMENT', 'createAuthCipher needs a key or a passphrase', { operation: 'createAuthCipher' });
     }
     const rawKey = typeof secret === 'string' || secret instanceof Uint8Array ? asRawKey(secret) : undefined;
     if (!rawKey && typeof secret !== 'string') {
-        throw new Rift('INVALID_ARGUMENT', 'encryptionKey must be a string, a Buffer or a Uint8Array');
+        throw new Rift('INVALID_ARGUMENT', 'encryptionKey must be a string, a Buffer or a Uint8Array', { operation: 'createAuthCipher' });
     }
     if (!rawKey && secret.length < MIN_PASSPHRASE_LENGTH) {
-        throw new Rift('INVALID_ARGUMENT', `an encryption passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters; use generateAuthKey() for a random key`);
+        throw new Rift('INVALID_ARGUMENT', `an encryption passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters; use generateAuthKey() for a random key`, { operation: 'createAuthCipher' });
     }
     const passphrase = rawKey ? undefined : secret;
     const derived = new Map();
@@ -166,7 +166,7 @@ export const resolveAuthCipher = (options = {}) => {
         return createAuthCipher(options.encryptionKey, { requireEncryption: !!options.requireEncryption });
     }
     if (options.requireEncryption) {
-        throw new Rift('INVALID_ARGUMENT', 'requireEncryption needs an encryptionKey');
+        throw new Rift('INVALID_ARGUMENT', 'requireEncryption needs an encryptionKey', { operation: 'resolveAuthCipher' });
     }
     return undefined;
 };

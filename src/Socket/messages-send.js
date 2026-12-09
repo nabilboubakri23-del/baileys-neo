@@ -131,10 +131,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
      */
     const sendReceipt = async (jid, participant, messageIds, type) => {
         if (!messageIds || messageIds.length === 0) {
-            throw new Rift('INVALID_ARGUMENT', 'missing ids in receipt');
+            throw new Rift('INVALID_ARGUMENT', 'missing ids in receipt', { operation: 'sendReceipt' });
         }
         if (!jid) {
-            throw new Rift('INVALID_ARGUMENT', 'sendReceipt needs the chat jid');
+            throw new Rift('INVALID_ARGUMENT', 'sendReceipt needs the chat jid', { operation: 'sendReceipt' });
         }
         const node = {
             tag: 'receipt',
@@ -334,7 +334,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     /** Sets your member label in a group (at most 30 characters; an empty label removes it). */
     const updateMemberLabel = async (jid, memberLabel) => {
         if (!isJidGroup(jid)) {
-            throw new Rift('INVALID_ARGUMENT', `updateMemberLabel: jid must be a group jid, got ${String(jid)}`);
+            throw new Rift('INVALID_JID', `updateMemberLabel: jid must be a group jid, got ${String(jid)}`);
         }
         if (typeof memberLabel !== 'string') {
             throw new Rift('INVALID_ARGUMENT', 'updateMemberLabel: the label must be a string (empty to remove it)');
@@ -715,7 +715,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 }
                 const patched = await patchMessageBeforeSending(message);
                 if (Array.isArray(patched)) {
-                    throw new Rift('INVALID_ARGUMENT', 'Per-jid patching is not supported in groups');
+                    throw new Rift('INVALID_ARGUMENT', 'Per-jid patching is not supported in groups', { operation: 'relayMessageInternal' });
                 }
                 const bytes = encodeWAMessage(patched);
                 reportingMessage = patched;
@@ -1271,7 +1271,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     // `message` is a proto message (wrapped into a WAMessage here) or a WAMessage built earlier.
     const sendPreparedMessage = async (jid, message, options = {}) => {
         if (!message || typeof message !== 'object') {
-            throw new Rift('INVALID_ARGUMENT', 'sendPreparedMessage needs a message object');
+            throw new Rift('INVALID_ARGUMENT', 'sendPreparedMessage needs a message object', { operation: 'sendPreparedMessage' });
         }
         const { messageId, quoted, content, additionalNodes = [], ...relayOptions } = options;
         const fullMsg = message.key && message.message
@@ -1350,10 +1350,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         sendStatusMentions: async (content, jids, options) => {
             // Baileys-Neo (NABIL): explicit errors before anything is uploaded or sent
             if (!content || typeof content !== 'object') {
-                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs message content');
+                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs message content', { operation: 'sendStatusMentions' });
             }
             if (!Array.isArray(jids) || jids.length === 0 || jids.some(jid => !jidDecode(jid))) {
-                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs an array of user or group jids to mention');
+                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs an array of user or group jids to mention', { operation: 'sendStatusMentions' });
             }
             if (!authState.creds.me?.id) {
                 throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
@@ -1497,7 +1497,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 const association = 'association' in content ? content.association : undefined;
                 const albumParentKey = 'albumParentKey' in content ? content.albumParentKey : undefined;
                 if (association && albumParentKey) {
-                    throw new Rift('INVALID_ARGUMENT', 'Use either association or albumParentKey');
+                    throw new Rift('INVALID_ARGUMENT', 'Use either association or albumParentKey', { operation: 'sendMessage' });
                 }
                 const parent = association?.parent;
                 const parentKey = parent ? ('key' in parent ? parent.key : parent) : albumParentKey;
@@ -1512,11 +1512,11 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                             ? !isVideo && 'video'
                             : (type === 'MEDIA_POLL' || type.endsWith('_IMAGE_DUAL_UPLOAD')) && !isImage && 'image';
                     if (expectedContent) {
-                        throw new Rift('INVALID_ARGUMENT', `Association type ${type} requires ${expectedContent} content`);
+                        throw new Rift('INVALID_ARGUMENT', `Association type ${type} requires ${expectedContent} content`, { operation: 'sendMessage' });
                     }
                     const name = type === 'HD' ? (isImage ? 'HD_IMAGE_DUAL_UPLOAD' : 'HD_VIDEO_DUAL_UPLOAD') : type;
                     if (!Object.prototype.hasOwnProperty.call(messageAssociationTypes, name)) {
-                        throw new Rift('INVALID_ARGUMENT', `Unknown association type ${type}`);
+                        throw new Rift('INVALID_ARGUMENT', `Unknown association type ${type}`, { operation: 'sendMessage' });
                     }
                     associationType = messageAssociationTypes[name];
                     if ((associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD ||
@@ -1527,7 +1527,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                             options.broadcast ||
                             isJidBroadcast(jid) ||
                             ('video' in content && (content.ptv || content.gifPlayback)))) {
-                        throw new Rift('INVALID_ARGUMENT', `Association type ${type} requires a regular ${isImage ? 'image' : 'video'}`);
+                        throw new Rift('INVALID_ARGUMENT', `Association type ${type} requires a regular ${isImage ? 'image' : 'video'}`, { operation: 'sendMessage' });
                     }
                 }
                 const newsletterTarget = isJidNewsletter(jid)
@@ -1539,17 +1539,17 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                     : undefined;
                 const targetJid = newsletterTarget?.remoteJid;
                 if (typeof targetJid === 'string' && jidNormalizedUser(targetJid) !== jidNormalizedUser(jid)) {
-                    throw new Rift('INVALID_ARGUMENT', 'Channel mutation key must match the destination channel');
+                    throw new Rift('INVALID_ARGUMENT', 'Channel mutation key must match the destination channel', { operation: 'sendMessage' });
                 }
                 const newsletterTargetId = newsletterTarget?.id;
                 if (newsletterTarget && !newsletterTargetId) {
-                    throw new Rift('INVALID_ARGUMENT', 'Channel edits and deletes require the original message ID');
+                    throw new Rift('INVALID_ARGUMENT', 'Channel edits and deletes require the original message ID', { operation: 'sendMessage' });
                 }
                 if (newsletterTargetId &&
                     isDeleteMsg &&
                     !newsletterTarget?.server_id &&
                     !newsletterServerIds?.get(newsletterAckKey(jid, newsletterTargetId))) {
-                    throw new Rift('INVALID_ARGUMENT', 'Channel deletes require the original server ID (server_id). Wait for the ACK or use the key from messages.update.');
+                    throw new Rift('INVALID_ARGUMENT', 'Channel deletes require the original server ID (server_id). Wait for the ACK or use the key from messages.update.', { operation: 'sendMessage' });
                 }
                 const generationOptions = {
                     logger,

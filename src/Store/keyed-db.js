@@ -18,10 +18,10 @@ export class KeyedDB {
      */
     constructor(spec, id) {
         if (typeof spec?.key !== 'function' || typeof spec?.compare !== 'function') {
-            throw new Rift('INVALID_ARGUMENT', 'KeyedDB needs { key(value), compare(a, b) }');
+            throw new Rift('INVALID_ARGUMENT', 'KeyedDB needs { key(value), compare(a, b) }', { operation: 'new KeyedDB' });
         }
         if (id !== undefined && typeof id !== 'function') {
-            throw new Rift('INVALID_ARGUMENT', 'KeyedDB id must be a function');
+            throw new Rift('INVALID_ARGUMENT', 'KeyedDB id must be a function', { operation: 'new KeyedDB' });
         }
         this.#spec = spec;
         this.#idOf = id || spec.key;

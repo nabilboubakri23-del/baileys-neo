@@ -23,6 +23,8 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 		assert.equal(typeof entry.retryable, 'boolean', `${code} retryable`)
 		assert.ok(entry.message && entry.hint, `${code} message and hint`)
 		assert.ok(Object.isFrozen(entry), `${code} frozen`)
+		if (entry.parent) assert.ok(Object.hasOwn(RIFT_CODES, entry.parent) && RIFT_CODES[entry.parent].statusCode, `${code} parent ${entry.parent} is a code`)
+		if (entry.handledBy) assert.equal(entry.handledBy, 'library', `${code} handledBy`)
 	}
 	assert.ok(Object.isFrozen(RIFT_CODES) && Object.isFrozen(RIFT_CATEGORY_COLORS))
 	assert.equal(Rift.CODES, RIFT_CODES)
@@ -67,7 +69,7 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 {
 	const error = new Rift('CONNECTION_CLOSED')
 	for (const field of ['isBoom', 'output', 'reformat', 'typeof', 'isServer']) assert.equal(error[field], undefined, field)
-	assert.deepEqual(Object.keys(error), ['code', 'statusCode', 'category', 'retryable', 'retryAfter', 'hint', 'jid', 'sessionId', 'disconnectReason', 'data', 'isOperational', 'timestamp'])
+	assert.deepEqual(Object.keys(error), ['code', 'statusCode', 'category', 'retryable', 'retryAfter', 'handledBy', 'hint', 'operation', 'field', 'jid', 'sessionId', 'disconnectReason', 'data', 'isOperational', 'timestamp'])
 	ok('no Boom: no isBoom, output, reformat, typeof or isServer')
 }
 
@@ -203,6 +205,121 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 	assert.match(String(error), /^Rift \[LOGGED_OUT 401\] Stream Errored \(conflict\) \(jid=.+, session=bot-7, reason=loggedOut, retryable=false\)$/)
 	await server.close()
 	ok('socket: lastDisconnect.error is a Rift with code, jid, sessionId and disconnectReason')
+}
+
+// 10 validation errors name the call and the argument
+{
+	const fromMessage = new Rift('INVALID_ARGUMENT', 'poll: "options" needs 2 to 12 items, got 0')
+	assert.deepEqual([fromMessage.operation, fromMessage.field], ['poll', 'options'])
+	const bare = new Rift('INVALID_ARGUMENT', 'groupUpdateSubject: subject must be a string')
+	assert.deepEqual([bare.operation, bare.field], ['groupUpdateSubject', 'subject'])
+	const named = new Rift('INVALID_ARGUMENT', 'Plugin "x": "initialize" must be a function', { operation: 'definePlugin' })
+	assert.deepEqual([named.operation, named.field], ['definePlugin', 'initialize'])
+	const explicit = new Rift('INVALID_ARGUMENT', 'anything at all', { operation: 'sendMessage', field: 'content' })
+	assert.deepEqual([explicit.operation, explicit.field], ['sendMessage', 'content'])
+	assert.equal(new Rift('TIMED_OUT', 'poll: "x" must be y').field, undefined, 'only validation messages are read')
+	assert.equal(new Rift('INVALID_ARGUMENT', 'GraphQL server error: x').operation, undefined, 'a phrase is not an operation')
+
+	const { Rich, makeStickerPack } = await import('../src/index.js')
+	const rich = (() => { try { Rich.poll('Lunch?', []) } catch (error) { return error } })()
+	assert.deepEqual([rich.code, rich.operation, rich.field], ['INVALID_ARGUMENT', 'poll', 'options'])
+	const sticker = await (async () => makeStickerPack({ stickers: [] }))().catch((error) => error)
+	assert.ok(sticker.operation, 'a library check names its operation')
+	assert.ok(rich.format({ colors: false }).includes('  at       poll → options'))
+	assert.equal(rich.toJSON().field, 'options')
+	ok('validation: operation and field from the thrower or the message; shown, in JSON')
+}
+
+// 11 code families: INVALID_JID is an INVALID_ARGUMENT, ITEM_NOT_FOUND a SERVER_ERROR
+{
+	const jid = new Rift('INVALID_JID', 'groupLeave: jid must be a group jid')
+	assert.ok(jid.is('INVALID_ARGUMENT') && jid.is('INVALID_JID') && !jid.is('SERVER_ERROR'))
+	assert.equal(jid.statusCode, 400)
+	assert.ok(Rift.isRift(jid, 'INVALID_ARGUMENT') && !Rift.isRift(jid, 'TIMED_OUT') && !Rift.isRift(new Error('x'), 'INVALID_JID'))
+	assert.ok(!new Rift('INVALID_ARGUMENT').is('INVALID_JID'), 'a parent is not its child')
+	const { assertGroupJid } = await import('../src/Socket/group-validation.js')
+	assert.throws(() => assertGroupJid('groupLeave', '123@s.whatsapp.net'), (error) => error.code === 'INVALID_JID' && error.operation === 'groupLeave' && error.field === 'jid')
+	ok('code families: is() and isRift() match a code and the codes it refines')
+}
+
+// 12 Rift.server names what WhatsApp answered
+{
+	const cases = { 400: 'SERVER_BAD_REQUEST', 401: 'NOT_AUTHORIZED', 403: 'NOT_ALLOWED', 404: 'ITEM_NOT_FOUND', 406: 'NOT_ACCEPTABLE', 409: 'SERVER_CONFLICT', 429: 'RATE_LIMITED', 500: 'SERVER_ERROR', 503: 'SERVER_UNAVAILABLE', 479: 'SERVER_ERROR' }
+	for (const [serverCode, code] of Object.entries(cases)) {
+		const error = Rift.server({ tag: 'error', attrs: { code: serverCode, text: 'some-text' } })
+		assert.equal(error.code, code, `${serverCode}`)
+		assert.deepEqual(error.data, { serverCode: Number(serverCode), text: 'some-text' })
+		assert.equal(error.message, 'some-text')
+		assert.ok(code === 'RATE_LIMITED' || error.is('SERVER_ERROR'), `${code} is a server error`)
+	}
+	assert.equal(Rift.server({ code: 479 }).statusCode, 479, 'the server code is the status when it looks like one')
+	assert.equal(Rift.server({ code: 2498 }).statusCode, 500, 'otherwise 500')
+	assert.equal(Rift.server(404, { operation: 'groupMetadata' }).operation, 'groupMetadata')
+	assert.equal(Rift.server(undefined).code, 'SERVER_ERROR')
+	const { assertNodeErrorFree } = await import('../src/WABinary/generic-utils.js')
+	assert.throws(() => assertNodeErrorFree({ tag: 'iq', attrs: {}, content: [{ tag: 'error', attrs: { code: '401', text: 'not-authorized' } }] }), (error) => error.code === 'NOT_AUTHORIZED' && error.statusCode === 401 && error.data.text === 'not-authorized')
+	ok('Rift.server: 404 ITEM_NOT_FOUND, 403 NOT_ALLOWED, 401 NOT_AUTHORIZED ... all is(SERVER_ERROR)')
+}
+
+// 13 toResponse: an HTTP answer safe to send to a client (Boom's rule for 5xx and bugs)
+{
+	const bad = new Rift('INVALID_ARGUMENT', 'poll: "options" needs 2 to 12 items, got 0', { data: { secret: 1 } }).toResponse()
+	assert.equal(bad.statusCode, 400)
+	assert.deepEqual(bad.payload, { statusCode: 400, error: 'Bad Request', code: 'INVALID_ARGUMENT', message: 'poll: "options" needs 2 to 12 items, got 0', retryable: false, field: 'options', operation: 'poll' })
+	const bug = new Rift('INTERNAL', 'db password is hunter2', { data: { secret: 1 } }).toResponse()
+	assert.deepEqual([bug.statusCode, bug.payload.message, bug.payload.data], [500, 'An internal server error occurred', undefined], 'a bug says nothing')
+	const upload = new Rift('MEDIA_UPLOAD_FAILED', 'upload to mmg.internal-host failed').toResponse()
+	assert.equal(upload.payload.message, 'Media upload failed', 'a 5xx sends the plain catalog message')
+	assert.equal(new Rift('INTERNAL', 'x', { data: 1 }).toResponse({ expose: true }).payload.data, 1, 'expose sends everything')
+	const limited = new Rift('RATE_LIMITED').toResponse()
+	assert.deepEqual([limited.statusCode, limited.headers['Retry-After'], limited.payload.retryAfter], [429, '60', 60000])
+	assert.equal(new Rift('CONNECTION_REPLACED').toResponse().statusCode, 400, 'WhatsApp-only 440 becomes a valid HTTP status')
+	assert.equal(new Rift('RESTART_REQUIRED').toResponse().statusCode, 500)
+	assert.equal(JSON.stringify(bug).includes('hunter2'), false)
+	ok('toResponse: valid HTTP status, Retry-After, 5xx and bugs hidden unless exposed')
+}
+
+// 14 handledBy: what the library already recovers from
+{
+	const missing = new Rift('SIGNAL_SESSION_MISSING')
+	assert.equal(missing.handledBy, 'library')
+	assert.ok(missing.format({ colors: false }).includes('retry    handled by the library'))
+	assert.equal(new Rift('SIGNAL_SESSION_MISSING', { handledBy: 'caller' }).handledBy, undefined)
+	assert.equal(new Rift('TIMED_OUT').handledBy, undefined)
+	assert.equal(missing.toJSON().handledBy, 'library')
+	ok('handledBy: library-recovered codes say so; the caller can take them over')
+}
+
+// 15 assert, wrap and fromJSON
+{
+	assert.doesNotThrow(() => Rift.assert(true, 'INVALID_ARGUMENT', 'never'))
+	const thrown = (() => { try { Rift.assert(0, 'INVALID_ARGUMENT', 'table: "rows" must be an array') } catch (error) { return error } })()
+	assert.deepEqual([thrown.code, thrown.field], ['INVALID_ARGUMENT', 'rows'])
+	assert.ok(!/\n\s+at (?:new Rift|Function\.assert|Rift\.assert)/.test(thrown.stack), 'the stack starts at the caller')
+	assert.equal((() => { try { Rift.assert(false, 'TIMED_OUT', { retryAfter: 5 }) } catch (error) { return error.retryAfter } })(), 5)
+
+	const original = Object.assign(new Error('ECONNRESET on upload'), { code: 'ECONNRESET' })
+	const wrapped = Rift.wrap(original, 'MEDIA_UPLOAD_FAILED', { jid: ME })
+	assert.deepEqual([wrapped.code, wrapped.message, wrapped.cause, wrapped.jid], ['MEDIA_UPLOAD_FAILED', 'ECONNRESET on upload', original, ME])
+	assert.ok(wrapped.stack.startsWith('Rift: ECONNRESET on upload') && wrapped.stack.includes('rift.test'), 'the original stack is kept')
+	const kept = new Rift('LOGGED_OUT')
+	assert.equal(Rift.wrap(kept, 'INTERNAL'), kept, 'a Rift is kept')
+	assert.equal(Rift.wrap(kept, 'INTERNAL', 'recoded', { override: true }).code, 'INTERNAL')
+	assert.equal(Rift.wrap('text', 'HTTP_ERROR', 'fetch failed').cause, 'text')
+
+	const sent = new Rift('LOGGED_OUT', 'gone', { jid: ME, sessionId: 'w1', cause: new Rift('CONNECTION_LOST'), data: { n: 1 } })
+	const back = Rift.fromJSON(JSON.parse(JSON.stringify(sent.toJSON({ stack: true }))))
+	assert.ok(back instanceof Rift)
+	assert.deepEqual(back.toJSON({ stack: true }), sent.toJSON({ stack: true }), 'a full round trip')
+	assert.ok(back.cause instanceof Rift && back.cause.code === 'CONNECTION_LOST')
+	assert.equal(Rift.fromJSON('nonsense').code, 'UNKNOWN')
+
+	let deep = new Rift('INTERNAL', 'level 0')
+	for (let i = 1; i < 20; i++) deep = new Rift('INTERNAL', `level ${i}`, { cause: deep })
+	let depth = 0
+	for (let json = deep.toJSON(); json.cause; json = json.cause) depth++
+	assert.equal(depth, 5, 'toJSON follows at most 5 causes')
+	ok('Rift.assert, Rift.wrap (boomify) and Rift.fromJSON (worker threads) round trip')
 }
 
 console.log('ALL PASS rift')

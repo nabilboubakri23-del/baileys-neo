@@ -35,7 +35,7 @@ const enumValue = (enumObject, value, field, fallback) => {
     }
     const named = typeof value === 'string' ? enumObject[value.toUpperCase()] : undefined;
     if (named === undefined) {
-        throw new Rift('INVALID_ARGUMENT', `${field} must be one of ${Object.keys(enumObject).join(', ')}`);
+        throw new Rift('INVALID_ARGUMENT', `${field} must be one of ${Object.keys(enumObject).join(', ')}`, { field });
     }
     return named;
 };
@@ -60,7 +60,7 @@ export const buildPaymentInviteMessage = (invite = {}) => {
     let expiryTimestamp = invite.expiryTimestamp;
     if (expiryTimestamp === undefined && invite.expiry !== undefined) {
         if (!Number.isFinite(invite.expiry) || invite.expiry <= 0) {
-            throw new Rift('INVALID_ARGUMENT', 'paymentInvite.expiry must be a positive number of seconds');
+            throw new Rift('INVALID_ARGUMENT', 'paymentInvite.expiry must be a positive number of seconds', { operation: 'buildPaymentInviteMessage' });
         }
         expiryTimestamp = Math.floor(Date.now() / 1000) + Math.floor(invite.expiry);
     }
@@ -91,7 +91,7 @@ export const resolveInvoiceAttachmentType = (attachmentType, mimetype) => {
  */
 export const buildInvoiceMessage = (invoice = {}, media, attachmentType) => {
     if (!invoice.note && !invoice.token && !media) {
-        throw new Rift('INVALID_ARGUMENT', 'invoice needs a note, a token or an attachment');
+        throw new Rift('INVALID_ARGUMENT', 'invoice needs a note, a token or an attachment', { operation: 'buildInvoiceMessage' });
     }
     const message = {
         ...(invoice.note ? { note: String(invoice.note) } : {}),

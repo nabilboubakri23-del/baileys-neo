@@ -111,10 +111,10 @@ export const makeMessagesRecvSocket = (config) => {
         }
         // Baileys-Neo (NABIL): refuse a request the phone cannot answer instead of sending it
         if (!Number.isInteger(count) || count < 1) {
-            throw new Rift('INVALID_ARGUMENT', `fetchMessageHistory needs a positive whole count, got ${count}`);
+            throw new Rift('INVALID_ARGUMENT', `fetchMessageHistory needs a positive whole count, got ${count}`, { operation: 'fetchMessageHistory' });
         }
         if (!oldestMsgKey?.remoteJid || !oldestMsgKey.id) {
-            throw new Rift('INVALID_ARGUMENT', 'fetchMessageHistory needs the key (remoteJid and id) of the oldest message held');
+            throw new Rift('INVALID_ARGUMENT', 'fetchMessageHistory needs the key (remoteJid and id) of the oldest message held', { operation: 'fetchMessageHistory' });
         }
         const pdoMessage = {
             historySyncOnDemandRequest: {
@@ -462,7 +462,7 @@ export const makeMessagesRecvSocket = (config) => {
     /** Rejects an incoming call; `callId` and `callFrom` come from the `call` event. */
     const rejectCall = async (callId, callFrom) => {
         if (!callId || !callFrom) {
-            throw new Rift('INVALID_ARGUMENT', 'rejectCall needs the call id and the caller jid from the call event');
+            throw new Rift('INVALID_ARGUMENT', 'rejectCall needs the call id and the caller jid from the call event', { operation: 'rejectCall' });
         }
         if (!authState.creds.me?.id) {
             throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
@@ -1151,7 +1151,7 @@ export const makeMessagesRecvSocket = (config) => {
     }
     function toRequiredBuffer(data) {
         if (data === undefined) {
-            throw new Rift('INVALID_ARGUMENT', 'Invalid buffer');
+            throw new Rift('INVALID_ARGUMENT', 'Invalid buffer', { operation: 'makeMessagesRecvSocket' });
         }
         return data instanceof Buffer ? data : Buffer.from(data);
     }

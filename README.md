@@ -23,7 +23,7 @@
 | --- | --- |
 | **Interactive messages** | Native flow buttons, lists, carousels, albums, events, polls, payments and products through `sendMessage`. |
 | **Rich** | `Rich.text()`, `Rich.image()`, `Rich.buttons()`, `Rich.carousel()`, `Rich.ai.table()` ...: one validated builder for every message type, sent with `sock.sendMessage`. See the [Rich reference](docs/api/rich.md). |
-| **Rift errors** | One error system for the whole library: 57 stable codes, `retryable` and `retryAfter`, the `jid` and `sessionId`, the exact `disconnectReason`, colored terminal output and plain JSON. See [Errors](docs/api/errors.md). |
+| **Rift errors** | One error system for the whole library: 65 stable codes in families, the failing `operation` and `field`, `retryable`, `retryAfter` and `handledBy`, the `jid` and `sessionId`, the exact `disconnectReason`, safe HTTP answers, colored terminal output and plain JSON. See [Errors](docs/api/errors.md). |
 | **Plugin Architecture** | `registerPlugin()` adds modules without touching the library, with a clear lifecycle, dependencies, isolation and automatic cleanup. |
 | **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses with `Rich.ai`. |
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
@@ -1880,7 +1880,7 @@ sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
 try {
     await sock.sendMessage(jid, Rich.poll('Lunch?', []))
 } catch (error) {
-    if (error.is('INVALID_ARGUMENT')) console.log(error.message)   // names the builder and the field
+    if (error.is('INVALID_ARGUMENT')) console.log(error.operation, error.field)   // 'poll' 'options'
 }
 
 throw new Rift('MY_APP_QUOTA', 'daily quota reached', { statusCode: 429, retryable: true })
@@ -1891,16 +1891,17 @@ throw new Rift('MY_APP_QUOTA', 'daily quota reached', { statusCode: 429, retryab
 | connection | `CONNECTION_CLOSED`, `CONNECTION_LOST`, `CONNECTION_FAILED`, `CONNECTION_REPLACED`, `RESTART_REQUIRED`, `SERVICE_UNAVAILABLE`, `NOT_AUTHENTICATED`, `SOCKET_DESTROYED` |
 | auth | `LOGGED_OUT`, `SESSION_CLOSED`, `FORBIDDEN`, `MULTIDEVICE_MISMATCH`, `QR_EXPIRED`, `ALREADY_PAIRED`, `PAIRING_FAILED` |
 | session | `BAD_SESSION`, `AUTH_STATE_CORRUPT`, `AUTH_STATE_CONFLICT`, `DECRYPTION_FAILED`, `ENCRYPTION_FAILED`, `SIGNAL_SESSION_MISSING`, `SIGNAL_INVALID_MESSAGE`, `APP_STATE_KEY_MISSING`, `APP_STATE_MISMATCH`, `APP_STATE_SYNC_FAILED` |
-| protocol | `BINARY_DECODE_FAILED`, `INVALID_STANZA`, `UNEXPECTED_RESPONSE`, `SERVER_ERROR` |
+| protocol | `BINARY_DECODE_FAILED`, `INVALID_STANZA`, `UNEXPECTED_RESPONSE` |
+| server | `SERVER_ERROR` and its family: `SERVER_BAD_REQUEST`, `NOT_AUTHORIZED`, `NOT_ALLOWED`, `ITEM_NOT_FOUND`, `NOT_ACCEPTABLE`, `SERVER_CONFLICT`, `SERVER_UNAVAILABLE` |
 | message | `MESSAGE_REJECTED`, `ACK_TIMEOUT` |
 | media | `MEDIA_UPLOAD_FAILED`, `MEDIA_UPLOAD_TIMEOUT`, `MEDIA_DOWNLOAD_FAILED`, `MEDIA_REUPLOAD_FAILED`, `MEDIA_TOO_LARGE`, `MEDIA_PROCESSING_FAILED`, `LINK_PREVIEW_BLOCKED`, `LINK_PREVIEW_FAILED` |
-| validation | `INVALID_ARGUMENT` |
+| validation | `INVALID_ARGUMENT`, `INVALID_JID` |
 | plugin | `PLUGIN_CONFLICT`, `PLUGIN_NOT_READY`, `PLUGIN_PERMISSION_DENIED`, `PLUGIN_DEPENDENCY_FAILED`, `PLUGIN_TIMEOUT` |
 | dependency | `DEPENDENCY_MISSING`, `NOT_SUPPORTED`, `UPGRADE_REQUIRED` |
 | operation | `TIMED_OUT`, `CANCELLED`, `CONFLICT`, `NOT_FOUND`, `NOT_CONFIGURED`, `HTTP_ERROR`, `RATE_LIMITED` |
 | internal | `INTERNAL`, `UNKNOWN` |
 
-An error the WhatsApp server returns is `SERVER_ERROR` with the server's code as its status and in `data`. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` extend Rift. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown. Upgrading from v2: see [Errors, upgrading from Boom](docs/api/errors.md#upgrading-from-boom).
+An error the WhatsApp server returns gets its precise code (`ITEM_NOT_FOUND`, `NOT_ALLOWED` ...), all `is('SERVER_ERROR')`, with `data.serverCode` and `data.text`. `error.toResponse()` turns any Rift into a safe HTTP answer for your own API; `Rift.wrap`, `Rift.assert` and `Rift.fromJSON` cover the rest. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` extend Rift. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown. Upgrading from v2: see [Errors, upgrading from Boom](docs/api/errors.md#upgrading-from-boom).
 
 ---
 
