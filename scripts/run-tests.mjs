@@ -26,6 +26,7 @@ export const SUITES = [
 	'interactive-biz',
 	'commerce-replies',
 	'security-compat',
+	'noise-certificate-security',
 	'protocol-compat',
 	'message-pipeline',
 	'lid-pn',

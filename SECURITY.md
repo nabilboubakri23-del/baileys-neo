@@ -9,6 +9,21 @@ Report vulnerabilities privately through [GitHub security advisories](https://gi
 
 Supported versions: the latest minor release receives security fixes.
 
+## Noise handshake certificate validation
+
+Baileys-Neo's Noise handshake verifies the full certificate chain before it
+accepts a server: the intermediate must be issued and signed by the pinned
+root, the leaf must be issued and signed by the intermediate, and the leaf key
+must match the server static key from the handshake. `Curve.verify` also
+returns the underlying signature result, so invalid signatures are rejected.
+
+This addresses the upstream advisory
+[GHSA-xq6x-f65q-gm4j](https://github.com/WhiskeySockets/Baileys/security/advisories/GHSA-xq6x-f65q-gm4j).
+The regression suite is maintained by **NABIL (NEO)** and covers valid chains,
+invalid signatures, wrong issuers and mismatched server keys. The
+`noiseCertificateRoot` option is intended only for controlled mock or test
+servers; production connections use the pinned WhatsApp root by default.
+
 ## Protecting session data
 
 An auth state holds the credentials and Signal keys of a WhatsApp account. Anyone who reads it can act as that account.
