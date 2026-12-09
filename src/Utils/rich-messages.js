@@ -428,8 +428,15 @@ const generateLinkContent = (text, links, quoted, options = {}) => {
     sections.push({ view_model: { primitive: { text, inline_entities: inlineEntities, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     const base64Data = Buffer.from(JSON.stringify({ response_id: randomUUID(), sections })).toString('base64');
-    const ctxInfo = { forwardingScore, isForwarded: true, forwardedAiBotMessageInfo: { botJid }, forwardOrigin: 4, botMessageSharingInfo: { forwardScore: forwardingScore } };
-    if (quoted?.key) { ctxInfo.stanzaId = quoted.key.id; ctxInfo.participant = quoted.key.participant || quoted.sender || quoted.key.remoteJid; ctxInfo.quotedMessage = quoted.message; }
+    const ctxInfo = buildRichContextInfoCore(quoted, {
+        profile: 'legacy',
+        includeBotMessageSharingInfo: true,
+        extra: {
+            forwardingScore,
+            forwardedAiBotMessageInfo: { botJid },
+            botMessageSharingInfo: { forwardScore: forwardingScore }
+        }
+    });
     const messageContextInfo = { messageSecret: randomBytes(32) };
     if (citations.length > 0 || proofs.length > 0) {
         const botMetadata = {};
@@ -466,9 +473,11 @@ const generateLinkContentV2 = (text, links, quoted, options = {}) => {
     sections.push({ view_model: { primitive: { sources: searchSources, search_engine: searchEngine, __typename: 'GenAISearchResultPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     const base64Data = Buffer.from(JSON.stringify({ response_id: randomUUID(), sections })).toString('base64');
-    const ctxInfo = { isForwarded: true, forwardOrigin: 4 };
     // Baileys-Neo (NABIL): stanzaId too, without it the quote does not point at its message
-    if (quoted?.key) { ctxInfo.stanzaId = quoted.key.id; ctxInfo.participant = quoted.key.participant || quoted.sender || quoted.key.remoteJid; ctxInfo.quotedMessage = quoted.message; }
+    const ctxInfo = buildRichContextInfoCore(quoted, {
+        includeForwardMetadata: false,
+        extra: { isForwarded: true, forwardOrigin: 4 }
+    });
     const content = { messageContextInfo: { threadId: [], messageSecret: randomBytes(32) }, botForwardedMessage: { message: { richResponseMessage: { messageType: 1, submessages, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo } } } };
     return { message: content, messageId: generateMessageIDV2() };
 };

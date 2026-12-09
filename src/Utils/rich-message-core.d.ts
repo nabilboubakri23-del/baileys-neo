@@ -12,6 +12,7 @@ export interface QuotedContextOptions {
 export interface RichContextOptions extends QuotedContextOptions {
     profile?: 'legacy' | 'v2' | 'builder';
     includeBotMessageSharingInfo?: boolean;
+    includeForwardMetadata?: boolean;
     extra?: Record<string, unknown>;
 }
 
