@@ -10,12 +10,14 @@ import {
 	makeInMemoryStore,
 	makeLtHashGenerator,
 	newLTHashState,
-	proto
+	proto,
+	Rift
 } from '../src/index.js'
 
 const baselinePath = new URL('../benchmarks/stability-baseline.json', import.meta.url)
 const rounds = 5
 const iterations = 200
+const errorIterations = 10000
 const maximumSlowdown = 6
 const storeLimit = 500
 const chat = '212600000001@s.whatsapp.net'
@@ -58,6 +60,36 @@ const operations = [
 			}
 			return generator.finish()
 		}
+	},
+	{
+		name: 'rift-throw-catch',
+		description: 'construct, throw and catch one Rift',
+		iterationCount: errorIterations,
+		run: () => {
+			try {
+				throw new Rift('INTERNAL')
+			} catch (error) {
+				return error
+			}
+		}
+	},
+	{
+		name: 'error-throw-catch',
+		description: 'construct, throw and catch one plain Error',
+		iterationCount: errorIterations,
+		run: () => {
+			try {
+				throw new Error('foreign')
+			} catch (error) {
+				return error
+			}
+		}
+	},
+	{
+		name: 'rift-from-foreign',
+		description: 'convert one foreign Error with Rift.from()',
+		iterationCount: errorIterations,
+		run: () => Rift.from(new Error('foreign'))
 	}
 ]
 

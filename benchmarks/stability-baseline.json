@@ -1,31 +1,46 @@
 {
   "schemaVersion": 1,
   "author": "NABIL (NEO)",
-  "capturedAt": "2026-12-08T19:00:42.645Z",
+  "capturedAt": "2026-12-09T20:06:50.531Z",
   "node": "v22.23.4",
   "platform": "linux-arm64",
   "storeLimit": 500,
-  "heapBytesPerRetainedMessage": 269,
+  "heapBytesPerRetainedMessage": 264,
   "operations": {
     "message-build": {
       "description": "generateWAMessage(text), before network relay",
       "iterationCount": 200,
-      "medianMsPerOperation": 0.06575
+      "medianMsPerOperation": 0.067882
     },
     "protobuf-decode": {
       "description": "decode one generated WebMessageInfo",
       "iterationCount": 200,
-      "medianMsPerOperation": 0.010268
+      "medianMsPerOperation": 0.010351
     },
     "app-state-lthash": {
       "description": "mix 32 SET mutations and finish one LTHash batch",
       "iterationCount": 40,
-      "medianMsPerOperation": 0.247784
+      "medianMsPerOperation": 0.299039
+    },
+    "rift-throw-catch": {
+      "description": "construct, throw and catch one Rift",
+      "iterationCount": 10000,
+      "medianMsPerOperation": 0.007873
+    },
+    "error-throw-catch": {
+      "description": "construct, throw and catch one plain Error",
+      "iterationCount": 10000,
+      "medianMsPerOperation": 0.005109
+    },
+    "rift-from-foreign": {
+      "description": "convert one foreign Error with Rift.from()",
+      "iterationCount": 10000,
+      "medianMsPerOperation": 0.02117
     },
     "store-upsert": {
       "description": "insert one message into a bounded in-memory store",
       "iterationCount": 200,
-      "medianMsPerOperation": 0.00544
+      "medianMsPerOperation": 0.00472
     }
   },
   "maximumSlowdown": 6
