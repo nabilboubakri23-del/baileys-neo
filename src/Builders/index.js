@@ -6,6 +6,7 @@ import {
     prepareWAMessageMedia
 } from '../Utils/index.js';
 import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
+import { buildRichContextInfoCore, quotedContext, tableRowsFromMetadata } from '../Utils/rich-message-core.js';
 
 const BUILDER_VERSION = '4.5';
 
@@ -909,23 +910,10 @@ class AIRich extends BaseBuilder {
     }
 
     build({ forwarded = true, includesUnifiedResponse = true, includesSubmessages = true, quoted, quotedParticipant } = {}) {
-        const forward = forwarded
-            ? {
-                forwardingScore: 1,
-                isForwarded: true,
-                forwardedAiBotMessageInfo: { botJid: '0@bot' },
-                forwardOrigin: 4
-            }
-            : {};
-
-        const qObj = quoted
-            ? {
-                stanzaId: quoted?.key?.id || quoted?.id,
-                participant: quotedParticipant || quoted?.key?.participant || quoted?.key?.remoteJid,
-                quotedType: 0,
-                quotedMessage: typeof quoted === 'object' && quoted !== null ? (quoted.message ?? quoted) : undefined
-            }
-            : {};
+        const contextInfo = forwarded
+            ? buildRichContextInfoCore(quoted, { profile: 'builder', includeQuotedType: true })
+            : quotedContext(quoted, { includeQuotedType: true });
+        if (quotedParticipant && quoted) contextInfo.participant = quotedParticipant;
 
         const sections = this._footer
             ? [
@@ -954,7 +942,7 @@ class AIRich extends BaseBuilder {
                                 ? Buffer.from(JSON.stringify({ response_id: crypto.randomUUID(), sections })).toString('base64')
                                 : ''
                         },
-                        contextInfo: { ...forward, ...qObj, ...this._contextInfo }
+                        contextInfo: { ...contextInfo, ...this._contextInfo }
                     }
                 }
             }
@@ -1059,10 +1047,7 @@ class AIRich extends BaseBuilder {
             { is_header: true, cells: normalize(header) },
             ...rows.map((r) => ({ is_header: false, cells: normalize(r) }))
         ];
-        const rowsMeta = unified_rows.map((r) => ({
-            items: r.cells,
-            ...(r.is_header ? { isHeading: true } : {})
-        }));
+        const rowsMeta = tableRowsFromMetadata(unified_rows);
         return { title: '', rows: rowsMeta, unified_rows };
     }
 }
