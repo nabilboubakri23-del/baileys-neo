@@ -21,7 +21,17 @@ export interface TableMetadataRow {
     is_header?: boolean;
 }
 
+export interface RichResponseEnvelopeOptions {
+    submessages?: Record<string, unknown>[];
+    contextInfo?: Record<string, unknown>;
+    unifiedResponse?: Record<string, unknown>;
+    messageType?: number;
+    messageContextInfo?: Record<string, unknown>;
+    extraPayload?: Record<string, unknown>;
+}
+
 export declare const RICH_CONTEXT_PROFILES: Readonly<Record<'legacy' | 'v2' | 'builder', RichContextProfile>>;
 export declare const quotedContext: (quoted?: Record<string, unknown>, options?: QuotedContextOptions) => Record<string, unknown>;
 export declare const buildRichContextInfoCore: (quoted?: Record<string, unknown>, options?: RichContextOptions) => Record<string, unknown>;
+export declare const buildRichResponseEnvelope: (options?: RichResponseEnvelopeOptions) => Record<string, unknown>;
 export declare const tableRowsFromMetadata: (rows: TableMetadataRow[]) => Record<string, unknown>[];
