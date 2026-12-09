@@ -1,0 +1,48 @@
+// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+// Internal rich-message construction primitives. Public builders remain thin compatibility layers.
+
+const RICH_CONTEXT_PROFILES = Object.freeze({
+    legacy: Object.freeze({ botJid: '867051314767696@bot', forwardingScore: 1 }),
+    v2: Object.freeze({ botJid: '259786046210223@bot', forwardingScore: 2 }),
+    builder: Object.freeze({ botJid: '0@bot', forwardingScore: 1 })
+});
+
+const quotedContext = (quoted, { includeQuotedType = false } = {}) => {
+    if (!quoted) return {};
+    const key = quoted.key || {};
+    const context = {
+        stanzaId: key.id || quoted.id,
+        participant: key.participant || quoted.sender || key.remoteJid,
+        quotedMessage: quoted.message ?? quoted
+    };
+    if (includeQuotedType) context.quotedType = 0;
+    return context;
+};
+
+const buildRichContextInfoCore = (quoted, {
+    profile = 'legacy',
+    includeBotMessageSharingInfo = false,
+    includeQuotedType = false,
+    extra = {}
+} = {}) => {
+    const selected = RICH_CONTEXT_PROFILES[profile] || RICH_CONTEXT_PROFILES.legacy;
+    const context = {
+        forwardingScore: selected.forwardingScore,
+        isForwarded: true,
+        forwardedAiBotMessageInfo: { botJid: selected.botJid },
+        forwardOrigin: 4,
+        ...(includeBotMessageSharingInfo
+            ? { botMessageSharingInfo: { botEntryPointOrigin: 1, forwardScore: selected.forwardingScore } }
+            : {}),
+        ...quotedContext(quoted, { includeQuotedType }),
+        ...extra
+    };
+    return context;
+};
+
+const tableRowsFromMetadata = (rows) => rows.map((row) => ({
+    items: row.cells,
+    ...(row.is_header ? { isHeading: true } : {})
+}));
+
+export { RICH_CONTEXT_PROFILES, buildRichContextInfoCore, quotedContext, tableRowsFromMetadata };
