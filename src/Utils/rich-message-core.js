@@ -22,15 +22,20 @@ const quotedContext = (quoted, { includeQuotedType = false } = {}) => {
 const buildRichContextInfoCore = (quoted, {
     profile = 'legacy',
     includeBotMessageSharingInfo = false,
+    includeForwardMetadata = true,
     includeQuotedType = false,
     extra = {}
 } = {}) => {
     const selected = RICH_CONTEXT_PROFILES[profile] || RICH_CONTEXT_PROFILES.legacy;
     const context = {
-        forwardingScore: selected.forwardingScore,
-        isForwarded: true,
-        forwardedAiBotMessageInfo: { botJid: selected.botJid },
-        forwardOrigin: 4,
+        ...(includeForwardMetadata
+            ? {
+                forwardingScore: selected.forwardingScore,
+                isForwarded: true,
+                forwardedAiBotMessageInfo: { botJid: selected.botJid },
+                forwardOrigin: 4
+            }
+            : {}),
         ...(includeBotMessageSharingInfo
             ? { botMessageSharingInfo: { botEntryPointOrigin: 1, forwardScore: selected.forwardingScore } }
             : {}),

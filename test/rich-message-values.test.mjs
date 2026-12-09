@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { AIRich, Button, Carousel } from '../src/index.js'
-import { generateTableContent, generateTableContentV2 } from '../src/Utils/rich-messages.js'
+import { generateLinkContent, generateLinkContentV2, generateTableContent, generateTableContentV2 } from '../src/Utils/rich-messages.js'
 import { createE2EServer, PEER } from './helpers/peer.mjs'
 
 const e2e = createE2EServer()
@@ -93,6 +93,21 @@ const rich = (message) => message.botForwardedMessage.message.richResponseMessag
 	assert.equal(v2Context.forwardingScore, 2)
 	assert.equal(v2Context.stanzaId, 'Q0001')
 	assert.equal(v2Context.quotedMessage.conversation, 'quoted source')
+
+	const linkV1 = generateLinkContent('Read', [{ url: 'https://example.com', displayName: 'Docs' }], quoted).message
+	const linkV1Context = rich(linkV1).contextInfo
+	assert.equal(linkV1Context.forwardedAiBotMessageInfo.botJid, '867051314767696@bot')
+	assert.equal(linkV1Context.forwardingScore, 3)
+	assert.equal(linkV1Context.stanzaId, 'Q0001')
+	assert.equal(linkV1Context.quotedMessage.conversation, 'quoted source')
+
+	const linkV2 = generateLinkContentV2('Read', [{ url: 'https://example.com', displayName: 'Docs' }], quoted).message
+	const linkV2Context = rich(linkV2).contextInfo
+	assert.equal(linkV2Context.isForwarded, true)
+	assert.equal(linkV2Context.forwardOrigin, 4)
+	assert.equal(linkV2Context.stanzaId, 'Q0001')
+	assert.equal(linkV2Context.quotedMessage.conversation, 'quoted source')
+	assert.equal('forwardingScore' in linkV2Context, false)
 }
 
 // 3 Carousel builder keeps the same card values as the sendMessage path.
