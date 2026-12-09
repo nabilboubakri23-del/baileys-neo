@@ -78,6 +78,8 @@ export const isJidNewsletter = (jid) => jid?.endsWith('@newsletter');
 export const isHostedPnUser = (jid) => jid?.endsWith('@hosted');
 /** is the jid a hosted LID */
 export const isHostedLidUser = (jid) => jid?.endsWith('@hosted.lid');
+/** is the jid valid for LID/PN mapping */
+export const isValidMappingJid = (jid) => isPnUser(jid) || isLidUser(jid) || isHostedPnUser(jid) || isHostedLidUser(jid);
 const botRegexp = /^1313555\d{4}$|^131655500\d{2}$/;
 export const isJidBot = (jid) => jid && botRegexp.test(jid.split('@')[0]) && jid.endsWith('@c.us');
 export const jidNormalizedUser = (jid) => {
