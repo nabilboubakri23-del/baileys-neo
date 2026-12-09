@@ -142,7 +142,7 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
         const user = readString(readByte());
         const device = readInt(2);
         const server = readString(readByte());
-        return `${user}:${device}@${server}`;
+        return jidEncode(user, server, device);
     };
     const readInteropJid = () => {
         const user = readString(readByte());
@@ -156,7 +156,7 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
         catch (err) {
             indexRef.index = beforeServer;
         }
-        return `${integrator}-${user}:${device}@${server}`;
+        return jidEncode(`${integrator}-${user}`, server, device);
     };
     const readString = (tag) => {
         if (tag >= 1 && tag < SINGLE_BYTE_TOKENS.length) {
