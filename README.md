@@ -49,7 +49,7 @@
 
 ## Requirements
 
-- **Node.js 20 or newer** (checked on install).
+- **Node.js 20 or 22** for v2.20 (Node.js 20 is deprecated but remains supported; v3 will require Node.js 22+).
 - An ES module project: `"type": "module"` in your `package.json`, or `.mjs` files.
 - Optional peer dependencies, installed only when you need them: `sharp`, `@napi-rs/image` or `jimp` for images, `audio-decode` for voice-note waveforms, `better-sqlite3` for the SQLite auth state, `link-preview-js` for link previews, and FFmpeg on the `PATH` for video thumbnails.
 

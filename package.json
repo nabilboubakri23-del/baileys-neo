@@ -92,7 +92,7 @@
     "better-sqlite3": ">=11.0.0",
     "jimp": "^1.6.1",
     "link-preview-js": "^3.0.0 || ^4.0.4",
-    "sharp": ">=0.33.0"
+    "sharp": "^0.33.0"
   },
   "peerDependenciesMeta": {
     "@napi-rs/image": {

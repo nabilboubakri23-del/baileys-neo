@@ -44,7 +44,7 @@ The `browser` tuple passed to `makeWASocket` (`[platform, browser, version]`, se
 
 ## Node.js version
 
-Baileys-Neo needs Node.js 20 or newer (`engines`). The check runs once when the package is imported; there is no install script.
+Baileys-Neo v2.20 supports Node.js 20 and Node.js 22. Node.js 20 is deprecated in this policy because upstream support ended in April 2026, but it remains supported for v2 compatibility. CI validates Node.js 20 and Node.js 22. v3 will require Node.js 22 or newer. The package engine remains `>=20.0.0`, and the check runs once when the package is imported; there is no install script.
 
 | Export | Meaning |
 | --- | --- |

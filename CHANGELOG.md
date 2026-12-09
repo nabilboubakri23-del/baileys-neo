@@ -6,6 +6,8 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+- Step 4: Core Independence Inventory complete, no code deletion.
+
 ## 2.20.0
 
 Released by NABIL (NEO) on 2026-12-09: `Rich`, the one way to build a message (PR #65), and hosted LID mapping identity (PR #60).
