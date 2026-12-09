@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom, boomify } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { Mutex } from 'async-mutex';
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'fs/promises';
 import { join } from 'path';
@@ -13,14 +13,13 @@ import { resolveAuthCipher } from './auth-encryption.js';
  * crash mid-rewrite. The original parse error is attached via `cause` and the
  * offending path is exposed so operators can recover the file.
  */
-// Baileys-Neo (NABIL): library errors are Boom errors (statusCode 422, via boomify so the subclass survives); name and fields are unchanged
-export class AuthFileCorruptError extends Error {
+// Baileys-Neo (NABIL): library errors are Rift errors (still Boom-compatible); name and fields are unchanged
+export class AuthFileCorruptError extends Rift {
     constructor(path, cause) {
-        super(`Auth file is corrupt or unreadable: ${path}`);
+        super('AUTH_STATE_CORRUPT', { message: `Auth file is corrupt or unreadable: ${path}`, cause, data: { path } });
         this.name = 'AuthFileCorruptError';
         this.path = path;
         this.cause = cause;
-        boomify(this, { statusCode: 422 });
     }
 }
 // One mutex per file path. The map is pruned on every release so a long-lived
@@ -234,7 +233,7 @@ export const useMultiFileAuthState = async (folder, options = {}) => {
     const folderInfo = await stat(folder).catch(() => { });
     if (folderInfo) {
         if (!folderInfo.isDirectory()) {
-            throw new Boom(`found something that is not a directory at ${folder}, either delete it or specify a different location`, { statusCode: 409 });
+            throw new Rift(`found something that is not a directory at ${folder}, either delete it or specify a different location`, { statusCode: 409 });
         }
     }
     else {

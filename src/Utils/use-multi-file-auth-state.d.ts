@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { Boom } from '@hapi/boom';
+import type { Rift } from '../Rift/index.js';
 import type { AuthenticationState } from '../Types/index.js';
 import type { AuthEncryptionOptions } from './auth-encryption.js';
 /**
@@ -8,7 +8,7 @@ import type { AuthEncryptionOptions } from './auth-encryption.js';
  * crash mid-rewrite. The original parse error is attached via `cause` and the
  * offending path is exposed so operators can recover the file.
  */
-export declare class AuthFileCorruptError extends Boom {
+export declare class AuthFileCorruptError extends Rift {
     readonly path: string;
     readonly cause: unknown;
     constructor(path: string, cause: unknown);

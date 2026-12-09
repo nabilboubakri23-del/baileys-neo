@@ -23,6 +23,7 @@
 | --- | --- |
 | **Interactive messages** | Native flow buttons, lists, carousels, albums, events, polls, payments and products through `sendMessage`. |
 | **Rich** | `Rich.text()`, `Rich.image()`, `Rich.buttons()`, `Rich.carousel()`, `Rich.ai.table()` ...: one validated builder for every message type, sent with `sock.sendMessage`. See the [Rich reference](docs/api/rich.md). |
+| **Rift errors** | Every error has a stable `code`, `retryable` and `retryAfter`, the `jid` and `sessionId` it happened to and the exact `disconnectReason`, with `toString()` and `toJSON()`. Boom-compatible. See [Errors](docs/api/errors.md). |
 | **Plugin Architecture** | `registerPlugin()` adds modules without touching the library, with a clear lifecycle, dependencies, isolation and automatic cleanup. |
 | **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses with `Rich.ai`. |
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
@@ -41,7 +42,7 @@
 - **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp) · [Keep in Chat](#keep-in-chat) · [Payment Invitation](#payment-invitation) · [Invoice](#invoice) · [Flow Reply Helpers](#flow-reply-helpers)
 - **Core Modules:** [Rich](#rich) · [Message Compatibility Layer](#message-compatibility-layer-deprecated) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
-- **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md) · [Channels](docs/api/channels.md) · [Media](docs/api/media.md) · [Authentication](docs/api/auth.md) · [Database](docs/api/database.md) · [Interactive](docs/api/interactive.md) · [Plugins](docs/api/plugins.md) · [Monitoring](docs/api/monitoring.md) · [Advanced](docs/api/advanced.md) · [Compatibility](docs/api/compatibility.md)
+- **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md) · [Channels](docs/api/channels.md) · [Media](docs/api/media.md) · [Authentication](docs/api/auth.md) · [Database](docs/api/database.md) · [Interactive](docs/api/interactive.md) · [Plugins](docs/api/plugins.md) · [Monitoring](docs/api/monitoring.md) · [Advanced](docs/api/advanced.md) · [Compatibility](docs/api/compatibility.md) · [Errors](docs/api/errors.md)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
 - **Project:** [Feature Inventory](docs/FEATURES.md) · [Changelog](CHANGELOG.md) · [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
 
@@ -1856,26 +1857,38 @@ The package `exports` map defines what can be imported:
 
 ### Errors
 
-Every error Baileys-Neo throws is a [Boom](https://hapi.dev/module/boom/) error. `error.isBoom` is `true` and `error.output.statusCode` says what went wrong; `error.message` is unchanged.
+Every error Baileys-Neo throws is a **Rift**: a stable `code`, a `statusCode`, `retryable` and `retryAfter`, the `jid` and `sessionId` it happened to, and the `disconnectReason` when WhatsApp ended the connection. The full catalog and API are in [Errors](docs/api/errors.md).
 
-| Status | Meaning |
-| --- | --- |
-| 400 | Invalid argument from the caller; the message names the method and the argument |
-| 403 | Not allowed: a plugin without the permission, or the server refusing (not an admin, for example) |
-| 404 | A session, key, record or remote item was not found |
-| 408 | Timed out: a query, a plugin hook, FFmpeg |
-| 409 | Conflict: already registered, already paired, already running, or a path of the wrong kind |
-| 413 | Media above a configured size limit |
-| 422 | Malformed protocol, crypto or auth data (`AuthDecryptError`, `AuthFileCorruptError`, `LTHashMismatchError`), or a server answer without the expected data |
-| 424 | A plugin dependency failed |
-| 428 | Precondition not met: a socket that is not open, or a session that is not paired |
-| 499 | Cancelled by the caller (an aborted FFmpeg run, a cancelled query) |
-| 501 | Missing optional dependency or unsupported runtime; the message names the package |
-| 502, 504 | Media server failure or upload timeout |
+```js
+import { Rift } from 'baileys-neo'
 
-An error the WhatsApp server returns keeps the server's own code as its status when it is an HTTP code (403, 404, 406, 409 …), and 500 otherwise; `error.data` holds the raw code. The reference pages in [`docs/api/`](docs/api/README.md) list the errors of each method.
+const sock = makeWASocket({ auth: state, sessionId: 'bot-1' })
+sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+    if (connection !== 'close') return
+    const error = Rift.from(lastDisconnect?.error)
+    console.log(String(error))   // Rift [LOGGED_OUT 401] ... (jid=..., session=bot-1, reason=loggedOut, retryable=false)
+    if (error.retryable) setTimeout(start, error.retryAfter ?? 1000)
+})
+```
 
-Connection errors keep their `DisconnectReason` status codes. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` are still recognised with `instanceof`. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown.
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `BAD_REQUEST` | 400 | Invalid argument from the caller; the message names the method and the argument |
+| `LOGGED_OUT`, `SESSION_CLOSED` | 401 | The device was logged out; pair again |
+| `FORBIDDEN` | 403 | Not allowed: a plugin without the permission, or the server refusing |
+| `NOT_FOUND` | 404 | A session, key, record or remote item was not found |
+| `TIMED_OUT`, `CONNECTION_LOST` | 408 | A query or the connection timed out |
+| `CONFLICT` | 409 | Already registered, paired or running |
+| `PAYLOAD_TOO_LARGE` | 413 | Media above a configured size limit |
+| `UNPROCESSABLE`, `DECRYPTION_FAILED`, `AUTH_STATE_CORRUPT`, `APP_STATE_MISMATCH` | 422 | Malformed protocol, crypto or auth data |
+| `CONNECTION_CLOSED` | 428 | A socket that is not open, or a session that is not paired |
+| `CONNECTION_REPLACED` | 440 | Another client took over the session |
+| `CANCELLED` | 499 | Cancelled by the caller |
+| `NOT_IMPLEMENTED` | 501 | Missing optional dependency or unsupported runtime |
+| `BAD_GATEWAY` | 502 | Media server failure |
+| `RESTART_REQUIRED` | 515 | Reconnect now (after pairing) |
+
+Code written for Boom keeps working: `error.isBoom`, `error.output.statusCode`, `instanceof Boom` and `Boom.isBoom()`. An error the WhatsApp server returns keeps the server's own code as its status when it is an HTTP code, and `error.data` holds the raw code. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` extend Rift and are still recognised with `instanceof`. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown.
 
 ---
 

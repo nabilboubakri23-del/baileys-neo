@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { promisify } from 'util';
 import { inflate } from 'zlib';
 import * as constants from './constants.js';
@@ -19,7 +19,7 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
     const { DOUBLE_BYTE_TOKENS, SINGLE_BYTE_TOKENS, TAGS } = opts;
     const checkEOS = (length) => {
         if (indexRef.index + length > buffer.length) {
-            throw new Boom('end of stream', { statusCode: 422 });
+            throw new Rift('end of stream', { statusCode: 422 });
         }
     };
     const next = () => {
@@ -57,7 +57,7 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
         if (value >= 0 && value < 16) {
             return value < 10 ? '0'.charCodeAt(0) + value : 'A'.charCodeAt(0) + value - 10;
         }
-        throw new Boom('invalid hex: ' + value, { statusCode: 422 });
+        throw new Rift('invalid hex: ' + value, { statusCode: 422 });
     };
     const unpackNibble = (value) => {
         if (value >= 0 && value <= 9) {
@@ -71,7 +71,7 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
             case 15:
                 return '\0'.charCodeAt(0);
             default:
-                throw new Boom('invalid nibble: ' + value, { statusCode: 422 });
+                throw new Rift('invalid nibble: ' + value, { statusCode: 422 });
         }
     };
     const unpackByte = (tag, value) => {
@@ -82,7 +82,7 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
             return unpackHex(value);
         }
         else {
-            throw new Boom('unknown tag: ' + tag, { statusCode: 422 });
+            throw new Rift('unknown tag: ' + tag, { statusCode: 422 });
         }
     };
     const readPacked8 = (tag) => {
@@ -110,7 +110,7 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
             case TAGS.LIST_16:
                 return readInt(2);
             default:
-                throw new Boom('invalid tag for list size: ' + tag, { statusCode: 422 });
+                throw new Rift('invalid tag for list size: ' + tag, { statusCode: 422 });
         }
     };
     const readJidPair = () => {
@@ -119,7 +119,7 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
         if (j) {
             return (i || '') + '@' + j;
         }
-        throw new Boom('invalid jid pair: ' + i + ', ' + j, { statusCode: 422 });
+        throw new Rift('invalid jid pair: ' + i + ', ' + j, { statusCode: 422 });
     };
     const readAdJid = () => {
         const rawDomainType = readByte();
@@ -188,7 +188,7 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
             case TAGS.NIBBLE_8:
                 return readPacked8(tag);
             default:
-                throw new Boom('invalid string with tag: ' + tag, { statusCode: 422 });
+                throw new Rift('invalid string with tag: ' + tag, { statusCode: 422 });
         }
     };
     const readList = (tag) => {
@@ -202,23 +202,23 @@ export const decodeDecompressedBinaryNode = (buffer, opts, indexRef = { index: 0
     const getTokenDouble = (index1, index2) => {
         const dict = DOUBLE_BYTE_TOKENS[index1];
         if (!dict) {
-            throw new Boom(`Invalid double token dict (${index1})`, { statusCode: 422 });
+            throw new Rift(`Invalid double token dict (${index1})`, { statusCode: 422 });
         }
         const value = dict[index2];
         if (typeof value === 'undefined') {
-            throw new Boom(`Invalid double token (${index2})`, { statusCode: 422 });
+            throw new Rift(`Invalid double token (${index2})`, { statusCode: 422 });
         }
         return value;
     };
     const listSize = readListSize(readByte());
     const header = readString(readByte());
     if (!listSize || !header.length) {
-        throw new Boom('invalid node', { statusCode: 422 });
+        throw new Rift('invalid node', { statusCode: 422 });
     }
     const attrs = {};
     let data;
     if (listSize === 0 || !header) {
-        throw new Boom('invalid node', { statusCode: 422 });
+        throw new Rift('invalid node', { statusCode: 422 });
     }
     // read the attributes in
     const attributesLength = (listSize - 1) >> 1;

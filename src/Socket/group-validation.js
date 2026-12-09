@@ -2,10 +2,10 @@
  * Baileys-Neo group and community argument checks.
  * Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
  *
- * Each check throws a 400 Boom that names the method and the argument, so a wrong call fails
+ * Each check throws a 400 Rift that names the method and the argument, so a wrong call fails
  * before a stanza is sent instead of coming back as an unexplained server error.
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, isLidUser, isPnUser, jidDecode } from '../WABinary/index.js';
 export const PARTICIPANT_ACTIONS = ['add', 'remove', 'promote', 'demote'];
 export const REQUEST_ACTIONS = ['approve', 'reject'];
@@ -13,7 +13,7 @@ export const GROUP_SETTINGS = ['announcement', 'not_announcement', 'locked', 'un
 export const MEMBER_ADD_MODES = ['admin_add', 'all_member_add'];
 export const JOIN_APPROVAL_MODES = ['on', 'off'];
 const fail = (method, message) => {
-    throw new Boom(`${method}: ${message}`, { statusCode: 400 });
+    throw new Rift(`${method}: ${message}`, { statusCode: 400 });
 };
 /** A group jid (`...@g.us`). */
 export const assertGroupJid = (method, jid, name = 'jid') => {

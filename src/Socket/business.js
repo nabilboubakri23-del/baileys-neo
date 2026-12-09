@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { getRawMediaUploadData } from '../Utils/index.js';
 import { parseCatalogNode, parseCollectionsNode, parseOrderDetailsNode, parseProductNode, toProductNode, uploadingNecessaryImagesOfProduct } from '../Utils/business.js';
 import { jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary/index.js';
@@ -11,13 +11,13 @@ export const makeBusinessSocket = (config) => {
     const updateBussinesProfile = async (args) => {
         // Baileys-Neo (NABIL): argument checks (400) before anything is sent
         if (!args || typeof args !== 'object') {
-            throw new Boom('updateBussinesProfile: the profile fields must be an object', { statusCode: 400 });
+            throw new Rift('updateBussinesProfile: the profile fields must be an object', { statusCode: 400 });
         }
         if (args.websites !== undefined && !Array.isArray(args.websites)) {
-            throw new Boom('updateBussinesProfile: websites must be an array of URLs', { statusCode: 400 });
+            throw new Rift('updateBussinesProfile: websites must be an array of URLs', { statusCode: 400 });
         }
         if (args.hours !== undefined && (!args.hours?.timezone || !Array.isArray(args.hours.days))) {
-            throw new Boom('updateBussinesProfile: hours must be { timezone, days: [{ day, mode, openTimeInMinutes?, closeTimeInMinutes? }] }', { statusCode: 400 });
+            throw new Rift('updateBussinesProfile: hours must be { timezone, days: [{ day, mode, openTimeInMinutes?, closeTimeInMinutes? }] }', { statusCode: 400 });
         }
         const node = [];
         const simpleFields = ['address', 'email', 'description'];
@@ -83,7 +83,7 @@ export const makeBusinessSocket = (config) => {
     };
     const updateCoverPhoto = async (photo) => {
         if (!photo) {
-            throw new Boom('updateCoverPhoto: the photo is required (buffer, stream or { url })', { statusCode: 400 });
+            throw new Rift('updateCoverPhoto: the photo is required (buffer, stream or { url })', { statusCode: 400 });
         }
         const { fileSha256, filePath } = await getRawMediaUploadData(photo, 'biz-cover-photo');
         const fileSha256B64 = fileSha256.toString('base64');
@@ -118,7 +118,7 @@ export const makeBusinessSocket = (config) => {
     };
     const removeCoverPhoto = async (id) => {
         if (id === undefined || id === null || id === '') {
-            throw new Boom('removeCoverPhoto: the cover photo id (returned by updateCoverPhoto) is required', { statusCode: 400 });
+            throw new Rift('removeCoverPhoto: the cover photo id (returned by updateCoverPhoto) is required', { statusCode: 400 });
         }
         id = String(id);
         return await query({
@@ -148,7 +148,7 @@ export const makeBusinessSocket = (config) => {
     const getCatalog = async ({ jid, limit, cursor } = {}) => {
         jid = jidNormalizedUser(jid || authState.creds.me?.id);
         if (!jid) {
-            throw new Boom('getCatalog: pass the business jid, or pair the socket to read your own catalog', { statusCode: 400 });
+            throw new Rift('getCatalog: pass the business jid, or pair the socket to read your own catalog', { statusCode: 400 });
         }
         const queryParamNodes = [
             {
@@ -197,7 +197,7 @@ export const makeBusinessSocket = (config) => {
     const getCollections = async (jid, limit = 51) => {
         jid = jidNormalizedUser(jid || authState.creds.me?.id);
         if (!jid) {
-            throw new Boom('getCollections: pass the business jid, or pair the socket to read your own collections', { statusCode: 400 });
+            throw new Rift('getCollections: pass the business jid, or pair the socket to read your own collections', { statusCode: 400 });
         }
         const result = await query({
             tag: 'iq',
@@ -242,7 +242,7 @@ export const makeBusinessSocket = (config) => {
     };
     const getOrderDetails = async (orderId, tokenBase64) => {
         if (!orderId || !tokenBase64) {
-            throw new Boom('getOrderDetails: the order id and its token (from the order message) are required', { statusCode: 400 });
+            throw new Rift('getOrderDetails: the order id and its token (from the order message) are required', { statusCode: 400 });
         }
         const result = await query({
             tag: 'iq',
@@ -289,7 +289,7 @@ export const makeBusinessSocket = (config) => {
     };
     const productUpdate = async (productId, update) => {
         if (!productId || !update || typeof update !== 'object') {
-            throw new Boom('productUpdate: the product id and the fields to change are required', { statusCode: 400 });
+            throw new Rift('productUpdate: the product id and the fields to change are required', { statusCode: 400 });
         }
         update = await uploadingNecessaryImagesOfProduct(update, waUploadToServer);
         const editNode = toProductNode(productId, update);
@@ -326,7 +326,7 @@ export const makeBusinessSocket = (config) => {
     };
     const productCreate = async (create) => {
         if (!create || typeof create !== 'object' || !create.name) {
-            throw new Boom('productCreate: the product needs at least a name', { statusCode: 400 });
+            throw new Rift('productCreate: the product needs at least a name', { statusCode: 400 });
         }
         // ensure isHidden is defined, on a copy: the caller's object is not changed
         create = { ...create, isHidden: !!create.isHidden };
@@ -365,7 +365,7 @@ export const makeBusinessSocket = (config) => {
     };
     const productDelete = async (productIds) => {
         if (!Array.isArray(productIds) || productIds.length === 0 || productIds.some(id => typeof id !== 'string' || !id)) {
-            throw new Boom('productDelete: productIds must be a non-empty array of product ids', { statusCode: 400 });
+            throw new Rift('productDelete: productIds must be a non-empty array of product ids', { statusCode: 400 });
         }
         const result = await query({
             tag: 'iq',

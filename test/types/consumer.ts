@@ -397,10 +397,20 @@ void bizType;
 const missingMedia: number[] = getCarouselCardsWithoutMedia([{ header: { imageMessage: {} } }]);
 void missingMedia;
 
-// Baileys-Neo errors are Boom errors
-import type { Boom as BoomError } from '@hapi/boom';
-const decryptError: BoomError = new AuthDecryptError('wrong key');
+// Baileys-Neo errors are Rift errors: a stable code, retry advice, Boom-style output for old code
+import { Rift } from '../../src/index.js';
+import type { RiftCode, RiftJSON } from '../../src/index.js';
+const decryptError: Rift = new AuthDecryptError('wrong key');
 void decryptError.output.statusCode;
+const decryptCode: RiftCode | string = decryptError.code;
+void decryptCode;
+const closed = Rift.from(new Error('x'), { jid: '1@s.whatsapp.net', sessionId: 'bot-1', disconnect: true });
+const closedJson: RiftJSON = closed.toJSON();
+const shouldRetry: boolean = closed.retryable && Rift.shouldReconnect(closed) && closed.is('CONNECTION_CLOSED', 'LOGGED_OUT');
+void closedJson; void shouldRetry;
+const loggedOut = new Rift('LOGGED_OUT', { jid: '1@s.whatsapp.net' });
+const reason: string | undefined = loggedOut.disconnectReason;
+void reason;
 
 // Baileys-Neo (NABIL): Phase 3.3, precise types: no `any` in the results, and each socket layer
 // builds on the one below it

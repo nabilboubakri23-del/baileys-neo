@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 import { WAMessageAddressingMode, WAMessageStubType } from '../Types/index.js';
 import { generateMessageIDV2, unixTimestampSeconds } from '../Utils/index.js';
@@ -192,7 +192,7 @@ export const makeGroupsSocket = (config) => {
         groupUpdateDescription: async (jid, description) => {
             assertGroupJid('groupUpdateDescription', jid);
             if (description !== undefined && typeof description !== 'string') {
-                throw new Boom('groupUpdateDescription: description must be a string, or empty to remove it', { statusCode: 400 });
+                throw new Rift('groupUpdateDescription: description must be a string, or empty to remove it', { statusCode: 400 });
             }
             const metadata = await groupMetadata(jid);
             const prev = metadata.descId ?? null;
@@ -247,7 +247,7 @@ export const makeGroupsSocket = (config) => {
         groupAcceptInviteV4: ev.createBufferedFunction(async (key, inviteMessage) => {
             key = typeof key === 'string' ? { remoteJid: key } : key;
             if (!key?.remoteJid) {
-                throw new Boom('groupAcceptInviteV4: key must be the invite message key or the inviter jid', { statusCode: 400 });
+                throw new Rift('groupAcceptInviteV4: key must be the invite message key or the inviter jid', { statusCode: 400 });
             }
             assertInviteMessage('groupAcceptInviteV4', inviteMessage);
             const results = await groupQuery(inviteMessage.groupJid, 'set', [
@@ -335,12 +335,12 @@ export const extractGroupMetadata = (result) => {
         if (errorNode) {
             const code = errorNode.attrs.code ? +errorNode.attrs.code : 500;
             const text = errorNode.attrs.text || 'group metadata query failed';
-            throw new Boom(text, { statusCode: code, data: errorNode });
+            throw new Rift(text, { statusCode: code, data: errorNode });
         }
-        throw new Boom('Invalid group metadata response: missing <group> node', { statusCode: 422, data: result });
+        throw new Rift('Invalid group metadata response: missing <group> node', { statusCode: 422, data: result });
     }
     if (!group.attrs.id) {
-        throw new Boom('Invalid group metadata response: missing group id', { statusCode: 422, data: group });
+        throw new Rift('Invalid group metadata response: missing group id', { statusCode: 422, data: group });
     }
     const descChild = getBinaryNodeChild(group, 'description');
     let desc;

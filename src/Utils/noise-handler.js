@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { NoiseSession } from '@whiskeysockets/baileys-core';
 import { Mutex } from 'async-mutex';
 import { proto } from 'protococktail';
@@ -13,7 +13,7 @@ export const __testOnly_ivForCounter = (counter) => {
     new DataView(iv.buffer).setUint32(8, counter);
     return iv;
 };
-const invalidCertificate = (message) => new Boom(message, { statusCode: 400 });
+const invalidCertificate = (message) => new Rift(message, { statusCode: 400 });
 const parseNoiseCertificate = (cert, name) => {
     if (!cert?.details?.length || !cert?.signature?.length) {
         throw invalidCertificate(`invalid noise ${name} certificate`);
@@ -44,7 +44,7 @@ const parseNoiseCertificate = (cert, name) => {
  * - the leaf is issued (issuer serial) and signed by the intermediate,
  * - the leaf key is the server static key from this handshake.
  * Without the last check a valid chain could be replayed next to any other static key.
- * Throws a Boom with status 400 when any check fails.
+ * Throws a 400 Rift when any check fails.
  */
 export const verifyNoiseCertificateChain = (certChain, serverStaticKey, root = { publicKey: WA_CERT_DETAILS.PUBLIC_KEY, serial: WA_CERT_DETAILS.SERIAL }) => {
     let decoded;
@@ -77,7 +77,7 @@ const runNoise = (operation) => {
         return operation();
     }
     catch (error) {
-        throw error instanceof Error ? error : new Boom(String(error), { statusCode: 500 });
+        throw error instanceof Error ? error : new Rift(String(error), { statusCode: 500 });
     }
 };
 export const makeNoiseHandler = ({ keyPair: { private: privateKey, public: publicKey }, NOISE_HEADER, logger, routingInfo, certificateRoot }) => {
@@ -117,7 +117,7 @@ export const makeNoiseHandler = ({ keyPair: { private: privateKey, public: publi
         }),
         processHandshake: ({ serverHello }, noiseKey) => {
             if (!serverHello?.ephemeral?.length || !serverHello.static?.length || !serverHello.payload?.length) {
-                throw new Boom('invalid noise server hello', { statusCode: 400 });
+                throw new Rift('invalid noise server hello', { statusCode: 400 });
             }
             authenticate(serverHello.ephemeral);
             mixIntoKey(Curve.sharedKey(privateKey, serverHello.ephemeral));

@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import EventEmitter from 'events';
 import { WAMessageStatus } from '../Types/index.js';
 import { trimUndefined } from './generics.js';
@@ -511,7 +511,7 @@ eventData, logger) {
             }
             break;
         default:
-            throw new Boom(`"${event}" cannot be buffered`, { statusCode: 400 });
+            throw new Rift(`"${event}" cannot be buffered`, { statusCode: 400 });
     }
     function absorbingChatUpdate(existing) {
         const chatId = existing.id || '';

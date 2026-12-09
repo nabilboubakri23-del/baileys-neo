@@ -6,7 +6,7 @@
  * Content shape is what makeStickerPack() returns:
  *   { stickerPack: { name, publisher, description, packId?, stickers: [{ sticker, emojis, accessibilityLabel, isLottie? }], cover } }
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { promises as fs } from 'fs';
 import { proto } from 'protococktail';
 import { isJidNewsletter } from '../WABinary/index.js';
@@ -47,7 +47,7 @@ const toWebP = async (buffer) => {
     if (lib.image) {
         return new lib.image.Transformer(buffer).resize(512, 512, lib.image.ResizeFilterType.Lanczos3, lib.image.ResizeFit.Inside).webp(80);
     }
-    throw new Boom('Converting stickers to WebP needs sharp or @napi-rs/image (or pass WebP stickers)', { statusCode: 400 });
+    throw new Rift('Converting stickers to WebP needs sharp or @napi-rs/image (or pass WebP stickers)', { statusCode: 400 });
 };
 
 const toThumbnail = async (buffer) => {
@@ -84,10 +84,10 @@ const uploadFile = async (buffer, mediaType, { isNewsletter, mediaKey, options }
  */
 export const prepareStickerPackMessage = async (pack, options) => {
     const { name, publisher = '', description = '', packId, stickers = [], cover } = pack || {};
-    if (!name) throw new Boom('Sticker pack needs a name', { statusCode: 400 });
-    if (!stickers.length) throw new Boom('Sticker pack needs at least one sticker', { statusCode: 400 });
+    if (!name) throw new Rift('Sticker pack needs a name', { statusCode: 400 });
+    if (!stickers.length) throw new Rift('Sticker pack needs at least one sticker', { statusCode: 400 });
     if (stickers.length > STICKER_PACK_MAX_STICKERS) {
-        throw new Boom(`Sticker pack holds at most ${STICKER_PACK_MAX_STICKERS} stickers`, { statusCode: 400 });
+        throw new Rift(`Sticker pack holds at most ${STICKER_PACK_MAX_STICKERS} stickers`, { statusCode: 400 });
     }
     const isNewsletter = !!options.jid && isJidNewsletter(options.jid);
     const stickerPackId = packId || generateMessageIDV2();
@@ -98,7 +98,7 @@ export const prepareStickerPackMessage = async (pack, options) => {
         const source = await readMedia(entry.sticker ?? entry.data);
         const webp = await toWebP(source);
         if (webp.length > MAX_STICKER_BYTES) {
-            throw new Boom(`Sticker ${index} is larger than 1 MB`, { statusCode: 400 });
+            throw new Rift(`Sticker ${index} is larger than 1 MB`, { statusCode: 400 });
         }
         const fileName = `${sha256(webp).toString('base64').replace(/\//g, '-')}.webp`;
         files[index] = { name: fileName, data: webp };

@@ -12,7 +12,7 @@ export declare const __testOnly_ivForCounter: (counter: number) => Uint8Array;
  * - the leaf is issued (issuer serial) and signed by the intermediate,
  * - the leaf key is the server static key from this handshake.
  * Without the last check a valid chain could be replayed next to any other static key.
- * Throws a Boom with status 400 when any check fails.
+ * Throws a 400 Rift when any check fails.
  */
 export declare const verifyNoiseCertificateChain: (certChain: Uint8Array, serverStaticKey: Uint8Array, root?: NoiseCertificateRoot) => void;
 type OnNoiseFrame = (frame: Uint8Array | BinaryNode) => void;

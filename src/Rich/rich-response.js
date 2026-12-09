@@ -35,7 +35,7 @@ const optionsOf = (kind, options) => {
 };
 
 /**
- * Runs a generator and reports every failure as a 400 Boom naming the Rich builder, so a bad
+ * Runs a generator and reports every failure as a 400 Rift naming the Rich builder, so a bad
  * field never surfaces as a TypeError from deep inside the rich-message core.
  */
 const generate = (kind, fields, quoted) => {

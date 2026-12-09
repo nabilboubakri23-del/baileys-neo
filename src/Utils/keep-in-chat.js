@@ -12,14 +12,14 @@
  * Received keeps are emitted as `messages.update` with `update.keepInChat`, using the
  * `proto.KeepInChat` shape that WhatsApp stores on `WebMessageInfo.keepInChat`.
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 
 export const KeepType = proto.KeepType;
 
 const assertKey = (key) => {
     if (!key || typeof key !== 'object' || !key.id || !key.remoteJid) {
-        throw new Boom('keepInChat needs the key of the target message (id and remoteJid)', { statusCode: 400 });
+        throw new Rift('keepInChat needs the key of the target message (id and remoteJid)', { statusCode: 400 });
     }
 };
 

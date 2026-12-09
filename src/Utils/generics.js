@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { createHash, randomBytes } from 'crypto';
 import { proto } from 'protococktail';
 const baileysVersion = [2, 3000, 1057620564];
@@ -44,11 +44,11 @@ export const writeRandomPadMax16 = (msg) => {
 export const unpadRandomMax16 = (e) => {
     const t = new Uint8Array(e);
     if (0 === t.length) {
-        throw new Boom('unpadPkcs7 given empty bytes', { statusCode: 422 });
+        throw new Rift('unpadPkcs7 given empty bytes', { statusCode: 422 });
     }
     var r = t[t.length - 1];
     if (r > t.length) {
-        throw new Boom(`unpad given ${t.length} bytes, but pad is ${r}`, { statusCode: 422 });
+        throw new Rift(`unpad given ${t.length} bytes, but pad is ${r}`, { statusCode: 422 });
     }
     return new Uint8Array(t.buffer, t.byteOffset, t.length - r);
 };
@@ -102,7 +102,7 @@ export const delayCancellable = (ms) => {
     });
     const cancel = () => {
         clearTimeout(timeout);
-        reject(new Boom('Cancelled', {
+        reject(new Rift('Cancelled', {
             statusCode: 500,
             data: {
                 stack
@@ -120,7 +120,7 @@ export async function promiseTimeout(ms, promise) {
     const { delay, cancel } = delayCancellable(ms);
     const p = new Promise((resolve, reject) => {
         delay
-            .then(() => reject(new Boom('Timed Out', {
+            .then(() => reject(new Rift('Timed Out', {
             statusCode: DisconnectReason.timedOut,
             data: {
                 stack
@@ -157,7 +157,7 @@ export function bindWaitForEvent(ev, event) {
         await promiseTimeout(timeoutMs, (resolve, reject) => {
             closeListener = ({ connection, lastDisconnect }) => {
                 if (connection === 'close') {
-                    reject(lastDisconnect?.error || new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
+                    reject(lastDisconnect?.error || new Rift('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
                 }
             };
             ev.on('connection.update', closeListener);
@@ -187,7 +187,7 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
             headers: options.headers
         });
         if (!response.ok) {
-            throw new Boom(`Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status });
+            throw new Rift(`Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status });
         }
         const text = await response.text();
         // Baileys-Neo (NABIL): search the whole file; a fixed line number breaks on any upstream edit
@@ -200,7 +200,7 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
             };
         }
         else {
-            throw new Boom('Could not parse version from Defaults/index.ts', { statusCode: 500 });
+            throw new Rift('Could not parse version from Defaults/index.ts', { statusCode: 500 });
         }
     }
     catch (error) {
@@ -219,13 +219,13 @@ export const fetchLatestWaWebVersion = async (options = {}) => {
     try {
         const { response, version } = await requestWaWebVersion(options);
         if (!response.ok) {
-            throw new Boom(`Failed to fetch sw.js: ${response.statusText}`, { statusCode: response.status });
+            throw new Rift(`Failed to fetch sw.js: ${response.statusText}`, { statusCode: response.status });
         }
         if (!version) {
             return {
                 version: baileysVersion,
                 isLatest: false,
-                error: new Boom('Could not find client revision in the fetched content', { statusCode: 422 })
+                error: new Rift('Could not find client revision in the fetched content', { statusCode: 422 })
             };
         }
         return {

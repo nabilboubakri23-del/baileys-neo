@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { Boom } from '@hapi/boom';
+import type { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 /**
  * Thrown when a patch's local and server LTHash MACs differ.
@@ -7,7 +7,7 @@ import { proto } from 'protococktail';
  * `decodePatches` throws this error so the caller can recover by resyncing the
  * collection from a snapshot.
  */
-export declare class LTHashMismatchError extends Boom {
+export declare class LTHashMismatchError extends Rift {
     readonly patchName: string;
     readonly version: number;
     constructor(patchName: string, version: number);

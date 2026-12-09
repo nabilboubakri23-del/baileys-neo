@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 import { WAMessageStubType } from '../Types/index.js';
 import { getContentType, normalizeMessageContent } from '../Utils/messages.js';
@@ -155,14 +155,14 @@ export const shouldIncrementChatUnread = (message) => !message.key.fromMe && !me
  */
 export const getChatId = ({ remoteJid, participant, fromMe }) => {
     if (!remoteJid) {
-        throw new Boom('Cannot derive chat id: message key is missing remoteJid', {
+        throw new Rift('Cannot derive chat id: message key is missing remoteJid', {
             statusCode: 400,
             data: { remoteJid, participant, fromMe }
         });
     }
     if (isJidBroadcast(remoteJid) && !isJidStatusBroadcast(remoteJid) && !fromMe) {
         if (!participant) {
-            throw new Boom('Cannot derive chat id: broadcast message key is missing participant', {
+            throw new Rift('Cannot derive chat id: broadcast message key is missing participant', {
                 statusCode: 400,
                 data: { remoteJid, fromMe }
             });

@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 // some extra useful utilities
 const indexCache = new WeakMap();
@@ -61,7 +61,7 @@ export const assertNodeErrorFree = (node) => {
         const code = +errNode.attrs.code;
         // Baileys-Neo (NABIL): keep the server's code as the status so callers can tell 404 from 403
         const statusCode = code >= 400 && code < 600 ? code : 500;
-        throw new Boom(errNode.attrs.text || 'Unknown error', { statusCode, data: code });
+        throw new Rift(errNode.attrs.text || 'Unknown error', { statusCode, data: code });
     }
 };
 export const reduceBinaryNodeToDictionary = (node, tag) => {

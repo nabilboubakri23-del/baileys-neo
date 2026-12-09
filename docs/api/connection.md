@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Socket lifecycle, pairing, reconnection and session events. Every API on this page is covered by `test/connection-api.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors).
+Socket lifecycle, pairing, reconnection and session events. Every API on this page is covered by `test/connection-api.test.mjs`. Errors are Rift errors: `lastDisconnect.error` carries the code, `retryable`, the account, the `sessionId` and the `disconnectReason` (see [Errors](errors.md)).
 
 - [Creating a socket](#creating-a-socket): `makeWASocket`, `Browsers`
 - [Lifecycle](#lifecycle): `connect`, `disconnect`, `destroy`, `end`, `logout`, `getStatus`
@@ -32,6 +32,7 @@ Creates a socket. Only `auth` is required; every other option has a default.
 | `keepAliveIntervalMs` | `30000` | Ping interval; a connection silent for longer than this plus 5 s is closed with `connectionLost` |
 | `qrTimeout` | 60 s for the first QR, 20 s after | Lifetime of each QR code; a value applies to every QR |
 | `logger` | pino | Any logger with `trace`, `debug`, `info`, `warn`, `error` and `child` |
+| `sessionId` | none | A name for this session, carried by every connection error as `Rift.sessionId` (useful with several sessions in one process) |
 
 Returns the socket. With `autoConnect: true` the connection starts at once and a closed socket cannot be reused: create a new one. With `autoConnect: false`, the socket stays usable after a disconnect.
 

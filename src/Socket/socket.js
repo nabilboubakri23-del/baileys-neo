@@ -1,5 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { randomBytes } from 'crypto';
 import { proto } from 'protococktail';
 import { URL } from 'url';
@@ -9,7 +10,7 @@ import { QueryIds, ReachoutTimelockEnforcementType } from '../Types/index.js';
 import { DisconnectReason, XWAPaths } from '../Types/index.js';
 import { addTransactionCapability, aesEncryptCTR, bindWaitForConnectionUpdate, buildPairingQRData, bytesToCrockford, configureSuccessfulPairing, Curve, DEF_MEDIA_HOST, defaultReconnectPolicy, derivePairingCodeKey, generateLoginNode, generateMdTagPrefix, generateRegistrationNode, getCodeFromWSError, getCompanionPlatformId, getErrorCodeFromStreamError, getNextPreKeysNode, makeEventBuffer, makeNoiseHandler, promiseTimeout, signedKeyPair, xmppSignedPreKey } from '../Utils/index.js';
 import { makeMutex } from '../Utils/make-mutex.js';
-import { assertNodeErrorFree, binaryNodeToString, encodeBinaryNode, getAllBinaryNodeChildren, getBinaryNodeChild, getBinaryNodeChildren, isLidUser, jidDecode, jidEncode, S_WHATSAPP_NET } from '../WABinary/index.js';
+import { assertNodeErrorFree, binaryNodeToString, encodeBinaryNode, getAllBinaryNodeChildren, getBinaryNodeChild, getBinaryNodeChildren, isLidUser, jidDecode, jidEncode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { BinaryInfo } from '../WAM/BinaryInfo.js';
 import { USyncQuery, USyncUser } from '../WAUSync/index.js';
 import { WebSocketClient } from './Client/index.js';
@@ -50,7 +51,7 @@ export const makeSocket = (config) => {
     }
     const url = typeof waWebSocketUrl === 'string' ? new URL(waWebSocketUrl) : waWebSocketUrl;
     if (config.mobile || url.protocol === 'tcp:') {
-        throw new Boom('Mobile API is not supported anymore', { statusCode: DisconnectReason.loggedOut });
+        throw new Rift('Mobile API is not supported anymore', { statusCode: DisconnectReason.loggedOut });
     }
     if (url.protocol === 'wss' && authState?.creds?.routingInfo) {
         url.searchParams.append('ED', authState.creds.routingInfo.toString('base64url'));
@@ -87,7 +88,7 @@ export const makeSocket = (config) => {
     /** send a raw buffer */
     const sendRawMessage = async (data) => {
         if (!ws.isOpen) {
-            throw new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('Connection Closed', { statusCode: DisconnectReason.connectionClosed });
         }
         const bytes = noise.encodeFrame(data);
         await promiseTimeout(connectTimeoutMs, async (resolve, reject) => {
@@ -132,7 +133,7 @@ export const makeSocket = (config) => {
             // handler (or vice versa). Throw instead so the second caller
             // learns immediately and can choose a different tag; callers
             // can branch on `err.output.statusCode === 409`.
-            throw new Boom('duplicate in-flight query tag', {
+            throw new Rift('duplicate in-flight query tag', {
                 statusCode: 409,
                 data: { msgId }
             });
@@ -156,21 +157,21 @@ export const makeSocket = (config) => {
                 };
                 onErr = err => {
                     reject(err ||
-                        new Boom('Connection Closed', {
+                        new Rift('Connection Closed', {
                             statusCode: DisconnectReason.connectionClosed
                         }));
                 };
                 ws.on(`TAG:${msgId}`, onRecv);
                 ws.on('close', onErr);
                 ws.on('error', onErr);
-                return () => reject(new Boom('Query Cancelled', { statusCode: 499 }));
+                return () => reject(new Rift('Query Cancelled', { statusCode: 499 }));
             });
             return result;
         }
         catch (error) {
             if (error instanceof Boom && error.output?.statusCode === DisconnectReason.timedOut) {
                 logger?.warn?.({ msgId }, 'timed out waiting for message');
-                throw new Boom(`Timed out waiting for response to query ${msgId}`, {
+                throw new Rift(`Timed out waiting for response to query ${msgId}`, {
                     statusCode: DisconnectReason.timedOut,
                     data: { msgId, timeoutMs }
                 });
@@ -287,7 +288,7 @@ export const makeSocket = (config) => {
         const digestNode = getBinaryNodeChild(res, 'digest');
         if (!digestNode) {
             await uploadPreKeys();
-            throw new Boom('encrypt/get digest returned no digest node', { statusCode: 500 });
+            throw new Rift('encrypt/get digest returned no digest node', { statusCode: 500 });
         }
     };
     // Rotate our signed pre-key on server; on failure, run digest as fallback and rethrow
@@ -311,10 +312,10 @@ export const makeSocket = (config) => {
     /** Runs a USync query (device lists, contacts, status, LIDs ...) and returns its parsed result. */
     const executeUSyncQuery = async (usyncQuery) => {
         if (!Array.isArray(usyncQuery?.protocols) || !Array.isArray(usyncQuery?.users)) {
-            throw new Boom('executeUSyncQuery needs a USyncQuery', { statusCode: 400 });
+            throw new Rift('executeUSyncQuery needs a USyncQuery', { statusCode: 400 });
         }
         if (usyncQuery.protocols.length === 0) {
-            throw new Boom('USyncQuery must have at least one protocol', { statusCode: 400 });
+            throw new Rift('USyncQuery must have at least one protocol', { statusCode: 400 });
         }
         // todo: validate users, throw WARNING on no valid users
         // variable below has only validated users
@@ -372,7 +373,7 @@ export const makeSocket = (config) => {
         let contactEnabled = false;
         for (const jid of phoneNumber) {
             if (typeof jid !== 'string' || !jid) {
-                throw new Boom(`onWhatsApp needs phone numbers as strings, got ${String(jid)}`, { statusCode: 400 });
+                throw new Rift(`onWhatsApp needs phone numbers as strings, got ${String(jid)}`, { statusCode: 400 });
             }
             if (isLidUser(jid)) {
                 logger?.warn('LIDs are not supported with onWhatsApp');
@@ -382,7 +383,7 @@ export const makeSocket = (config) => {
                 // Baileys-Neo (NABIL): reject what is not a phone number instead of querying '+abc'
                 const digits = normalizePhoneNumber(jid.split('@')[0]?.split(':')[0]);
                 if (!digits) {
-                    throw new Boom(`onWhatsApp needs phone numbers, got ${jid}`, { statusCode: 400 });
+                    throw new Rift(`onWhatsApp needs phone numbers, got ${jid}`, { statusCode: 400 });
                 }
                 if (!contactEnabled) {
                     contactEnabled = true;
@@ -457,7 +458,7 @@ export const makeSocket = (config) => {
     /** await the next incoming message */
     const awaitNextMessage = async (sendMsg) => {
         if (!ws.isOpen) {
-            throw new Boom('Connection Closed', {
+            throw new Rift('Connection Closed', {
                 statusCode: DisconnectReason.connectionClosed
             });
         }
@@ -560,7 +561,7 @@ export const makeSocket = (config) => {
             // next reconnect will run uploadPreKeysToServerIfRequired and
             // retry naturally.
             if (!ws.isOpen) {
-                throw new Boom('socket closed mid-upload, deferring to reconnect', {
+                throw new Rift('socket closed mid-upload, deferring to reconnect', {
                     statusCode: DisconnectReason.connectionClosed
                 });
             }
@@ -593,7 +594,7 @@ export const makeSocket = (config) => {
         // Add timeout protection
         uploadPreKeysPromise = Promise.race([
             uploadLogic(0),
-            new Promise((_, reject) => setTimeout(() => reject(new Boom('Pre-key upload timeout', { statusCode: 408 })), UPLOAD_TIMEOUT))
+            new Promise((_, reject) => setTimeout(() => reject(new Rift('Pre-key upload timeout', { statusCode: 408 })), UPLOAD_TIMEOUT))
         ]);
         try {
             await uploadPreKeysPromise;
@@ -760,7 +761,15 @@ export const makeSocket = (config) => {
      * the event emitter stay, and `connect()` can start a new connection.
      * Returns false if no connection was open.
      */
+    /**
+     * Baileys-Neo (NABIL): the error that ends a connection is a Rift carrying the account, the
+     * session and the `DisconnectReason`, so `lastDisconnect.error` says why and whether to retry.
+     */
+    const asDisconnectError = (error) => error === undefined || error === null
+        ? error
+        : Rift.from(error, { jid: authState.creds.me?.id ? jidNormalizedUser(authState.creds.me.id) : undefined, sessionId: config.sessionId, disconnect: true });
     const closeConnection = async (error, initiatedBy) => {
+        error = asDisconnectError(error);
         if (closed) {
             logger.trace({ trace: error?.stack }, 'connection already closed');
             return false;
@@ -826,7 +835,7 @@ export const makeSocket = (config) => {
         }
         if (delay === false || status === 'destroyed') {
             reconnectAttempt = 0;
-            settleConnect(error ?? new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
+            settleConnect(error ?? new Rift('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
             return;
         }
         reconnectAttempt += 1;
@@ -844,6 +853,7 @@ export const makeSocket = (config) => {
      * With `autoConnect` (the default) this destroys the socket, as in every release so far.
      */
     const onConnectionEnd = async (error, initiatedBy) => {
+        error = asDisconnectError(error);
         if (autoConnect) {
             return end(error);
         }
@@ -868,7 +878,7 @@ export const makeSocket = (config) => {
      */
     const connect = async () => {
         if (destroying) {
-            throw new Boom('The socket was destroyed', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('The socket was destroyed', { statusCode: DisconnectReason.connectionClosed });
         }
         stopReconnecting = false;
         if (status === 'open') {
@@ -907,7 +917,7 @@ export const makeSocket = (config) => {
         if (destroying) {
             return;
         }
-        const reason = error ?? new Boom('Disconnected', { statusCode: DisconnectReason.connectionClosed });
+        const reason = error ?? new Rift('Disconnected', { statusCode: DisconnectReason.connectionClosed });
         if (!(await closeConnection(reason, 'local'))) {
             if (closingPromise)
                 await closingPromise;
@@ -921,7 +931,7 @@ export const makeSocket = (config) => {
         }
         destroying = true;
         cancelReconnect();
-        const reason = error ?? new Boom('Socket destroyed', { statusCode: DisconnectReason.connectionClosed });
+        const reason = error ?? new Rift('Socket destroyed', { statusCode: DisconnectReason.connectionClosed });
         if (!(await closeConnection(reason, 'local')) && closingPromise) {
             await closingPromise;
         }
@@ -937,6 +947,7 @@ export const makeSocket = (config) => {
      * Prefer `disconnect()` to keep the socket, or `destroy()` to release it.
      */
     const end = async (error) => {
+        error = asDisconnectError(error);
         if (destroying) {
             logger.trace({ trace: error?.stack }, 'connection already closed');
             return;
@@ -971,7 +982,7 @@ export const makeSocket = (config) => {
         }
         await runHandlers(socketEndHandlers, error);
         status = 'destroyed';
-        settleConnect(error ?? new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
+        settleConnect(error ?? new Rift('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
         if (hadConnection) {
             ev.emit('connection.update', {
                 connection: 'close',
@@ -990,7 +1001,7 @@ export const makeSocket = (config) => {
             return;
         }
         if (ws.isClosed || ws.isClosing) {
-            throw new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('Connection Closed', { statusCode: DisconnectReason.connectionClosed });
         }
         let onOpen;
         let onClose;
@@ -1016,7 +1027,7 @@ export const makeSocket = (config) => {
             it could be that the network is down
         */
         if (diff > keepAliveIntervalMs + 5000) {
-            void onConnectionEnd(new Boom('Connection was lost', { statusCode: DisconnectReason.connectionLost }), 'transport');
+            void onConnectionEnd(new Rift('Connection was lost', { statusCode: DisconnectReason.connectionLost }), 'transport');
         }
         else if (ws.isOpen) {
             // if its all good, send a keep alive request
@@ -1073,7 +1084,7 @@ export const makeSocket = (config) => {
                 ]
             });
         }
-        void onConnectionEnd(new Boom(msg || 'Intentional Logout', { statusCode: DisconnectReason.loggedOut }), 'local');
+        void onConnectionEnd(new Rift(msg || 'Intentional Logout', { statusCode: DisconnectReason.loggedOut }), 'local');
     };
     /**
      * Asks WhatsApp for a pairing code to link this socket to `phoneNumber`.
@@ -1084,13 +1095,13 @@ export const makeSocket = (config) => {
         // Baileys-Neo (NABIL): validate before overwriting creds.me
         const digits = normalizePhoneNumber(phoneNumber);
         if (!digits) {
-            throw new Boom('Pairing needs a phone number in international format, digits only (for example 212600000000)', { statusCode: 400 });
+            throw new Rift('Pairing needs a phone number in international format, digits only (for example 212600000000)', { statusCode: 400 });
         }
         if (customPairingCode !== undefined && !/^[A-Za-z0-9]{8}$/.test(customPairingCode)) {
-            throw new Boom('Custom pairing code must be exactly 8 chars', { statusCode: 400 });
+            throw new Rift('Custom pairing code must be exactly 8 chars', { statusCode: 400 });
         }
         if (authState.creds.registered) {
-            throw new Boom('This session is already paired; log out or use a new auth state to pair again', { statusCode: 409 });
+            throw new Rift('This session is already paired; log out or use a new auth state to pair again', { statusCode: 409 });
         }
         const pairingCode = customPairingCode ?? bytesToCrockford(randomBytes(5));
         authState.creds.pairingCode = pairingCode;
@@ -1182,9 +1193,9 @@ export const makeSocket = (config) => {
         }
     });
     ws.on('error', mapWebSocketError(err => void onConnectionEnd(err, 'transport')));
-    ws.on('close', () => void onConnectionEnd(new Boom('Connection Terminated', { statusCode: DisconnectReason.connectionClosed }), 'transport'));
+    ws.on('close', () => void onConnectionEnd(new Rift('Connection Terminated', { statusCode: DisconnectReason.connectionClosed }), 'transport'));
     // the server terminated the connection
-    ws.on('CB:xmlstreamend', () => void onConnectionEnd(new Boom('Connection Terminated by Server', { statusCode: DisconnectReason.connectionClosed }), 'server'));
+    ws.on('CB:xmlstreamend', () => void onConnectionEnd(new Rift('Connection Terminated by Server', { statusCode: DisconnectReason.connectionClosed }), 'server'));
     // QR gen
     ws.on('CB:iq,type:set,pair-device', async (stanza) => {
         const iq = {
@@ -1208,7 +1219,7 @@ export const makeSocket = (config) => {
             }
             const refNode = refNodes.shift();
             if (!refNode) {
-                void onConnectionEnd(new Boom('QR refs attempts ended', { statusCode: DisconnectReason.timedOut }), 'local');
+                void onConnectionEnd(new Rift('QR refs attempts ended', { statusCode: DisconnectReason.timedOut }), 'local');
                 return;
             }
             const ref = refNode.content.toString('utf-8');
@@ -1311,15 +1322,15 @@ export const makeSocket = (config) => {
         const [reasonNode] = getAllBinaryNodeChildren(node);
         logger.error({ reasonNode, fullErrorNode: node }, 'stream errored out');
         const { reason, statusCode } = getErrorCodeFromStreamError(node);
-        void onConnectionEnd(new Boom(`Stream Errored (${reason})`, { statusCode, data: reasonNode || node }), 'server');
+        void onConnectionEnd(new Rift(`Stream Errored (${reason})`, { statusCode, data: reasonNode || node }), 'server');
     });
     // stream fail, possible logout
     ws.on('CB:failure', (node) => {
         const reason = +(node.attrs.reason || 500);
-        void onConnectionEnd(new Boom('Connection Failure', { statusCode: reason, data: node.attrs }), 'server');
+        void onConnectionEnd(new Rift('Connection Failure', { statusCode: reason, data: node.attrs }), 'server');
     });
     ws.on('CB:ib,,downgrade_webclient', () => {
-        void onConnectionEnd(new Boom('Multi-device beta not joined', { statusCode: DisconnectReason.multideviceMismatch }), 'server');
+        void onConnectionEnd(new Rift('Multi-device beta not joined', { statusCode: DisconnectReason.multideviceMismatch }), 'server');
     });
     ws.on('CB:ib,,offline_preview', async (node) => {
         logger.info('offline preview received', JSON.stringify(node));
@@ -1493,6 +1504,6 @@ export const makeSocket = (config) => {
  * */
 function mapWebSocketError(handler) {
     return (error) => {
-        handler(new Boom(`WebSocket Error (${error?.message})`, { statusCode: getCodeFromWSError(error), data: error }));
+        handler(new Rift(`WebSocket Error (${error?.message})`, { statusCode: getCodeFromWSError(error), data: error }));
     };
 }

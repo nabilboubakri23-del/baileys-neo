@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 /**
  * Creates a processor for offline stanza nodes that:
  * - Queues nodes for sequential processing
@@ -21,7 +21,7 @@ export function makeOfflineNodeProcessor(nodeProcessorMap, deps, batchSize = 10)
                 const { type, node } = nodes.shift();
                 const nodeProcessor = nodeProcessorMap.get(type);
                 if (!nodeProcessor) {
-                    deps.onUnexpectedError(new Boom(`unknown offline node type: ${type}`, { statusCode: 422 }), 'processing offline node');
+                    deps.onUnexpectedError(new Rift(`unknown offline node type: ${type}`, { statusCode: 422 }), 'processing offline node');
                     continue;
                 }
                 await nodeProcessor(node).catch(err => deps.onUnexpectedError(err, `processing offline ${type}`));

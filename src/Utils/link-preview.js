@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { promises as dns } from 'dns';
 import http from 'http';
 import https from 'https';
@@ -59,7 +59,7 @@ const isPublicAddress = (address) => {
     // BlockList matches IPv4-mapped IPv6 addresses (::ffff:a.b.c.d) against the IPv4 rules
     return !NON_PUBLIC_ADDRESSES.check(address, family === 6 ? 'ipv6' : 'ipv4');
 };
-const nonPublicAddressError = () => new Boom('Link preview URL does not resolve to a public address', { statusCode: 403 });
+const nonPublicAddressError = () => new Rift('Link preview URL does not resolve to a public address', { statusCode: 403 });
 const resolvePublicAddresses = async (hostname) => {
     const addresses = await dns.lookup(hostname, { all: true, verbatim: true });
     if (!addresses.length || addresses.some(({ address }) => !isPublicAddress(address))) {
@@ -79,10 +79,10 @@ export const assertPublicHttpUrl = async (url) => {
         parsed = new URL(url);
     }
     catch {
-        throw new Boom('Invalid link preview URL', { statusCode: 400 });
+        throw new Rift('Invalid link preview URL', { statusCode: 400 });
     }
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-        throw new Boom('Link preview URL must use http or https', { statusCode: 400 });
+        throw new Rift('Link preview URL must use http or https', { statusCode: 400 });
     }
     const addresses = await resolvePublicAddresses(parsed.hostname.replace(/^\[|\]$/g, ''));
     return addresses[0].address;
@@ -122,7 +122,7 @@ const limitBytes = (body, maxBytes) => {
         transform(chunk, _encoding, callback) {
             seen += chunk.length;
             if (seen > maxBytes) {
-                callback(new Boom('Link preview image exceeds maxContentLength', { statusCode: 413 }));
+                callback(new Rift('Link preview image exceeds maxContentLength', { statusCode: 413 }));
             }
             else {
                 callback(null, chunk);
@@ -169,7 +169,7 @@ const createDecoder = (coding) => {
         case 'br':
             return zlib.createBrotliDecompress();
         default:
-            throw new Boom(`Unsupported content encoding for link preview: ${coding}`, { statusCode: 415 });
+            throw new Rift(`Unsupported content encoding for link preview: ${coding}`, { statusCode: 415 });
     }
 };
 /**
@@ -223,7 +223,7 @@ const requestDirect = (url, headers, signal) => new Promise((resolve, reject) =>
     // some responses (an upgrade, for one) close the request without a response or an error
     req.on('close', () => {
         if (!responded) {
-            reject(new Boom('Link preview request closed without a response', { statusCode: 502 }));
+            reject(new Rift('Link preview request closed without a response', { statusCode: 502 }));
         }
     });
     req.end();
@@ -305,15 +305,15 @@ const fetchPreviewResource = async (url, fetchOpts, credentialOrigin) => {
         if (REDIRECT_STATUSES.has(response.status) && location) {
             response.body.destroy();
             if (redirects >= MAX_PREVIEW_REDIRECTS) {
-                throw new Boom('Too many redirects for link preview', { statusCode: 400 });
+                throw new Rift('Too many redirects for link preview', { statusCode: 400 });
             }
             current = resolveRedirect(location, current, fetchOpts.proxyUrl);
             continue;
         }
         if (response.status < 200 || response.status >= 300) {
             response.body.destroy();
-            // Boom only takes error statuses; anything else (a 304, say) is reported as a bad gateway
-            throw new Boom('Failed to fetch link preview resource', {
+            // an error takes error statuses only; anything else (a 304, say) is reported as a bad gateway
+            throw new Rift('Failed to fetch link preview resource', {
                 statusCode: response.status >= 400 ? response.status : 502,
                 data: { status: response.status }
             });
@@ -384,7 +384,7 @@ export const getUrlInfo = async (text, opts = {
             ({ getPreviewFromContent } = await import('link-preview-js'));
         }
         catch (error) {
-            throw new Boom('Link previews need the optional package link-preview-js (npm install link-preview-js)', { statusCode: 501, data: error });
+            throw new Rift('Link previews need the optional package link-preview-js (npm install link-preview-js)', { statusCode: 501, data: error });
         }
         const info = await getPreviewFromContent({
             url: response.url,

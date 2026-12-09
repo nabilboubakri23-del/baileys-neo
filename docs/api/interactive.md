@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Buttons, lists, carousels, flow replies, payments and invoices, AI rich responses (tables, code, links, LaTeX) and the chainable builders. The APIs on this page are covered by `test/interactive-api.test.mjs`, `test/commerce-replies.test.mjs`, `test/interactive-biz.test.mjs`, `test/message-compat.test.mjs` and `test/media-image.test.mjs`. Errors are Boom errors; every generator and builder checks its arguments and throws 400 naming the argument. Status codes are listed in the README under [Errors](../../README.md#errors).
+Buttons, lists, carousels, flow replies, payments and invoices, AI rich responses (tables, code, links, LaTeX) and the chainable builders. The APIs on this page are covered by `test/interactive-api.test.mjs`, `test/commerce-replies.test.mjs`, `test/interactive-biz.test.mjs`, `test/message-compat.test.mjs` and `test/media-image.test.mjs`. Errors are Rift errors; every generator and builder checks its arguments and throws 400 naming the argument. Codes are listed in [Errors](errors.md).
 
 How each message type looks on a phone, and which ones WhatsApp displays, is recorded payload by payload in [COMPATIBILITY.md](../../COMPATIBILITY.md).
 

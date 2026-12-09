@@ -1,5 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { Boom } from '@hapi/boom';
+import type { Rift } from '../Rift/index.js';
 import type { Contact } from './Contact.js';
 export declare enum SyncState {
     /** The socket is connecting, but we haven't received pending notifications yet. */
@@ -30,7 +31,7 @@ export type ConnectionState = {
     connection: WAConnectionState;
     /** the error that caused the connection to close */
     lastDisconnect?: {
-        error: Boom | Error | undefined;
+        error: Rift | Boom | Error | undefined;
         date: Date;
         /** Who ended the connection. Set by sockets created with `autoConnect: false` and by `disconnect()`. */
         initiatedBy?: DisconnectInitiator;

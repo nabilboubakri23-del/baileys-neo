@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { randomBytes } from 'crypto';
 import { promises as fs } from 'fs';
 import { proto } from 'protococktail';
@@ -95,7 +95,7 @@ export const prepareWAMessageMedia = async (message, options) => {
         }
     }
     if (!mediaType) {
-        throw new Boom('Invalid media type', { statusCode: 400 });
+        throw new Rift('Invalid media type', { statusCode: 400 });
     }
     const uploadData = {
         ...message,
@@ -295,7 +295,7 @@ export const prepareDisappearingMessageSettingContent = (ephemeralExpiration) =>
 export const generateForwardMessageContent = (message, forceForward) => {
     let content = message?.message;
     if (!content) {
-        throw new Boom('no content in message', { statusCode: 400 });
+        throw new Rift('no content in message', { statusCode: 400 });
     }
     // hacky copy
     content = normalizeMessageContent(content);
@@ -308,7 +308,7 @@ export const generateForwardMessageContent = (message, forceForward) => {
     // Baileys-Neo (NABIL): the content key, not whichever key comes first (messageContextInfo can)
     let key = getContentType(content);
     if (!key) {
-        throw new Boom('no content in message', { statusCode: 400 });
+        throw new Rift('no content in message', { statusCode: 400 });
     }
     let score = content?.[key]?.contextInfo?.forwardingScore || 0;
     score += message.key.fromMe && !forceForward ? 0 : 1;
@@ -375,7 +375,7 @@ export const generateWAMessageContent = async (message, options) => {
     else if (hasNonNullishProperty(message, 'contacts')) {
         const contactLen = message.contacts.contacts.length;
         if (!contactLen) {
-            throw new Boom('require atleast 1 contact', { statusCode: 400 });
+            throw new Rift('require atleast 1 contact', { statusCode: 400 });
         }
         if (contactLen === 1) {
             m.contactMessage = proto.Message.ContactMessage.create(message.contacts.contacts[0]);
@@ -520,10 +520,10 @@ export const generateWAMessageContent = async (message, options) => {
         (_a = message.poll).selectableCount || (_a.selectableCount = 0);
         (_b = message.poll).toAnnouncementGroup || (_b.toAnnouncementGroup = false);
         if (!Array.isArray(message.poll.values)) {
-            throw new Boom('Invalid poll values', { statusCode: 400 });
+            throw new Rift('Invalid poll values', { statusCode: 400 });
         }
         if (message.poll.selectableCount < 0 || message.poll.selectableCount > message.poll.values.length) {
-            throw new Boom(`poll.selectableCount in poll should be >= 0 and <= ${message.poll.values.length}`, {
+            throw new Rift(`poll.selectableCount in poll should be >= 0 and <= ${message.poll.values.length}`, {
                 statusCode: 400
             });
         }
@@ -536,7 +536,7 @@ export const generateWAMessageContent = async (message, options) => {
             (contentType !== 'IMAGE' ||
                 optionImageHashes?.length !== message.poll.values.length ||
                 message.poll.values.some((_, index) => optionImageHashes[index]?.length !== 32))) {
-            throw new Boom('Provide one SHA-256 image digest per image poll option', { statusCode: 400 });
+            throw new Rift('Provide one SHA-256 image digest per image poll option', { statusCode: 400 });
         }
         const pollCreationMessage = {
             name: message.poll.name,
@@ -994,13 +994,13 @@ export const downloadMediaMessage = async (message, type, options, ctx) => {
     async function downloadMsg() {
         const mContent = extractMessageContent(message.message);
         if (!mContent) {
-            throw new Boom('No message present', { statusCode: 400, data: message });
+            throw new Rift('No message present', { statusCode: 400, data: message });
         }
         const contentType = getContentType(mContent);
         let mediaType = contentType?.replace('Message', '');
         const media = mContent[contentType];
         if (!media || typeof media !== 'object' || (!('url' in media) && !('thumbnailDirectPath' in media))) {
-            throw new Boom(`"${contentType}" message is not a media message`, { statusCode: 400 });
+            throw new Rift(`"${contentType}" message is not a media message`, { statusCode: 400 });
         }
         let download;
         if ('thumbnailDirectPath' in media && !('url' in media)) {
@@ -1033,7 +1033,7 @@ export const assertMediaContent = (content) => {
         content?.audioMessage ||
         content?.stickerMessage;
     if (!mediaContent) {
-        throw new Boom('given message is not a media message', { statusCode: 400, data: content });
+        throw new Rift('given message is not a media message', { statusCode: 400, data: content });
     }
     return mediaContent;
 };

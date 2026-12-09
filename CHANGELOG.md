@@ -6,6 +6,25 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Rift, the library's error. By NABIL (NEO). Designed with Nabil: built on what Boom gave (status code, data, cause) with what a WhatsApp library needs, and without Boom's HTTP leftovers.
+
+### Added
+- `Rift` (`src/Rift/`): every error has a stable `code` from one catalog (`RIFT_CODES`, 28 codes such as `LOGGED_OUT`, `SESSION_CLOSED`, `CONNECTION_REPLACED`, `RESTART_REQUIRED`, `RATE_LIMITED`, `BAD_REQUEST`), a `statusCode`, a `category`, `retryable` and `retryAfter`, a `hint`, the `jid` and `sessionId` it happened to, the `disconnectReason` when WhatsApp ended the connection, `data`, `cause`, `isOperational` and a `timestamp`.
+- `error.toString()` (`Rift [LOGGED_OUT 401] ... (jid=..., session=..., reason=..., retryable=false)`), `error.toJSON()` (no stack unless asked, cause summarized), `error.is(...codes)`, `error.withContext()`.
+- `Rift.from(anything)` reads any thrown value (Boom, Node.js network errors, bugs, strings) and never throws; `Rift.shouldReconnect(error)`; `Rift.isRift()`.
+- Socket option `sessionId`: carried by every connection error of that socket.
+- `lastDisconnect.error` is a Rift naming the account (without the device), the session and the exact `disconnectReason`; a 500 that ends a connection is `BAD_SESSION` (retryable), not a generic internal error.
+- `retryable` matches `defaultReconnectPolicy` for every `DisconnectReason` (tested).
+- `test/rift.test.mjs`; reference page `docs/api/errors.md`.
+
+### Changed
+- All 394 errors the library created with `new Boom(...)` are now Rifts; `AuthDecryptError` (`DECRYPTION_FAILED`), `AuthFileCorruptError` (`AUTH_STATE_CORRUPT`) and `LTHashMismatchError` (`APP_STATE_MISMATCH`) extend Rift. `library-hardening` now enforces: no `new Boom`, every Rift has a code or a status code.
+- Boom compatibility kept: `instanceof Boom`, `Boom.isBoom(error, status)`, `isBoom`, `output.statusCode` and `output.payload`. `output.payload.error` is now the code instead of an HTTP phrase.
+- Types: `lastDisconnect.error` is `Rift | Boom`; the three error classes are declared as Rift subclasses.
+
+### Removed
+- Boom's HTTP leftovers on library errors: `output.headers`, `reformat()` and `typeof`.
+
 ## 2.20.0
 
 Released by NABIL (NEO) on 2026-12-09: `Rich`, the one way to build a message (PR #65), and hosted LID mapping identity (PR #60).

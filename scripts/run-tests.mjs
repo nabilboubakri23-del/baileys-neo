@@ -41,6 +41,7 @@ export const SUITES = [
 	'newsletter-media',
 	'library-fixes',
 	'library-hardening',
+	'rift',
 	'feature-inventory',
 	'repo-hygiene',
 	'connection-api',

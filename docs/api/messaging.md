@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Sending, receiving, receipts, presence, polls, events, edits and Keep in Chat. Every API on this page is covered by `test/messaging-api.test.mjs` and `test/message-pipeline.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors). A socket method that needs a paired session throws 428 (`Not authenticated`) without one.
+Sending, receiving, receipts, presence, polls, events, edits and Keep in Chat. Every API on this page is covered by `test/messaging-api.test.mjs` and `test/message-pipeline.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md). A socket method that needs a paired session throws 428 (`Not authenticated`) without one.
 
 - [Sending](#sending): `sendMessage`, `sendPreparedMessage`, `relayMessage`, `sendStatusMentions`
 - [Message types](#message-types): `MESSAGE_TYPES`, `MESSAGE_MODIFIERS`, `MESSAGE_ENTRY_POINTS`, `detectMessageTypes`, `getMessageTypeEntry`

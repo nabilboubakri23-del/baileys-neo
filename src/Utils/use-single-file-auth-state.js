@@ -12,7 +12,7 @@
  *   - creates the parent folder if it does not exist
  *   - Baileys-Neo (NABIL): optional AES-256-GCM encryption at rest ({ encryptionKey })
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { Mutex } from 'async-mutex';
 import { existsSync, readdirSync, statSync } from 'fs';
 import { mkdir, open, readFile, rename, unlink } from 'fs/promises';
@@ -114,7 +114,7 @@ export const useSingleFileAuthState = async (fileName = './session.json', option
                 throw err;
             }
             if (err.code === 'EISDIR') {
-                throw new Boom(`found something that is not a file at ${fileName}, either delete it or specify a different location`, { statusCode: 409 });
+                throw new Rift(`found something that is not a file at ${fileName}, either delete it or specify a different location`, { statusCode: 409 });
             }
             if (err.code !== 'ENOENT') {
                 await rename(fileName, fileName + '.corrupt').catch(() => { });

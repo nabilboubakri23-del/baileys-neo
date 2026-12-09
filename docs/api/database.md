@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Durable session storage in SQLite, and the optional in-memory store of chats, contacts and messages. The APIs on this page are covered by `test/database-api.test.mjs`, `test/sqlite-auth-state.test.mjs` and `test/in-memory-store.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors).
+Durable session storage in SQLite, and the optional in-memory store of chats, contacts and messages. The APIs on this page are covered by `test/database-api.test.mjs`, `test/sqlite-auth-state.test.mjs` and `test/in-memory-store.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
 
 - [`useSqliteAuthState`](#usesqliteauthstate): sessions in one SQLite file
 - [`makeInMemoryStore`](#makeinmemorystore): chats, contacts and messages in memory

@@ -1,5 +1,5 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { processAppStatePatch, processAppStateSnapshot } from '@whiskeysockets/baileys-core';
 import { proto } from 'protococktail';
 import { downloadExternalPatch, LTHashMismatchError } from './chat-utils.js';
@@ -69,7 +69,7 @@ export const applyAppStatePage = async (name, page, initial, getKeys, options, h
         }
         catch (error) {
             if (error instanceof Error && error.name === 'AppStateKeyNotFound') {
-                throw new Boom('app-state sync key is missing', { statusCode: 404, data: { isMissingKey: true } });
+                throw new Rift('app-state sync key is missing', { statusCode: 404, data: { isMissingKey: true } });
             }
             if (error instanceof Error && error.name === 'LTHashMismatchError') {
                 throw new LTHashMismatchError(name, version);

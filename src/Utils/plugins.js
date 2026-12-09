@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 /**
  * Baileys-Neo Plugin Architecture.
  *
@@ -58,30 +58,30 @@ const registry = new Map();
 
 /** Validate a plugin definition; returns a frozen copy. */
 export const definePlugin = plugin => {
-    if (!plugin || typeof plugin !== 'object') throw new Boom('A plugin must be an object', { statusCode: 400 });
+    if (!plugin || typeof plugin !== 'object') throw new Rift('A plugin must be an object', { statusCode: 400 });
     const { name } = plugin;
     if (typeof name !== 'string' || !NAME.test(name)) {
-        throw new Boom(`Plugin name must be lower-case letters, digits, ".", "_" or "-" (optionally @scope/name), got ${JSON.stringify(name)}`, { statusCode: 400 });
+        throw new Rift(`Plugin name must be lower-case letters, digits, ".", "_" or "-" (optionally @scope/name), got ${JSON.stringify(name)}`, { statusCode: 400 });
     }
     for (const key of Object.keys(plugin)) {
-        if (!FIELDS.has(key)) throw new Boom(`Plugin "${name}": unknown field "${key}". Allowed: ${[...FIELDS].join(', ')}`, { statusCode: 400 });
+        if (!FIELDS.has(key)) throw new Rift(`Plugin "${name}": unknown field "${key}". Allowed: ${[...FIELDS].join(', ')}`, { statusCode: 400 });
     }
-    if (typeof plugin.initialize !== 'function') throw new Boom(`Plugin "${name}": "initialize" must be a function`, { statusCode: 400 });
+    if (typeof plugin.initialize !== 'function') throw new Rift(`Plugin "${name}": "initialize" must be a function`, { statusCode: 400 });
     for (const hook of HOOKS) {
-        if (plugin[hook] !== undefined && typeof plugin[hook] !== 'function') throw new Boom(`Plugin "${name}": "${hook}" must be a function`, { statusCode: 400 });
+        if (plugin[hook] !== undefined && typeof plugin[hook] !== 'function') throw new Rift(`Plugin "${name}": "${hook}" must be a function`, { statusCode: 400 });
     }
-    if (plugin.version !== undefined && typeof plugin.version !== 'string') throw new Boom(`Plugin "${name}": "version" must be a string`, { statusCode: 400 });
+    if (plugin.version !== undefined && typeof plugin.version !== 'string') throw new Rift(`Plugin "${name}": "version" must be a string`, { statusCode: 400 });
     const dependencies = plugin.dependencies ?? [];
     if (!Array.isArray(dependencies) || !dependencies.every(dep => typeof dep === 'string' && NAME.test(dep))) {
-        throw new Boom(`Plugin "${name}": "dependencies" must be an array of plugin names`, { statusCode: 400 });
+        throw new Rift(`Plugin "${name}": "dependencies" must be an array of plugin names`, { statusCode: 400 });
     }
-    if (dependencies.includes(name)) throw new Boom(`Plugin "${name}" cannot depend on itself`, { statusCode: 400 });
+    if (dependencies.includes(name)) throw new Rift(`Plugin "${name}" cannot depend on itself`, { statusCode: 400 });
     const permissions = plugin.permissions ?? [];
     if (!Array.isArray(permissions) || !permissions.every(p => Object.hasOwn(PLUGIN_PERMISSIONS, p))) {
-        throw new Boom(`Plugin "${name}": "permissions" must be an array of ${Object.keys(PLUGIN_PERMISSIONS).join(', ')}`, { statusCode: 400 });
+        throw new Rift(`Plugin "${name}": "permissions" must be an array of ${Object.keys(PLUGIN_PERMISSIONS).join(', ')}`, { statusCode: 400 });
     }
     const timeoutMs = plugin.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Boom(`Plugin "${name}": "timeoutMs" must be a positive number`, { statusCode: 400 });
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Rift(`Plugin "${name}": "timeoutMs" must be a positive number`, { statusCode: 400 });
     return Object.freeze({ ...plugin, dependencies: Object.freeze([...new Set(dependencies)]), permissions: Object.freeze([...new Set(permissions)]), timeoutMs });
 };
 
@@ -92,7 +92,7 @@ export const definePlugin = plugin => {
 export const registerPlugin = (plugin, { replace = false } = {}) => {
     const definition = definePlugin(plugin);
     if (registry.has(definition.name) && !replace) {
-        throw new Boom(`Plugin "${definition.name}" is already registered (pass { replace: true } to replace it)`, { statusCode: 409 });
+        throw new Rift(`Plugin "${definition.name}" is already registered (pass { replace: true } to replace it)`, { statusCode: 409 });
     }
     registry.set(definition.name, definition);
     return () => registry.get(definition.name) === definition && registry.delete(definition.name);
@@ -111,7 +111,7 @@ const withTimeout = (promise, ms, what) => {
     return Promise.race([
         promise,
         new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Boom(`${what} timed out after ${ms} ms`, { statusCode: 408 })), ms);
+            timer = setTimeout(() => reject(new Rift(`${what} timed out after ${ms} ms`, { statusCode: 408 })), ms);
         })
     ]).finally(() => clearTimeout(timer));
 };
@@ -155,11 +155,11 @@ const resolveOrder = definitions => {
  * @param sock the socket (anything with `ev`; `getStatus`, `registerSocketEndHandler` and `messageCompat` are used when present)
  */
 export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger, onError, policy = {} } = {}) => {
-    if (!sock || !sock.ev || typeof sock.ev.on !== 'function') throw new Boom('createPluginHost needs a socket with an event emitter (sock.ev)', { statusCode: 400 });
+    if (!sock || !sock.ev || typeof sock.ev.on !== 'function') throw new Rift('createPluginHost needs a socket with an event emitter (sock.ev)', { statusCode: 400 });
     const allowed = policy.allow ? new Set(policy.allow) : undefined;
     const grantable = policy.permissions ? new Set(policy.permissions) : undefined;
     for (const p of grantable ?? []) {
-        if (!Object.hasOwn(PLUGIN_PERMISSIONS, p)) throw new Boom(`pluginPolicy.permissions: unknown permission "${p}"`, { statusCode: 400 });
+        if (!Object.hasOwn(PLUGIN_PERMISSIONS, p)) throw new Rift(`pluginPolicy.permissions: unknown permission "${p}"`, { statusCode: 400 });
     }
     /** Why the policy refuses a plugin, or undefined when it may run. */
     const policyRefusal = definition => {
@@ -208,11 +208,11 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
         const { name } = entry.definition;
         const resources = entry.resources;
         const ensureActive = what => {
-            if (entry.status === 'destroyed' || entry.status === 'failed') throw new Boom(`Plugin "${name}" is ${entry.status}; ${what} is not available`, { statusCode: 428 });
+            if (entry.status === 'destroyed' || entry.status === 'failed') throw new Rift(`Plugin "${name}" is ${entry.status}; ${what} is not available`, { statusCode: 428 });
         };
         const listen = (event, handler) => {
             ensureActive('on()');
-            if (typeof handler !== 'function') throw new Boom(`Plugin "${name}": on("${event}") needs a handler function`, { statusCode: 400 });
+            if (typeof handler !== 'function') throw new Rift(`Plugin "${name}": on("${event}") needs a handler function`, { statusCode: 400 });
             const wrapped = guard(name, `event ${event}`, handler);
             sock.ev.on(event, wrapped);
             const off = () => {
@@ -250,17 +250,17 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
                 if (ALLOWED_EV.has(key)) return typeof target[key] === 'function' ? target[key].bind(target) : target[key];
                 if (typeof target[key] === 'function') {
                     return () => {
-                        throw new Boom(`Plugin "${name}" cannot call sock.ev.${String(key)}(); plugins may only listen (on, off, process)`, { statusCode: 403 });
+                        throw new Rift(`Plugin "${name}" cannot call sock.ev.${String(key)}(); plugins may only listen (on, off, process)`, { statusCode: 403 });
                     };
                 }
                 return target[key];
             },
             set: () => {
-                throw new Boom(`Plugin "${name}" cannot modify sock.ev`, { statusCode: 400 });
+                throw new Rift(`Plugin "${name}" cannot modify sock.ev`, { statusCode: 400 });
             }
         });
         const blocked = key => {
-            throw new Boom(`Plugin "${name}" cannot modify the socket (sock.${String(key)}). Share an API with ctx.expose() instead.`, { statusCode: 400 });
+            throw new Rift(`Plugin "${name}" cannot modify the socket (sock.${String(key)}). Share an API with ctx.expose() instead.`, { statusCode: 400 });
         };
         const guardedSock = new Proxy(sock, {
             get(target, key) {
@@ -268,7 +268,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
                 if (key === 'plugins') return publicHost;
                 const permission = GATED.get(key);
                 if (permission && !entry.definition.permissions.includes(permission)) {
-                    throw new Boom(`Plugin "${name}" needs the "${permission}" permission to use sock.${String(key)}`, { statusCode: 403 });
+                    throw new Rift(`Plugin "${name}" needs the "${permission}" permission to use sock.${String(key)}`, { statusCode: 403 });
                 }
                 const value = Reflect.get(target, key);
                 return typeof value === 'function' ? value.bind(target) : value;
@@ -310,21 +310,21 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
             /** Share an API with other plugins and the app: sock.plugins.api(name). */
             expose: api => {
                 ensureActive('expose()');
-                if (!api || (typeof api !== 'object' && typeof api !== 'function')) throw new Boom(`Plugin "${name}": expose() needs an object or function`, { statusCode: 400 });
+                if (!api || (typeof api !== 'object' && typeof api !== 'function')) throw new Rift(`Plugin "${name}": expose() needs an object or function`, { statusCode: 400 });
                 entry.api = api;
                 return api;
             },
             /** The API a dependency exposed. Only declared dependencies are reachable. */
             use: dep => {
-                if (!entry.definition.dependencies.includes(dep)) throw new Boom(`Plugin "${name}" must list "${dep}" in dependencies to use it`, { statusCode: 403 });
+                if (!entry.definition.dependencies.includes(dep)) throw new Rift(`Plugin "${name}" must list "${dep}" in dependencies to use it`, { statusCode: 403 });
                 const target = records.get(dep);
-                if (!target || target.status !== 'ready') throw new Boom(`Plugin "${name}": dependency "${dep}" is not ready`, { statusCode: 428 });
+                if (!target || target.status !== 'ready') throw new Rift(`Plugin "${name}": dependency "${dep}" is not ready`, { statusCode: 428 });
                 return target.api;
             },
             /** Add a sendAdvancedMessage type, removed again when the plugin is destroyed. */
             registerMessageType: (type, build) => {
                 ensureActive('registerMessageType()');
-                if (!sock.messageCompat) throw new Boom('This socket has no message compatibility layer', { statusCode: 501 });
+                if (!sock.messageCompat) throw new Rift('This socket has no message compatibility layer', { statusCode: 501 });
                 sock.messageCompat.registerType(type, build);
                 resources.messageTypes.add(type);
             }
@@ -365,7 +365,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
             const target = records.get(dep);
             if (target?.initPromise) await target.initPromise;
             if (!target || target.status !== 'ready') {
-                const reason = new Boom(target ? `dependency "${dep}" is ${target.status}` : `missing dependency "${dep}"`, { statusCode: 424 });
+                const reason = new Rift(target ? `dependency "${dep}" is ${target.status}` : `missing dependency "${dep}"`, { statusCode: 424 });
                 record(definition.name, 'initialize', reason);
                 fail(entry, reason);
                 return entry;
@@ -373,7 +373,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
         }
         const refusal = policyRefusal(definition);
         if (refusal) {
-            const reason = new Boom(refusal, { statusCode: 403 });
+            const reason = new Rift(refusal, { statusCode: 403 });
             record(definition.name, 'initialize', reason);
             fail(entry, reason);
             return entry;
@@ -398,10 +398,10 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
     };
 
     const add = definition => {
-        if (destroyed) throw new Boom('The socket is destroyed; plugins cannot be added', { statusCode: 428 });
+        if (destroyed) throw new Rift('The socket is destroyed; plugins cannot be added', { statusCode: 428 });
         const existing = records.get(definition.name);
         if (existing && existing.status !== 'failed' && existing.status !== 'destroyed') {
-            throw new Boom(`Plugin "${definition.name}" is already running on this socket`, { statusCode: 409 });
+            throw new Rift(`Plugin "${definition.name}" is already running on this socket`, { statusCode: 409 });
         }
         const entry = {
             definition,
@@ -453,7 +453,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
             const entry = add(definition);
             entries.push(entry);
             if (problems.has(definition.name)) {
-                const error = new Boom(problems.get(definition.name), { statusCode: 400 });
+                const error = new Rift(problems.get(definition.name), { statusCode: 400 });
                 record(definition.name, 'initialize', error);
                 fail(entry, error);
             }
@@ -493,7 +493,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
     const local = new Set();
     for (const plugin of plugins) {
         const definition = definePlugin(plugin);
-        if (local.has(definition.name)) throw new Boom(`Plugin "${definition.name}" is listed twice`, { statusCode: 409 });
+        if (local.has(definition.name)) throw new Rift(`Plugin "${definition.name}" is listed twice`, { statusCode: 409 });
         local.add(definition.name);
         initial.set(definition.name, definition);
     }
@@ -516,7 +516,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
             const entry = records.get(name);
             if (!entry) return false;
             const dependents = dependentsOf(name);
-            if (dependents.length) throw new Boom(`Plugin "${name}" is needed by: ${dependents.join(', ')}. Remove them first.`, { statusCode: 409 });
+            if (dependents.length) throw new Rift(`Plugin "${name}" is needed by: ${dependents.join(', ')}. Remove them first.`, { statusCode: 409 });
             await teardown(entry);
             records.delete(name);
             return true;

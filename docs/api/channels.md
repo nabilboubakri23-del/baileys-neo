@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-WhatsApp Channels (newsletters): creating and managing a channel, following, reacting, reading posts and live counts. Every API on this page is covered by `test/channels-api.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors).
+WhatsApp Channels (newsletters): creating and managing a channel, following, reacting, reading posts and live counts. Every API on this page is covered by `test/channels-api.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
 
 Channel jids end in `@newsletter`. Every method that takes one throws 400 for another jid. Most methods are GraphQL (MEX) queries: an error the server returns is thrown as `GraphQL server error: …` with the server's code as status when it is an HTTP code (403 not an admin, 404 unknown channel) and 400 otherwise; an answer without the expected data is 422.
 

@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import * as Crypto from 'crypto';
 import { once } from 'events';
 import { createReadStream, createWriteStream, promises as fs, WriteStream } from 'fs';
@@ -61,7 +61,7 @@ export const getRawMediaUploadData = async (media, mediaType, logger) => {
 /** generates all the keys required to encrypt/decrypt & sign a media message */
 export async function getMediaKeys(buffer, mediaType) {
     if (!buffer) {
-        throw new Boom('Cannot derive from empty media key', { statusCode: 400 });
+        throw new Rift('Cannot derive from empty media key', { statusCode: 400 });
     }
     if (typeof buffer === 'string') {
         buffer = Buffer.from(buffer.replace('data:;base64,', ''), 'base64');
@@ -122,7 +122,7 @@ export const extractImageThumb = async (bufferOrFilePath, width = 32) => {
         };
     }
     else {
-        throw new Boom('No image processing library available', { statusCode: 501 });
+        throw new Rift('No image processing library available', { statusCode: 501 });
     }
 };
 export const encodeBase64EncodedStringForUpload = (b64) => encodeURIComponent(b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/\=+$/, ''));
@@ -162,7 +162,7 @@ export const generateProfilePicture = async (mediaUpload, dimensions) => {
         img = cropped.resize({ w, h, mode: lib.jimp.ResizeStrategy.BILINEAR }).getBuffer('image/jpeg', { quality: 50 });
     }
     else {
-        throw new Boom('No image processing library available', { statusCode: 501 });
+        throw new Rift('No image processing library available', { statusCode: 501 });
     }
     return {
         img: await img
@@ -343,12 +343,12 @@ export const getHttpStream = async (url, options = {}) => {
         await response.body?.cancel();
         const next = new URL(location, current);
         if (redirects >= MAX_MEDIA_REDIRECTS || !isAllowedRedirect(next)) {
-            throw new Boom('Media redirect is not allowed', { statusCode: 400, data: { url: next.host } });
+            throw new Rift('Media redirect is not allowed', { statusCode: 400, data: { url: next.host } });
         }
         current = next;
     }
     if (!response.ok) {
-        throw new Boom(`Failed to fetch stream from ${url}`, { statusCode: response.status, data: { url } });
+        throw new Rift(`Failed to fetch stream from ${url}`, { statusCode: response.status, data: { url } });
     }
     // @ts-ignore Node18+ Readable.fromWeb exists
     return response.body instanceof Readable ? response.body : Readable.fromWeb(response.body);
@@ -386,7 +386,7 @@ export const encryptedStream = async (media, mediaType, { logger, saveOriginalFi
             if (type === 'remote' &&
                 opts?.maxContentLength &&
                 fileLength + data.length > opts.maxContentLength) {
-                throw new Boom(`content length exceeded when encrypting "${type}"`, {
+                throw new Rift(`content length exceeded when encrypting "${type}"`, {
                     statusCode: 413,
                     data: { media, type }
                 });
@@ -451,7 +451,7 @@ const AES_CHUNK_SIZE = 16;
 const toSmallestChunkSize = (num) => {
     return Math.floor(num / AES_CHUNK_SIZE) * AES_CHUNK_SIZE;
 };
-const invalidMediaUrl = (message) => new Boom(message, { statusCode: 400 });
+const invalidMediaUrl = (message) => new Rift(message, { statusCode: 400 });
 export const getUrlFromDirectPath = (directPath, host = DEF_MEDIA_HOST) => {
     // directPath comes from the message. It must be a path, or it could change the
     // host the request goes to (for example "@attacker.example/x" or ".attacker.example/x").
@@ -631,15 +631,15 @@ export const downloadEncryptedContent = async (downloadUrl, { cipherKey, iv, mac
             try {
                 if (hmac) {
                     if (remainingBytes.length !== MEDIA_MAC_LENGTH) {
-                        throw new Boom('Media file is truncated or malformed', { statusCode: 400 });
+                        throw new Rift('Media file is truncated or malformed', { statusCode: 400 });
                     }
                     const expectedMac = hmac.digest().subarray(0, MEDIA_MAC_LENGTH);
                     if (!Crypto.timingSafeEqual(expectedMac, remainingBytes)) {
-                        throw new Boom('Media MAC mismatch', { statusCode: 400 });
+                        throw new Rift('Media MAC mismatch', { statusCode: 400 });
                     }
                 }
                 if (!aes) {
-                    throw new Boom('Media file is empty', { statusCode: 400 });
+                    throw new Rift('Media file is empty', { statusCode: 400 });
                 }
                 pushBytes(aes.final(), b => this.push(b));
                 callback();
@@ -680,7 +680,7 @@ const isNodeRuntime = () => {
 };
 export const uploadWithNodeHttp = async ({ url, filePath, headers, timeoutMs, agent }, redirectCount = 0) => {
     if (redirectCount > 5) {
-        throw new Boom('Too many redirects', { statusCode: 502 });
+        throw new Rift('Too many redirects', { statusCode: 502 });
     }
     const parsedUrl = new URL(url);
     const httpModule = parsedUrl.protocol === 'https:' ? await import('https') : await import('http');
@@ -727,7 +727,7 @@ export const uploadWithNodeHttp = async ({ url, filePath, headers, timeoutMs, ag
         req.on('error', reject);
         req.on('timeout', () => {
             req.destroy();
-            reject(new Boom('Upload timeout', { statusCode: 504 }));
+            reject(new Rift('Upload timeout', { statusCode: 504 }));
         });
         const stream = createReadStream(filePath);
         stream.pipe(req);
@@ -860,7 +860,7 @@ export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, opt
                 }
                 else {
                     uploadInfo = await refreshMediaConn(true);
-                    throw new Boom(`upload failed, reason: ${JSON.stringify(result)}`, { statusCode: 502 });
+                    throw new Rift(`upload failed, reason: ${JSON.stringify(result)}`, { statusCode: 502 });
                 }
             }
             catch (error) {
@@ -869,7 +869,7 @@ export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, opt
             }
         }
         if (!urls) {
-            throw new Boom('Media upload failed on all hosts', { statusCode: 500 });
+            throw new Rift('Media upload failed on all hosts', { statusCode: 500 });
         }
         return urls;
     };
@@ -931,7 +931,7 @@ export const decodeMediaRetryNode = (node) => {
     const errorNode = getBinaryNodeChild(node, 'error');
     if (errorNode) {
         const errorCode = +errorNode.attrs.code;
-        event.error = new Boom(`Failed to re-upload media (${errorCode})`, {
+        event.error = new Rift(`Failed to re-upload media (${errorCode})`, {
             data: errorNode.attrs,
             statusCode: getStatusCodeForMediaRetry(errorCode)
         });
@@ -944,7 +944,7 @@ export const decodeMediaRetryNode = (node) => {
             event.media = { ciphertext, iv };
         }
         else {
-            event.error = new Boom('Failed to re-upload media (missing ciphertext)', { statusCode: 404 });
+            event.error = new Rift('Failed to re-upload media (missing ciphertext)', { statusCode: 404 });
         }
     }
     return event;

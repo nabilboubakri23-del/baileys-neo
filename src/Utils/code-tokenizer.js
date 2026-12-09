@@ -11,7 +11,7 @@
 //
 // The scanner rules are kept exactly as they were per version, because both tokenizers are public
 // API and their output is asserted value by value in test/code-tokenizer-parity.test.mjs.
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 
 const JS_KEYWORDS = new Set([
 	'import', 'export', 'from', 'default', 'as', 'const', 'let', 'var',
@@ -65,7 +65,7 @@ const HIGHLIGHT_TYPE_NAME = { 0: 'DEFAULT', 1: 'KEYWORD', 2: 'METHOD', 3: 'STR',
 
 // Baileys-Neo (NABIL): the same 400 the generators raise, so a wrong call names the argument
 const fail = (fn, message) => {
-	throw new Boom(`${fn}: ${message}`, { statusCode: 400 });
+	throw new Rift(`${fn}: ${message}`, { statusCode: 400 });
 };
 const assertText = (fn, name, value) => {
 	if (typeof value !== 'string') fail(fn, `${name} must be a string`);

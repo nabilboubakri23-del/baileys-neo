@@ -1,9 +1,9 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 /**
- * Baileys-Neo Rich: shared validation. Every builder fails with a 400 Boom naming the type and
+ * Baileys-Neo Rich: shared validation. Every builder fails with a 400 Rift naming the type and
  * the field, so a mistake is reported before anything is uploaded or sent.
  */
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { toNativeFlowButton } from '../Utils/native-flow-buttons.js';
 
 export const LIMITS = Object.freeze({ buttons: 10, cards: 10, pollOptions: 12, albumItems: 30, listRows: 100 });
@@ -11,7 +11,7 @@ export const MEDIA_TYPES = ['image', 'video', 'audio', 'document', 'sticker'];
 export const COMMON_FIELDS = ['mentions', 'contextInfo', 'externalAdReply', 'flags'];
 
 export const fail = message => {
-    throw new Boom(message, { statusCode: 400 });
+    throw new Rift(message, { statusCode: 400 });
 };
 
 export const isPlainObject = value => !!value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Uint8Array);

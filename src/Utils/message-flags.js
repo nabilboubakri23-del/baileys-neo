@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { randomUUID } from 'crypto';
 
 /**
@@ -55,7 +55,7 @@ const setContextFlag = (m, field) => {
     const key = contentKey(target);
     const inner = key && target[key];
     if (!inner || typeof inner !== 'object') {
-        throw new Boom(`Cannot set ${field} on this message type`, { statusCode: 400 });
+        throw new Rift(`Cannot set ${field} on this message type`, { statusCode: 400 });
     }
     inner.contextInfo = { ...(inner.contextInfo || {}), [field]: true };
 };
@@ -80,11 +80,11 @@ export const applyMessageFlags = (m, content) => {
         return m;
     }
     if (m.protocolMessage) {
-        throw new Boom('Message flags cannot be combined with edit, delete or other protocol messages', { statusCode: 400 });
+        throw new Rift('Message flags cannot be combined with edit, delete or other protocol messages', { statusCode: 400 });
     }
     const viewOnceFlags = ['viewOnce', 'viewOnceV2', 'viewOnceV2Extension'].filter((flag) => isOn(content, flag));
     if (viewOnceFlags.length > 1) {
-        throw new Boom(`Use only one of: ${viewOnceFlags.join(', ')}`, { statusCode: 400 });
+        throw new Rift(`Use only one of: ${viewOnceFlags.join(', ')}`, { statusCode: 400 });
     }
     let message = m;
     // 1. context flags on the real content
@@ -102,7 +102,7 @@ export const applyMessageFlags = (m, content) => {
             .find((key) => message[key]?.message?.interactiveMessage);
         const holder = wrapperKey ? message[wrapperKey].message : message;
         if (!holder.interactiveMessage) {
-            throw new Boom('interactiveAsTemplate needs an interactive message', { statusCode: 400 });
+            throw new Rift('interactiveAsTemplate needs an interactive message', { statusCode: 400 });
         }
         const { interactiveMessage, ...rest } = holder;
         const converted = {
@@ -117,7 +117,7 @@ export const applyMessageFlags = (m, content) => {
     // 3. Lottie sticker
     if (isOn(content, 'isLottie')) {
         if (!message.stickerMessage) {
-            throw new Boom('isLottie is only for stickers', { statusCode: 400 });
+            throw new Rift('isLottie is only for stickers', { statusCode: 400 });
         }
         message.stickerMessage.isLottie = true;
         message = wrap(message, 'lottieStickerMessage');
@@ -131,7 +131,7 @@ export const applyMessageFlags = (m, content) => {
     if (viewOnceWrapper) {
         const key = contentKey(message);
         if (!VIEW_ONCE_MEDIA.includes(key)) {
-            throw new Boom('View once is only for image, video and audio messages', { statusCode: 400 });
+            throw new Rift('View once is only for image, video and audio messages', { statusCode: 400 });
         }
         message[key].viewOnce = true;
         message = wrap(message, viewOnceWrapper);

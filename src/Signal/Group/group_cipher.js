@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../../Rift/index.js';
 import { decrypt, encrypt } from './legacy-crypto.js';
 import { SenderKeyMessage } from './sender-key-message.js';
 import { SenderKeyName } from './sender-key-name.js';
@@ -13,11 +13,11 @@ export class GroupCipher {
     async encrypt(paddedPlaintext) {
         const record = await this.senderKeyStore.loadSenderKey(this.senderKeyName);
         if (!record) {
-            throw new Boom('No SenderKeyRecord found for encryption', { statusCode: 404 });
+            throw new Rift('No SenderKeyRecord found for encryption', { statusCode: 404 });
         }
         const senderKeyState = record.getSenderKeyState();
         if (!senderKeyState) {
-            throw new Boom('No session to encrypt message', { statusCode: 404 });
+            throw new Rift('No session to encrypt message', { statusCode: 404 });
         }
         const iteration = senderKeyState.getSenderChainKey().getIteration();
         const senderKey = this.getSenderKey(senderKeyState, iteration === 0 ? 0 : iteration + 1);
@@ -29,12 +29,12 @@ export class GroupCipher {
     async decrypt(senderKeyMessageBytes) {
         const record = await this.senderKeyStore.loadSenderKey(this.senderKeyName);
         if (!record) {
-            throw new Boom('No SenderKeyRecord found for decryption', { statusCode: 404 });
+            throw new Rift('No SenderKeyRecord found for decryption', { statusCode: 404 });
         }
         const senderKeyMessage = new SenderKeyMessage(null, null, null, null, senderKeyMessageBytes);
         const senderKeyState = record.getSenderKeyState(senderKeyMessage.getKeyId());
         if (!senderKeyState) {
-            throw new Boom('No session found to decrypt message', { statusCode: 404 });
+            throw new Rift('No session found to decrypt message', { statusCode: 404 });
         }
         senderKeyMessage.verifySignature(senderKeyState.getSigningKeyPublic());
         const senderKey = this.getSenderKey(senderKeyState, senderKeyMessage.getIteration());
@@ -48,14 +48,14 @@ export class GroupCipher {
             if (senderKeyState.hasSenderMessageKey(iteration)) {
                 const messageKey = senderKeyState.removeSenderMessageKey(iteration);
                 if (!messageKey) {
-                    throw new Boom('No sender message key found for iteration', { statusCode: 404 });
+                    throw new Rift('No sender message key found for iteration', { statusCode: 404 });
                 }
                 return messageKey;
             }
-            throw new Boom(`Received message with old counter: ${senderChainKey.getIteration()}, ${iteration}`, { statusCode: 422 });
+            throw new Rift(`Received message with old counter: ${senderChainKey.getIteration()}, ${iteration}`, { statusCode: 422 });
         }
         if (iteration - senderChainKey.getIteration() > 2000) {
-            throw new Boom('Over 2000 messages into the future!', { statusCode: 422 });
+            throw new Rift('Over 2000 messages into the future!', { statusCode: 422 });
         }
         while (senderChainKey.getIteration() < iteration) {
             senderKeyState.addSenderMessageKey(senderChainKey.getSenderMessageKey());
@@ -69,7 +69,7 @@ export class GroupCipher {
             return decrypt(key, ciphertext, iv);
         }
         catch (e) {
-            throw new Boom('InvalidMessageException', { statusCode: 422 });
+            throw new Rift('InvalidMessageException', { statusCode: 422 });
         }
     }
     async getCipherText(iv, key, plaintext) {
@@ -77,7 +77,7 @@ export class GroupCipher {
             return encrypt(key, plaintext, iv);
         }
         catch (e) {
-            throw new Boom('InvalidMessageException', { statusCode: 422 });
+            throw new Rift('InvalidMessageException', { statusCode: 422 });
         }
     }
 }

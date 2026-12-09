@@ -6,7 +6,7 @@ export declare const LIMITS: Readonly<{ buttons: 10; cards: 10; pollOptions: 12;
 export declare const MEDIA_TYPES: readonly ('image' | 'video' | 'audio' | 'document' | 'sticker')[];
 /** Fields every non-AI spec accepts (applied by the spec engine). */
 export declare const COMMON_FIELDS: readonly ('mentions' | 'contextInfo' | 'externalAdReply' | 'flags')[];
-/** Throws a 400 Boom. */
+/** Throws a 400 Rift. */
 export declare const fail: (message: string) => never;
 export declare const isPlainObject: (value: unknown) => value is Record<string, unknown>;
 export declare const nonEmptyString: (value: unknown) => value is string;

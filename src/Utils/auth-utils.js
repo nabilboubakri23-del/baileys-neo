@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { Boom } from '@hapi/boom';
+import { Rift } from '../Rift/index.js';
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomBytes } from 'crypto';
 import { LRUCache } from 'lru-cache';
@@ -414,13 +414,13 @@ export const addTransactionCapability = (state, logger, { maxCommitRetries, dela
     };
 };
 /**
- * Returns the authenticated user's JID, or throws a Boom-401 if creds are not yet authenticated.
+ * Returns the authenticated user's JID, or throws a 401 Rift if creds are not yet authenticated.
  * Use this anywhere we'd otherwise reach for `creds.me!.id` to fail fast with a descriptive error.
  */
 export const assertMeId = (creds) => {
     const id = creds.me?.id;
     if (!id) {
-        throw new Boom('Cannot proceed: socket is not authenticated yet (creds.me.id is missing)', { statusCode: 401 });
+        throw new Rift('Cannot proceed: socket is not authenticated yet (creds.me.id is missing)', { statusCode: 401 });
     }
     return id;
 };

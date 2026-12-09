@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-What WhatsApp allows this account and this linked device to do: restrictions on starting chats, new-chat limits, server feature flags, and how the browser tuple decides the device's platform. The APIs on this page are covered by `test/compatibility-api.test.mjs`. Errors are Boom errors; the status codes are listed in the README under [Errors](../../README.md#errors). Which message types WhatsApp displays, payload by payload and per platform, is in [COMPATIBILITY.md](../../COMPATIBILITY.md).
+What WhatsApp allows this account and this linked device to do: restrictions on starting chats, new-chat limits, server feature flags, and how the browser tuple decides the device's platform. The APIs on this page are covered by `test/compatibility-api.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md). Which message types WhatsApp displays, payload by payload and per platform, is in [COMPATIBILITY.md](../../COMPATIBILITY.md).
 
 ## Account limits
 
@@ -49,4 +49,4 @@ Baileys-Neo needs Node.js 20 or newer (`engines`). The check runs once when the 
 | Export | Meaning |
 | --- | --- |
 | `MIN_NODE_MAJOR` | `20`, the oldest supported Node.js major version |
-| `assertSupportedNode(version?)` | Throws a 426 Boom when `version` (default: `process.versions.node`) is older |
+| `assertSupportedNode(version?)` | Throws a 426 Rift (`UPGRADE_REQUIRED`) when `version` (default: `process.versions.node`) is older |
