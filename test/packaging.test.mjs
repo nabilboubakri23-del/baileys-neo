@@ -48,7 +48,7 @@ const files = new Set(packed.files.map((file) => file.path))
 		assert.notEqual(range.trim(), '*', `${name}: peer range is bounded`)
 		assert.equal(pkg.peerDependenciesMeta?.[name]?.optional, true, `${name}: optional peer`)
 	}
-	assert.equal(pkg.engines.node, `>=${MIN_NODE_MAJOR}.0.0`, 'engines matches the runtime check')
+	assert.equal(pkg.engines.node, `>=${MIN_NODE_MAJOR}.0.0 <25.0.0`, 'engines matches the runtime check')
 	ok('no install scripts, bounded optional peers, engines matches the runtime check')
 }
 
@@ -56,7 +56,7 @@ const files = new Set(packed.files.map((file) => file.path))
 {
 	assert.doesNotThrow(() => assertSupportedNode(`${MIN_NODE_MAJOR}.0.0`))
 	assert.doesNotThrow(() => assertSupportedNode('24.3.0'))
-	for (const version of ['18.19.0', 'garbage']) {
+	for (const version of ['18.19.0', '25.0.0', 'garbage']) {
 		assert.throws(() => assertSupportedNode(version), (error) => error.isBoom && error.output.statusCode === 426)
 	}
 	ok('Node.js older than 20 is refused on import with a 426 Boom')

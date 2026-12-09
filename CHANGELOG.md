@@ -7,6 +7,7 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 ## Unreleased
 
 - Step 4: Core Independence Inventory complete, no code deletion.
+- Step 4: Node policy documents and CI now cover Node 20 (deprecated), 22 (LTS) and 24 (Latest LTS); v3 will require Node 22+.
 
 ## 2.20.0
 

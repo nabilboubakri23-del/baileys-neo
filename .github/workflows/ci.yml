@@ -22,8 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # v2.20 supports Node 20 (deprecated) and Node 22; v3 will require Node 22+.
-        node: [20, 22]
+        # v2.20 supports Node 20 (deprecated), Node 22 (LTS) and Node 24 (Latest LTS); v3 will require Node 22+.
+        node: [20, 22, 24]
     steps:
       - uses: actions/checkout@v5
 

@@ -101,7 +101,7 @@ The optional `sharp` peer range is changed from `>=0.33.0` to `^0.33.0`. This ke
 
 ### Node.js
 
-v2.20 supports Node.js 20 and Node.js 22. Node.js 20 is deprecated for this release policy because it reached upstream end of life in April 2026, but it remains supported for v2 compatibility. The package engine remains `>=20.0.0`, `src/runtime-check` remains at `MIN_NODE_MAJOR = 20`, and CI validates exactly Node 20 and Node 22. v3 will require Node.js 22 or newer.
+Supports Node 20 (deprecated) + 22 (LTS) + 24 (Latest LTS), v3 will require Node 22+ only. The package engine is `>=20.0.0 <25.0.0`, `src/runtime-check` accepts only majors 20 through 24, and CI validates Node 20, Node 22 and Node 24.
 
 ### WAProto
 

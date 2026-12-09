@@ -44,9 +44,9 @@ The `browser` tuple passed to `makeWASocket` (`[platform, browser, version]`, se
 
 ## Node.js version
 
-Baileys-Neo v2.20 supports Node.js 20 and Node.js 22. Node.js 20 is deprecated in this policy because upstream support ended in April 2026, but it remains supported for v2 compatibility. CI validates Node.js 20 and Node.js 22. v3 will require Node.js 22 or newer. The package engine remains `>=20.0.0`, and the check runs once when the package is imported; there is no install script.
+Baileys-Neo v2.20 supports Node.js 20, Node.js 22 and Node.js 24. Node.js 20 is deprecated, Node.js 22 is LTS and Node.js 24 is the latest LTS. CI validates all three. v3 will require Node.js 22 or newer. The package engine is `>=20.0.0 <25.0.0`, and the check runs once when the package is imported; there is no install script.
 
 | Export | Meaning |
 | --- | --- |
 | `MIN_NODE_MAJOR` | `20`, the oldest supported Node.js major version |
-| `assertSupportedNode(version?)` | Throws a 426 Boom when `version` (default: `process.versions.node`) is older |
+| `assertSupportedNode(version?)` | Throws a 426 Boom when `version` (default: `process.versions.node`) is outside Node.js majors 20 through 24 |
