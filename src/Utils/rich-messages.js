@@ -2,9 +2,9 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import { generateMessageIDV2 } from './generics.js';
-import { buildRichContextInfoCore, buildRichResponseEnvelope, tableRowsFromMetadata } from './rich-message-core.js';
+import { buildRichContextInfoCore, buildRichResponseEnvelope, encodeUnifiedResponse, tableRowsFromMetadata } from './rich-message-core.js';
 import { tokenizeCodeCore, CodeHighlightType, JS_KEYWORDS, PYTHON_KEYWORDS, GO_KEYWORDS, LUA_KEYWORDS, BASH_KEYWORDS, LANGUAGE_KEYWORDS } from './code-tokenizer.js';
-import { randomBytes, randomUUID } from 'crypto';
+import { randomBytes } from 'crypto';
 
 
 // Baileys-Neo (NABIL): argument checks, so a wrong call fails with a 400 naming the argument
@@ -231,12 +231,12 @@ const generateTableContentV2 = (table, quoted, options = {}) => {
     if (text) sections.push({ view_model: { primitive: { text, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     sections.push({ view_model: { primitive: { rows: unified_rows, __typename: 'GenATableUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
-    const base64Data = Buffer.from(JSON.stringify({ response_id: randomUUID(), sections })).toString('base64');
+    const unifiedResponse = encodeUnifiedResponse(sections);
     const ctxInfo = buildRichContextInfoCore(quoted, { profile: 'v2', includeBotMessageSharingInfo: true });
     const content = buildRichResponseEnvelope({
         messageContextInfo: { threadId: [], deviceListMetadata: { senderKeyIndexes: [], recipientKeyIndexes: [], recipientKeyHash: '', recipientTimestamp: Math.floor(Date.now() / 1000) }, deviceListMetadataVersion: 2, messageSecret: randomBytes(32) },
         submessages: [],
-        unifiedResponse: { data: base64Data },
+        unifiedResponse,
         contextInfo: ctxInfo
     });
     return { message: content, messageId: generateMessageIDV2() };
@@ -252,7 +252,7 @@ const generateCodeBlockContentV2 = (code, quoted, options = {}) => {
     if (text) sections.push({ view_model: { primitive: { text, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     sections.push({ view_model: { primitive: { language, code_blocks: unified_codeBlock, __typename: 'GenAICodeUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
-    const base64Data = Buffer.from(JSON.stringify({ response_id: randomUUID(), sections })).toString('base64');
+    const unifiedResponse = encodeUnifiedResponse(sections);
     const ctxInfo = buildRichContextInfoCore(quoted, {
         profile: 'v2',
         includeBotMessageSharingInfo: true,
@@ -261,7 +261,7 @@ const generateCodeBlockContentV2 = (code, quoted, options = {}) => {
     const content = buildRichResponseEnvelope({
         messageContextInfo: { threadId: [], deviceListMetadata: { senderKeyIndexes: [], recipientKeyIndexes: [], recipientKeyHash: '', recipientTimestamp: Math.floor(Date.now() / 1000) }, deviceListMetadataVersion: 2, messageSecret: randomBytes(32) },
         submessages: [],
-        unifiedResponse: { data: base64Data },
+        unifiedResponse,
         contextInfo: ctxInfo
     });
     return { message: content, messageId: generateMessageIDV2() };
@@ -282,7 +282,7 @@ const generateLinkContent = (text, links, quoted, options = {}) => {
     });
     sections.push({ view_model: { primitive: { text, inline_entities: inlineEntities, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
-    const base64Data = Buffer.from(JSON.stringify({ response_id: randomUUID(), sections })).toString('base64');
+    const unifiedResponse = encodeUnifiedResponse(sections);
     const ctxInfo = buildRichContextInfoCore(quoted, {
         profile: 'legacy',
         includeBotMessageSharingInfo: true,
@@ -299,7 +299,7 @@ const generateLinkContent = (text, links, quoted, options = {}) => {
         if (proofs.length > 0) botMetadata.verificationMetadata = { proofs: proofs.map(p => ({ version: p.version || 1, useCase: p.useCase || 1, signature: p.signature || '', certificateChain: p.certificateChain || [] })) };
         messageContextInfo.botMetadata = botMetadata;
     }
-    const content = buildRichResponseEnvelope({ messageContextInfo, submessages, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo });
+    const content = buildRichResponseEnvelope({ messageContextInfo, submessages, unifiedResponse, contextInfo: ctxInfo });
     return { message: content, messageId: generateMessageIDV2() };
 };
 
@@ -327,13 +327,13 @@ const generateLinkContentV2 = (text, links, quoted, options = {}) => {
     });
     sections.push({ view_model: { primitive: { sources: searchSources, search_engine: searchEngine, __typename: 'GenAISearchResultPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
-    const base64Data = Buffer.from(JSON.stringify({ response_id: randomUUID(), sections })).toString('base64');
+    const unifiedResponse = encodeUnifiedResponse(sections);
     // Baileys-Neo (NABIL): stanzaId too, without it the quote does not point at its message
     const ctxInfo = buildRichContextInfoCore(quoted, {
         includeForwardMetadata: false,
         extra: { isForwarded: true, forwardOrigin: 4 }
     });
-    const content = buildRichResponseEnvelope({ messageContextInfo: { threadId: [], messageSecret: randomBytes(32) }, submessages, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo });
+    const content = buildRichResponseEnvelope({ messageContextInfo: { threadId: [], messageSecret: randomBytes(32) }, submessages, unifiedResponse, contextInfo: ctxInfo });
     return { message: content, messageId: generateMessageIDV2() };
 };
 

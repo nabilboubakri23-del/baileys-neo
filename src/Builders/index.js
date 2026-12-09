@@ -6,7 +6,7 @@ import {
     prepareWAMessageMedia
 } from '../Utils/index.js';
 import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
-import { buildRichContextInfoCore, buildRichResponseEnvelope, quotedContext, tableRowsFromMetadata } from '../Utils/rich-message-core.js';
+import { buildRichContextInfoCore, buildRichResponseEnvelope, encodeUnifiedResponse, quotedContext, tableRowsFromMetadata } from '../Utils/rich-message-core.js';
 import { tokenizeCodeCore } from '../Utils/code-tokenizer.js';
 
 const BUILDER_VERSION = '4.5';
@@ -934,11 +934,7 @@ class AIRich extends BaseBuilder {
             },
             extraPayload: this._extraPayload,
             submessages: includesSubmessages ? this._submessages : [],
-            unifiedResponse: {
-                data: includesUnifiedResponse
-                    ? Buffer.from(JSON.stringify({ response_id: crypto.randomUUID(), sections })).toString('base64')
-                    : ''
-            },
+            unifiedResponse: includesUnifiedResponse ? encodeUnifiedResponse(sections) : { data: '' },
             contextInfo: { ...contextInfo, ...this._contextInfo }
         });
     }
