@@ -29,6 +29,7 @@ export const SUITES = [
 	'noise-certificate-security',
 	'protocol-compat',
 	'message-pipeline',
+	'rich-message-values',
 	'lid-pn',
 	'packaging',
 	'in-memory-store',
