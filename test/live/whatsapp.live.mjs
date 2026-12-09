@@ -48,7 +48,7 @@ const connect = async (file, key) => {
 			if (qr) reject(new Error(`${file} is not paired; pair it first`))
 			if (connection === 'open') resolve()
 			if (connection === 'close') {
-				const code = lastDisconnect?.error?.output?.statusCode
+				const code = lastDisconnect?.error?.statusCode
 				reject(new Error(code === DisconnectReason.loggedOut ? `${file} was logged out` : `Connection closed (${code})`))
 			}
 		})

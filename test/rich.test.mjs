@@ -1,7 +1,7 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Phase 3.8: Rich, the one way to build a message. Every registry type has a Rich function that
 // builds content of that type; Rich content sends the same payloads as the recorded send paths;
-// mistakes fail with a 400 Boom, whatever the input; the old builder APIs warn once as deprecated.
+// mistakes fail with a INVALID_ARGUMENT Rift, whatever the input; the old builder APIs warn once as deprecated.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Button, detectMessageTypes, MESSAGE_TYPES, proto, Rich } from '../src/index.js'
@@ -10,7 +10,7 @@ import { shapeOf } from './protocol/payloads.mjs'
 import { buildAiRichMessage } from '../src/Rich/rich-response.js'
 
 const ok = (label) => console.log(`ok ${label}`)
-const badRequest = (pattern) => (error) => error?.output?.statusCode === 400 && pattern.test(error.message)
+const badRequest = (pattern) => (error) => error?.statusCode === 400 && pattern.test(error.message)
 const jpeg = readFileSync(new URL('./live/fixtures/card.jpg', import.meta.url))
 const pdf = Buffer.from('%PDF-1.4\n%send path fixture\n')
 const webp = Buffer.from('52494646240000005745425056503820180000003001009d012a0100010002003425a400037000fefb940000', 'hex')
@@ -167,10 +167,10 @@ process.on('warning', (warning) => warnings.push(warning))
 	assert.throws(() => Rich.delete({}), badRequest(/Rich.delete: expected a message key/))
 	assert.throws(() => Rich.text('a', 'not options'), badRequest(/options must be an object/))
 	assert.throws(() => Rich.event(null), badRequest(/Rich.event: expected an object/))
-	ok('mistakes fail with a 400 Boom naming the builder and the field')
+	ok('mistakes fail with a INVALID_ARGUMENT Rift naming the builder and the field')
 }
 
-// 4 robustness: no input makes a builder throw anything but a 400 Boom, and AI content that builds
+// 4 robustness: no input makes a builder throw anything but a INVALID_ARGUMENT Rift, and AI content that builds
 // always sends (it is checked at build time by the generator that sends it)
 {
 	const junk = [undefined, null, 0, NaN, -1, '', ' ', 'x', [], [1], [[]], [{}], [null], {}, { a: 1 }, true, () => 1, Symbol('s'), new Uint8Array(0)]
@@ -190,7 +190,7 @@ process.on('warning', (warning) => warnings.push(warning))
 				try {
 					content = fn(...args)
 				} catch (error) {
-					assert.ok(error?.isBoom && error.output.statusCode === 400, `${name} argument ${position}: ${error?.constructor?.name} ${error?.message}`)
+					assert.ok(error?.statusCode === 400, `${name} argument ${position}: ${error?.constructor?.name} ${error?.message}`)
 					continue
 				}
 				if (content?.aiRich) assert.doesNotThrow(() => buildAiRichMessage(content.aiRich), `${name} built content that cannot be sent`)
@@ -201,7 +201,7 @@ process.on('warning', (warning) => warnings.push(warning))
 	assert.throws(() => Rich.ai.linkV2('See', []), badRequest(/^Rich\.ai\.linkV2: links must be a non-empty array/))
 	assert.throws(() => Rich.ai.tableV2('not a table'), badRequest(/^Rich\.ai\.tableV2: /))
 	assert.throws(() => Rich.pin(key, { time: -5 }), badRequest(/Rich\.pin: "time"/))
-	ok(`${builders.length} builders, ${calls} hostile calls: every failure is a 400 Boom, every AI content sends`)
+	ok(`${builders.length} builders, ${calls} hostile calls: every failure is a INVALID_ARGUMENT Rift, every AI content sends`)
 }
 
 // 5 the old APIs warn once, with stable codes, and keep working

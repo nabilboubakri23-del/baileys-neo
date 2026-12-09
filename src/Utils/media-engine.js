@@ -38,8 +38,6 @@ const REHOST_FIELDS = {
 
 const isPlainObject = value => !!value && typeof value === 'object' && !Array.isArray(value) && !Buffer.isBuffer(value);
 
-const mediaError = (message, statusCode = 400, data) => new Rift(message, { statusCode, data });
-
 /** Return the media field of a sendable content object, or undefined for non-media. */
 export const detectMediaType = content => {
     if (!isPlainObject(content)) return undefined;
@@ -47,7 +45,7 @@ export const detectMediaType = content => {
         return MEDIA_ENGINE_TYPES.includes(content.type) ? content.type : undefined;
     }
     const found = MEDIA_ENGINE_TYPES.filter(type => Object.hasOwn(content, type));
-    if (found.length > 1) throw new Rift(`Expected one media type, received: ${found.join(', ')}`, { statusCode: 400 });
+    if (found.length > 1) throw new Rift('INVALID_ARGUMENT', `Expected one media type, received: ${found.join(', ')}`);
     return found[0];
 };
 
@@ -56,7 +54,7 @@ export const detectMessageMediaType = message => {
     if (!isPlainObject(message)) return undefined;
     const content = extractMessageContent(message) || message;
     const found = Object.keys(content).filter(key => MESSAGE_TYPES.has(key) && content[key]);
-    if (found.length > 1) throw new Rift(`Expected one media message, received: ${found.join(', ')}`, { statusCode: 400 });
+    if (found.length > 1) throw new Rift('INVALID_ARGUMENT', `Expected one media message, received: ${found.join(', ')}`);
     return found.length ? MESSAGE_TYPES.get(found[0]) : undefined;
 };
 
@@ -65,16 +63,16 @@ export const detectMessageMediaType = message => {
  * Accepts `{ image: source, caption }` or `{ type: 'image', source, caption }`.
  */
 export const normalizeMediaContent = content => {
-    if (!isPlainObject(content)) throw new Rift('Media content must be an object', { statusCode: 400 });
+    if (!isPlainObject(content)) throw new Rift('INVALID_ARGUMENT', 'Media content must be an object');
     if (typeof content.type === 'string' && 'source' in content) {
         const { type, source, ...rest } = content;
         if (!MEDIA_ENGINE_TYPES.includes(type)) {
-            throw new Rift(`Unsupported media type "${type}". Use one of: ${MEDIA_ENGINE_TYPES.join(', ')}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `Unsupported media type "${type}". Use one of: ${MEDIA_ENGINE_TYPES.join(', ')}`);
         }
         return { [type]: source, ...rest };
     }
     if (!detectMediaType(content)) {
-        throw new Rift(`Content must contain ${MEDIA_ENGINE_TYPES.join(', ')}`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `Content must contain ${MEDIA_ENGINE_TYPES.join(', ')}`);
     }
     return content;
 };
@@ -100,7 +98,7 @@ const resolveSourceSize = async info => {
             return (await fs.stat(info.path)).size;
         }
         catch (error) {
-            throw mediaError(`Media file not found: ${info.path}`, 404, { path: info.path, code: error.code });
+            throw new Rift('NOT_FOUND', `Media file not found: ${info.path}`, { data: { path: info.path, code: error.code } });
         }
     }
     return undefined;
@@ -135,12 +133,12 @@ const mapOrdered = async (items, limit, worker) => {
  * @param {Function} [options.downloader]         override for downloadMediaMessage (tests, custom transport)
  */
 export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limits = {}, concurrency = 1, maxAlbumItems = DEFAULT_MAX_ALBUM_ITEMS, onEvent, downloader = downloadMediaMessage } = {}) => {
-    if (typeof upload !== 'function') throw new Rift('createMediaEngine requires an upload function', { statusCode: 400 });
-    if (!Number.isInteger(concurrency) || concurrency < 1) throw new Rift('concurrency must be a positive integer', { statusCode: 400 });
-    if (!Number.isInteger(maxAlbumItems) || maxAlbumItems < 2) throw new Rift('maxAlbumItems must be an integer of at least 2', { statusCode: 400 });
+    if (typeof upload !== 'function') throw new Rift('INVALID_ARGUMENT', 'createMediaEngine requires an upload function');
+    if (!Number.isInteger(concurrency) || concurrency < 1) throw new Rift('INVALID_ARGUMENT', 'concurrency must be a positive integer');
+    if (!Number.isInteger(maxAlbumItems) || maxAlbumItems < 2) throw new Rift('INVALID_ARGUMENT', 'maxAlbumItems must be an integer of at least 2');
     for (const [type, value] of Object.entries(limits)) {
-        if (!MEDIA_ENGINE_TYPES.includes(type)) throw new Rift(`Unknown media type in limits: ${type}`, { statusCode: 400 });
-        if (!(Number.isFinite(value) && value > 0)) throw new Rift(`limits.${type} must be a positive number of bytes`, { statusCode: 400 });
+        if (!MEDIA_ENGINE_TYPES.includes(type)) throw new Rift('INVALID_ARGUMENT', `Unknown media type in limits: ${type}`);
+        if (!(Number.isFinite(value) && value > 0)) throw new Rift('INVALID_ARGUMENT', `limits.${type} must be a positive number of bytes`);
     }
 
     const logger = defaults.logger;
@@ -161,13 +159,13 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
         const type = detectMediaType(normalized);
         const source = describeMediaSource(normalized[type]);
         if (source.kind === 'unknown') {
-            throw mediaError(`Invalid ${type} source: expected a Buffer, { url } or { stream }`);
+            throw new Rift('INVALID_ARGUMENT', `Invalid ${type} source: expected a Buffer, { url } or { stream }`);
         }
         const limit = limits[type];
         if (limit) {
             const size = await resolveSourceSize(source);
             if (size !== undefined && size > limit) {
-                throw mediaError(`${type} is ${size} bytes, above the ${limit} byte limit`, 413, { type, size, limit });
+                throw new Rift('MEDIA_TOO_LARGE', `${type} is ${size} bytes, above the ${limit} byte limit`, { data: { type, size, limit } });
             }
         }
         else if (source.kind === 'file') {
@@ -194,7 +192,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     const prepare = async (content, options = {}) => prepareValidated(await validate(content), options);
 
     const prepareMany = async (items, options = {}) => {
-        if (!Array.isArray(items) || items.length === 0) throw new Rift('items must be a non-empty array', { statusCode: 400 });
+        if (!Array.isArray(items) || items.length === 0) throw new Rift('INVALID_ARGUMENT', 'items must be a non-empty array');
         // Validate everything first, so a bad last item fails before anything is uploaded.
         const validated = [];
         for (const item of items) validated.push(await validate(item));
@@ -202,14 +200,14 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     };
 
     const validateAlbum = items => {
-        if (!Array.isArray(items)) throw new Rift('An album must be an array of image or video items', { statusCode: 400 });
-        if (items.length < 2) throw mediaError('An album needs at least 2 items');
-        if (items.length > maxAlbumItems) throw mediaError(`An album holds at most ${maxAlbumItems} items, received ${items.length}`);
+        if (!Array.isArray(items)) throw new Rift('INVALID_ARGUMENT', 'An album must be an array of image or video items');
+        if (items.length < 2) throw new Rift('INVALID_ARGUMENT', 'An album needs at least 2 items');
+        if (items.length > maxAlbumItems) throw new Rift('INVALID_ARGUMENT', `An album holds at most ${maxAlbumItems} items, received ${items.length}`);
         const normalized = items.map((item, index) => {
             const content = normalizeMediaContent(item);
             const type = detectMediaType(content);
             if (!ALBUM_MEDIA_TYPES.includes(type)) {
-                throw mediaError(`Album item ${index} is ${type}; albums accept only ${ALBUM_MEDIA_TYPES.join(' and ')}`);
+                throw new Rift('INVALID_ARGUMENT', `Album item ${index} is ${type}; albums accept only ${ALBUM_MEDIA_TYPES.join(' and ')}`);
             }
             return content;
         });
@@ -229,13 +227,13 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     };
 
     const requireSend = () => {
-        if (typeof send !== 'function') throw new Rift('No send function was configured; use createMediaEngineFromSocket(sock)', { statusCode: 428 });
+        if (typeof send !== 'function') throw new Rift('NOT_CONFIGURED', 'No send function was configured; use createMediaEngineFromSocket(sock)');
     };
 
     const download = async (message, { as = 'buffer', reuploadOnExpired = true, ...downloadOptions } = {}) => {
-        if (as !== 'buffer' && as !== 'stream') throw new Rift('as must be "buffer" or "stream"', { statusCode: 400 });
+        if (as !== 'buffer' && as !== 'stream') throw new Rift('INVALID_ARGUMENT', 'as must be "buffer" or "stream"');
         const type = detectMessageMediaType(message?.message);
-        if (!type) throw mediaError('Message does not contain supported media');
+        if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media');
         const ctx = reuploadOnExpired && typeof reupload === 'function'
             ? { reuploadRequest: msg => reuploadMessage(msg), logger: logger || { info() {} } }
             : undefined;
@@ -254,8 +252,8 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
 
     const reuploadMessage = async (message, ...args) => {
         const type = detectMessageMediaType(message?.message ?? message);
-        if (!type) throw new Rift('Message does not contain supported media', { statusCode: 400 });
-        if (typeof reupload !== 'function') throw new Rift('No reupload handler was configured', { statusCode: 428 });
+        if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media');
+        if (typeof reupload !== 'function') throw new Rift('NOT_CONFIGURED', 'No reupload handler was configured');
         emit({ stage: 'reupload:start', type });
         const result = await reupload(message, ...args);
         emit({ stage: 'reupload:done', type });
@@ -266,7 +264,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     const toContent = async (message, options = {}) => {
         const content = extractMessageContent(message?.message);
         const type = detectMessageMediaType(message?.message);
-        if (!type) throw mediaError('Message does not contain supported media');
+        if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media');
         const media = content[`${type}Message`];
         const buffer = await download(message, { ...options, as: 'buffer' });
         const result = { [type]: buffer };
@@ -317,7 +315,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
 /** Build a media engine wired to a connected Baileys-Neo socket. */
 export const createMediaEngineFromSocket = (sock, options = {}) => {
     if (!sock || typeof sock.waUploadToServer !== 'function') {
-        throw new Rift('createMediaEngineFromSocket requires a socket with waUploadToServer', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'createMediaEngineFromSocket requires a socket with waUploadToServer');
     }
     const { defaults = {}, ...rest } = options;
     return createMediaEngine({

@@ -44,9 +44,7 @@ const normalizeName = (name) => {
     const value = String(name).trim().toLowerCase();
     const resolved = ALIASES[value] || value;
     if (!IMAGE_PROCESSING_LIBRARIES.includes(resolved)) {
-        throw new Rift(`Unknown image processing library "${name}". Use one of: ${IMAGE_PROCESSING_LIBRARIES.join(', ')}`, {
-            statusCode: 400
-        });
+        throw new Rift('INVALID_ARGUMENT', `Unknown image processing library "${name}". Use one of: ${IMAGE_PROCESSING_LIBRARIES.join(', ')}`);
     }
     return resolved;
 };
@@ -77,7 +75,7 @@ export const getImageProcessingLibrary = async () => {
     if (forced) {
         const lib = await load(forced);
         if (!lib) {
-            throw new Rift(`Image processing library "${forced}" is not installed. Install it with: npm i ${forced}`, { statusCode: 501 });
+            throw new Rift('DEPENDENCY_MISSING', `Image processing library "${forced}" is not installed. Install it with: npm i ${forced}`);
         }
         cached = lib;
         return cached;
@@ -89,7 +87,7 @@ export const getImageProcessingLibrary = async () => {
             return cached;
         }
     }
-    throw new Rift('No image processing library available. Install one of: sharp, @napi-rs/image, jimp', { statusCode: 501 });
+    throw new Rift('DEPENDENCY_MISSING', 'No image processing library available. Install one of: sharp, @napi-rs/image, jimp');
 };
 
 /** Name of the backend in use ('sharp', '@napi-rs/image' or 'jimp'). */

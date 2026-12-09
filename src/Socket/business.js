@@ -11,13 +11,13 @@ export const makeBusinessSocket = (config) => {
     const updateBussinesProfile = async (args) => {
         // Baileys-Neo (NABIL): argument checks (400) before anything is sent
         if (!args || typeof args !== 'object') {
-            throw new Rift('updateBussinesProfile: the profile fields must be an object', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'updateBussinesProfile: the profile fields must be an object');
         }
         if (args.websites !== undefined && !Array.isArray(args.websites)) {
-            throw new Rift('updateBussinesProfile: websites must be an array of URLs', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'updateBussinesProfile: websites must be an array of URLs');
         }
         if (args.hours !== undefined && (!args.hours?.timezone || !Array.isArray(args.hours.days))) {
-            throw new Rift('updateBussinesProfile: hours must be { timezone, days: [{ day, mode, openTimeInMinutes?, closeTimeInMinutes? }] }', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'updateBussinesProfile: hours must be { timezone, days: [{ day, mode, openTimeInMinutes?, closeTimeInMinutes? }] }');
         }
         const node = [];
         const simpleFields = ['address', 'email', 'description'];
@@ -83,7 +83,7 @@ export const makeBusinessSocket = (config) => {
     };
     const updateCoverPhoto = async (photo) => {
         if (!photo) {
-            throw new Rift('updateCoverPhoto: the photo is required (buffer, stream or { url })', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'updateCoverPhoto: the photo is required (buffer, stream or { url })');
         }
         const { fileSha256, filePath } = await getRawMediaUploadData(photo, 'biz-cover-photo');
         const fileSha256B64 = fileSha256.toString('base64');
@@ -118,7 +118,7 @@ export const makeBusinessSocket = (config) => {
     };
     const removeCoverPhoto = async (id) => {
         if (id === undefined || id === null || id === '') {
-            throw new Rift('removeCoverPhoto: the cover photo id (returned by updateCoverPhoto) is required', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'removeCoverPhoto: the cover photo id (returned by updateCoverPhoto) is required');
         }
         id = String(id);
         return await query({
@@ -148,7 +148,7 @@ export const makeBusinessSocket = (config) => {
     const getCatalog = async ({ jid, limit, cursor } = {}) => {
         jid = jidNormalizedUser(jid || authState.creds.me?.id);
         if (!jid) {
-            throw new Rift('getCatalog: pass the business jid, or pair the socket to read your own catalog', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'getCatalog: pass the business jid, or pair the socket to read your own catalog');
         }
         const queryParamNodes = [
             {
@@ -197,7 +197,7 @@ export const makeBusinessSocket = (config) => {
     const getCollections = async (jid, limit = 51) => {
         jid = jidNormalizedUser(jid || authState.creds.me?.id);
         if (!jid) {
-            throw new Rift('getCollections: pass the business jid, or pair the socket to read your own collections', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'getCollections: pass the business jid, or pair the socket to read your own collections');
         }
         const result = await query({
             tag: 'iq',
@@ -242,7 +242,7 @@ export const makeBusinessSocket = (config) => {
     };
     const getOrderDetails = async (orderId, tokenBase64) => {
         if (!orderId || !tokenBase64) {
-            throw new Rift('getOrderDetails: the order id and its token (from the order message) are required', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'getOrderDetails: the order id and its token (from the order message) are required');
         }
         const result = await query({
             tag: 'iq',
@@ -289,7 +289,7 @@ export const makeBusinessSocket = (config) => {
     };
     const productUpdate = async (productId, update) => {
         if (!productId || !update || typeof update !== 'object') {
-            throw new Rift('productUpdate: the product id and the fields to change are required', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'productUpdate: the product id and the fields to change are required');
         }
         update = await uploadingNecessaryImagesOfProduct(update, waUploadToServer);
         const editNode = toProductNode(productId, update);
@@ -326,7 +326,7 @@ export const makeBusinessSocket = (config) => {
     };
     const productCreate = async (create) => {
         if (!create || typeof create !== 'object' || !create.name) {
-            throw new Rift('productCreate: the product needs at least a name', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'productCreate: the product needs at least a name');
         }
         // ensure isHidden is defined, on a copy: the caller's object is not changed
         create = { ...create, isHidden: !!create.isHidden };
@@ -365,7 +365,7 @@ export const makeBusinessSocket = (config) => {
     };
     const productDelete = async (productIds) => {
         if (!Array.isArray(productIds) || productIds.length === 0 || productIds.some(id => typeof id !== 'string' || !id)) {
-            throw new Rift('productDelete: productIds must be a non-empty array of product ids', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'productDelete: productIds must be a non-empty array of product ids');
         }
         const result = await query({
             tag: 'iq',

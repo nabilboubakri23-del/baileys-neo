@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-One page per category of the [Feature Inventory](../FEATURES.md). Each page lists every public API of its category with its parameters, return value and errors, and names the test suite that covers it. Errors are Rift errors (Boom-compatible) with the codes in [errors.md](errors.md).
+One page per category of the [Feature Inventory](../FEATURES.md). Each page lists every public API of its category with its parameters, return value and errors, and names the test suite that covers it. Errors are Rift errors with the codes in [errors.md](errors.md).
 
 | Category | Reference | Tests |
 | --- | --- | --- |

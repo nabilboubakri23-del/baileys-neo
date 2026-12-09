@@ -47,7 +47,7 @@ const toWebP = async (buffer) => {
     if (lib.image) {
         return new lib.image.Transformer(buffer).resize(512, 512, lib.image.ResizeFilterType.Lanczos3, lib.image.ResizeFit.Inside).webp(80);
     }
-    throw new Rift('Converting stickers to WebP needs sharp or @napi-rs/image (or pass WebP stickers)', { statusCode: 400 });
+    throw new Rift('DEPENDENCY_MISSING', 'Converting stickers to WebP needs sharp or @napi-rs/image (or pass WebP stickers)');
 };
 
 const toThumbnail = async (buffer) => {
@@ -84,10 +84,10 @@ const uploadFile = async (buffer, mediaType, { isNewsletter, mediaKey, options }
  */
 export const prepareStickerPackMessage = async (pack, options) => {
     const { name, publisher = '', description = '', packId, stickers = [], cover } = pack || {};
-    if (!name) throw new Rift('Sticker pack needs a name', { statusCode: 400 });
-    if (!stickers.length) throw new Rift('Sticker pack needs at least one sticker', { statusCode: 400 });
+    if (!name) throw new Rift('INVALID_ARGUMENT', 'Sticker pack needs a name');
+    if (!stickers.length) throw new Rift('INVALID_ARGUMENT', 'Sticker pack needs at least one sticker');
     if (stickers.length > STICKER_PACK_MAX_STICKERS) {
-        throw new Rift(`Sticker pack holds at most ${STICKER_PACK_MAX_STICKERS} stickers`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `Sticker pack holds at most ${STICKER_PACK_MAX_STICKERS} stickers`);
     }
     const isNewsletter = !!options.jid && isJidNewsletter(options.jid);
     const stickerPackId = packId || generateMessageIDV2();
@@ -98,7 +98,7 @@ export const prepareStickerPackMessage = async (pack, options) => {
         const source = await readMedia(entry.sticker ?? entry.data);
         const webp = await toWebP(source);
         if (webp.length > MAX_STICKER_BYTES) {
-            throw new Rift(`Sticker ${index} is larger than 1 MB`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `Sticker ${index} is larger than 1 MB`);
         }
         const fileName = `${sha256(webp).toString('base64').replace(/\//g, '-')}.webp`;
         files[index] = { name: fileName, data: webp };

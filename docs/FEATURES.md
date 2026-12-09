@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 were complete; Phase 3.2 added the single send step and the message type registry, Phase 3.4 the LID / phone number pair helpers, Phase 3.5 the Node.js version check, Phase 3.8 `Rich` (352), and Rift, the library's error (354). `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
+Every public function and constant of Baileys-Neo, by category. The Phase 2 baseline (2026-12-08, v2.17.0) had 57 of 340 APIs complete; Phase 2 reviewed every category and all 340 were complete; Phase 3.2 added the single send step and the message type registry, Phase 3.4 the LID / phone number pair helpers, Phase 3.5 the Node.js version check, Phase 3.8 `Rich` (352), and Rift, the library's error system (355). `test/feature-inventory.test.mjs` fails when an export is added without being listed, when a listed name no longer exists, or when an API of a category is missing from its reference page or its tests.
 
 ## When a feature is complete
 
@@ -12,7 +12,7 @@ A feature is complete only when all of these hold. Having a function is not enou
 | --- | --- |
 | Documented | The category's reference page in [`docs/api/`](api/README.md) explains what it does, its parameters, what it returns, and the errors it throws. |
 | Tested | `npm test` exercises its normal behaviour and its errors. |
-| Errors defined | Failures are Rift errors (Boom-compatible) with the codes in [Errors](api/errors.md); nothing fails silently. |
+| Errors defined | Failures are Rift errors with the codes in [Errors](api/errors.md); nothing fails silently. |
 | Live | Where the result shows on a phone, the live check records it in COMPATIBILITY.md. |
 
 Every category has a reference page and a test suite, named under its heading. A new API is complete only when it is added to both. Message types sent through `sendMessage` (text, media, polls, buttons, payments and the rest) are tracked payload by payload in [COMPATIBILITY.md](../COMPATIBILITY.md).
@@ -25,7 +25,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 13 | 0 | 0 |
 | Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat, message types | 50 | 50 | 0 | 0 |
 | Rich | Building every message type | 1 | 1 | 0 | 0 |
-| Errors | Rift: codes, retry advice, account and disconnect reason | 2 | 2 | 0 | 0 |
+| Errors | Rift: codes, retry advice, account, disconnect reason, colored output | 3 | 3 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 43 | 0 | 0 |
 | Groups | Groups and communities, LID / phone number pairs | 45 | 45 | 0 | 0 |
@@ -186,7 +186,7 @@ Reference: [Rich](api/rich.md). Tests: `test/rich.test.mjs`.
 
 ## Errors
 
-Rift, the library's error: a stable code, retry advice, the account and session, the disconnect reason.
+Rift, the library's error system: a stable code, retry advice, the account and session, the disconnect reason, colored output.
 
 Reference: [Errors](api/errors.md). Tests: `test/rift.test.mjs`.
 
@@ -194,6 +194,7 @@ Reference: [Errors](api/errors.md). Tests: `test/rift.test.mjs`.
 | --- | --- | --- | --- | --- | --- |
 | `Rift` | Rift | Yes | Yes | No | Complete |
 | `RIFT_CODES` | Rift | Yes | Yes | No | Complete |
+| `RIFT_CATEGORY_COLORS` | Rift | Yes | Yes | No | Complete |
 
 ## Interactive
 

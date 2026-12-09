@@ -99,7 +99,7 @@ export const makeCommunitiesSocket = (config) => {
         communityCreate: async (subject, body) => {
             assertText('communityCreate', 'subject', subject);
             if (body !== undefined && typeof body !== 'string') {
-                throw new Rift('communityCreate: description must be a string', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'communityCreate: description must be a string');
             }
             const descriptionId = generateMessageID().substring(0, 12);
             const result = await communityQuery('@g.us', 'set', [
@@ -305,7 +305,7 @@ export const makeCommunitiesSocket = (config) => {
         communityUpdateDescription: async (jid, description) => {
             assertGroupJid('communityUpdateDescription', jid);
             if (description !== undefined && typeof description !== 'string') {
-                throw new Rift('communityUpdateDescription: description must be a string, or empty to remove it', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'communityUpdateDescription: description must be a string, or empty to remove it');
             }
             const metadata = await communityMetadata(jid);
             const prev = metadata.descId ?? null;
@@ -360,7 +360,7 @@ export const makeCommunitiesSocket = (config) => {
         communityAcceptInviteV4: ev.createBufferedFunction(async (key, inviteMessage) => {
             key = typeof key === 'string' ? { remoteJid: key } : key;
             if (!key?.remoteJid) {
-                throw new Rift('communityAcceptInviteV4: key must be the invite message key or the inviter jid', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'communityAcceptInviteV4: key must be the invite message key or the inviter jid');
             }
             assertInviteMessage('communityAcceptInviteV4', inviteMessage);
             const results = await communityQuery(inviteMessage.groupJid, 'set', [
@@ -445,9 +445,9 @@ export const extractCommunityMetadata = (result) => {
     if (!community) {
         const errorNode = getBinaryNodeChild(result, 'error');
         if (errorNode) {
-            throw new Rift(errorNode.attrs.text || 'community metadata query failed', { statusCode: errorNode.attrs.code ? +errorNode.attrs.code : 500, data: errorNode });
+            throw new Rift('SERVER_ERROR', errorNode.attrs.text || 'community metadata query failed', { statusCode: errorNode.attrs.code ? +errorNode.attrs.code : 500, data: errorNode });
         }
-        throw new Rift('Invalid community metadata response: missing <community> or <group> node', { statusCode: 422, data: result });
+        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid community metadata response: missing <community> or <group> node', { data: result });
     }
     const descChild = getBinaryNodeChild(community, 'description');
     let desc;

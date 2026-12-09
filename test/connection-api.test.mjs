@@ -2,7 +2,7 @@
 // Phase 2, step 1: the Connection category. Every API in docs/api/connection.md is exercised
 // here against the mock WhatsApp server, with its normal behaviour and its errors.
 import assert from 'node:assert/strict'
-import { Boom } from '@hapi/boom'
+import { Rift } from '../src/Rift/index.js'
 import makeWASocket, {
 	Browsers,
 	DisconnectReason,
@@ -16,7 +16,7 @@ import makeWASocket, {
 import { createMockServer, recordingLogger, roundTrip, silentLogger } from './helpers/mock-server.mjs'
 
 const ok = (label) => console.log(`ok ${label}`)
-const statusOf = (error) => error?.output?.statusCode
+const statusOf = (error) => error?.statusCode
 const rejectsWith = (promise, statusCode, pattern) =>
 	assert.rejects(promise, (error) => {
 		assert.equal(statusOf(error), statusCode, `status ${statusCode}: ${error?.message}`)
@@ -155,7 +155,7 @@ const usyncContacts = (entries) => ({
 	await credsSeen
 	const waitForUpdate = bindWaitForConnectionUpdate(sock.ev)
 	const pending = waitForUpdate(async (update) => update.connection === 'open', 1_000)
-	const closeError = new Boom('closed by test', { statusCode: DisconnectReason.connectionLost })
+	const closeError = Rift.disconnect(DisconnectReason.connectionLost, 'closed by test')
 	sock.ev.emit('connection.update', { connection: 'close', lastDisconnect: { error: closeError, date: new Date() } })
 	await assert.rejects(pending, (error) => error === closeError)
 	await server.close()
@@ -225,7 +225,7 @@ const usyncContacts = (entries) => ({
 		globalThis.fetch = async () => new Response('nothing here', { status: 200 })
 		let result = await fetchLatestBaileysVersion()
 		assert.equal(result.isLatest, false)
-		assert.equal(statusOf(result.error), 500)
+		assert.equal(result.error.code, 'UNEXPECTED_RESPONSE')
 		globalThis.fetch = async () => new Response('', { status: 503, statusText: 'Service Unavailable' })
 		result = await fetchLatestBaileysVersion()
 		assert.equal(statusOf(result.error), 503)

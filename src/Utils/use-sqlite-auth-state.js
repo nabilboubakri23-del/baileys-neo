@@ -56,7 +56,7 @@ const loadDriver = async (logger) => {
     }
     catch (cause) {
         // Baileys-Neo (NABIL): name the running version and the exact fix
-        throw Object.assign(new Rift(`No SQLite driver found on Node ${process.versions.node}. node:sqlite needs Node >= 22.13; on older versions run "npm install better-sqlite3", or use Bun.`, { statusCode: 501 }), { cause });
+        throw Object.assign(new Rift('DEPENDENCY_MISSING', `No SQLite driver found on Node ${process.versions.node}. node:sqlite needs Node >= 22.13; on older versions run "npm install better-sqlite3", or use Bun.`), { cause });
     }
 };
 
@@ -107,7 +107,7 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
     }
     const sessionId = String(options.sessionId ?? 'default');
     if (!sessionId.trim()) {
-        throw new Rift('useSqliteAuthState: sessionId must be a non-empty string', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'useSqliteAuthState: sessionId must be a non-empty string');
     }
     const cipher = resolveAuthCipher(options);
     const keyContext = (type, id) => `${sessionId}/${type}/${id}`;

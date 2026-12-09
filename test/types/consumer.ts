@@ -397,11 +397,16 @@ void bizType;
 const missingMedia: number[] = getCarouselCardsWithoutMedia([{ header: { imageMessage: {} } }]);
 void missingMedia;
 
-// Baileys-Neo errors are Rift errors: a stable code, retry advice, Boom-style output for old code
+// Baileys-Neo errors are Rift errors: a stable code, retry advice, colored output
 import { Rift } from '../../src/index.js';
 import type { RiftCode, RiftJSON } from '../../src/index.js';
 const decryptError: Rift = new AuthDecryptError('wrong key');
-void decryptError.output.statusCode;
+const decryptStatus: number = decryptError.statusCode;
+const decryptBlock: string = decryptError.format({ colors: false, stack: true });
+const dropped = Rift.disconnect(440, 'Stream Errored (conflict)');
+void decryptStatus; void decryptBlock; void dropped;
+// @ts-expect-error Boom's output is gone
+void decryptError.output;
 const decryptCode: RiftCode | string = decryptError.code;
 void decryptCode;
 const closed = Rift.from(new Error('x'), { jid: '1@s.whatsapp.net', sessionId: 'bot-1', disconnect: true });

@@ -155,15 +155,13 @@ export const shouldIncrementChatUnread = (message) => !message.key.fromMe && !me
  */
 export const getChatId = ({ remoteJid, participant, fromMe }) => {
     if (!remoteJid) {
-        throw new Rift('Cannot derive chat id: message key is missing remoteJid', {
-            statusCode: 400,
+        throw new Rift('INVALID_ARGUMENT', 'Cannot derive chat id: message key is missing remoteJid', {
             data: { remoteJid, participant, fromMe }
         });
     }
     if (isJidBroadcast(remoteJid) && !isJidStatusBroadcast(remoteJid) && !fromMe) {
         if (!participant) {
-            throw new Rift('Cannot derive chat id: broadcast message key is missing participant', {
-                statusCode: 400,
+            throw new Rift('INVALID_ARGUMENT', 'Cannot derive chat id: broadcast message key is missing participant', {
                 data: { remoteJid, fromMe }
             });
         }

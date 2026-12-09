@@ -95,7 +95,7 @@ export const prepareWAMessageMedia = async (message, options) => {
         }
     }
     if (!mediaType) {
-        throw new Rift('Invalid media type', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'Invalid media type');
     }
     const uploadData = {
         ...message,
@@ -295,7 +295,7 @@ export const prepareDisappearingMessageSettingContent = (ephemeralExpiration) =>
 export const generateForwardMessageContent = (message, forceForward) => {
     let content = message?.message;
     if (!content) {
-        throw new Rift('no content in message', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'no content in message');
     }
     // hacky copy
     content = normalizeMessageContent(content);
@@ -308,7 +308,7 @@ export const generateForwardMessageContent = (message, forceForward) => {
     // Baileys-Neo (NABIL): the content key, not whichever key comes first (messageContextInfo can)
     let key = getContentType(content);
     if (!key) {
-        throw new Rift('no content in message', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'no content in message');
     }
     let score = content?.[key]?.contextInfo?.forwardingScore || 0;
     score += message.key.fromMe && !forceForward ? 0 : 1;
@@ -375,7 +375,7 @@ export const generateWAMessageContent = async (message, options) => {
     else if (hasNonNullishProperty(message, 'contacts')) {
         const contactLen = message.contacts.contacts.length;
         if (!contactLen) {
-            throw new Rift('require atleast 1 contact', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'require atleast 1 contact');
         }
         if (contactLen === 1) {
             m.contactMessage = proto.Message.ContactMessage.create(message.contacts.contacts[0]);
@@ -520,12 +520,10 @@ export const generateWAMessageContent = async (message, options) => {
         (_a = message.poll).selectableCount || (_a.selectableCount = 0);
         (_b = message.poll).toAnnouncementGroup || (_b.toAnnouncementGroup = false);
         if (!Array.isArray(message.poll.values)) {
-            throw new Rift('Invalid poll values', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Invalid poll values');
         }
         if (message.poll.selectableCount < 0 || message.poll.selectableCount > message.poll.values.length) {
-            throw new Rift(`poll.selectableCount in poll should be >= 0 and <= ${message.poll.values.length}`, {
-                statusCode: 400
-            });
+            throw new Rift('INVALID_ARGUMENT', `poll.selectableCount in poll should be >= 0 and <= ${message.poll.values.length}`);
         }
         m.messageContextInfo = {
             // encKey
@@ -536,7 +534,7 @@ export const generateWAMessageContent = async (message, options) => {
             (contentType !== 'IMAGE' ||
                 optionImageHashes?.length !== message.poll.values.length ||
                 message.poll.values.some((_, index) => optionImageHashes[index]?.length !== 32))) {
-            throw new Rift('Provide one SHA-256 image digest per image poll option', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Provide one SHA-256 image digest per image poll option');
         }
         const pollCreationMessage = {
             name: message.poll.name,
@@ -977,8 +975,8 @@ const REUPLOAD_REQUIRED_STATUS = [410, 404];
  */
 export const downloadMediaMessage = async (message, type, options, ctx) => {
     const result = await downloadMsg().catch(async (error) => {
-        // HTTP failures carry their status on `status` (fetch-style) or on a Boom's `output.statusCode`
-        const status = typeof error?.status === 'number' ? error.status : error?.output?.statusCode;
+        // HTTP failures carry their status on `status` (fetch-style) or on an error's `statusCode`
+        const status = typeof error?.status === 'number' ? error.status : error?.statusCode;
         if (ctx &&
             typeof status === 'number' &&
             REUPLOAD_REQUIRED_STATUS.includes(status)) {
@@ -994,13 +992,13 @@ export const downloadMediaMessage = async (message, type, options, ctx) => {
     async function downloadMsg() {
         const mContent = extractMessageContent(message.message);
         if (!mContent) {
-            throw new Rift('No message present', { statusCode: 400, data: message });
+            throw new Rift('INVALID_ARGUMENT', 'No message present', { data: message });
         }
         const contentType = getContentType(mContent);
         let mediaType = contentType?.replace('Message', '');
         const media = mContent[contentType];
         if (!media || typeof media !== 'object' || (!('url' in media) && !('thumbnailDirectPath' in media))) {
-            throw new Rift(`"${contentType}" message is not a media message`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `"${contentType}" message is not a media message`);
         }
         let download;
         if ('thumbnailDirectPath' in media && !('url' in media)) {
@@ -1033,7 +1031,7 @@ export const assertMediaContent = (content) => {
         content?.audioMessage ||
         content?.stickerMessage;
     if (!mediaContent) {
-        throw new Rift('given message is not a media message', { statusCode: 400, data: content });
+        throw new Rift('INVALID_ARGUMENT', 'given message is not a media message', { data: content });
     }
     return mediaContent;
 };

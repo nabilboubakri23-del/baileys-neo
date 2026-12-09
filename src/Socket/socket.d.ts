@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { Boom } from '@hapi/boom';
+import type { Rift } from '../Rift/index.js';
 import { type AuthenticationCreds, type MediaConnInfo, type NewChatMessageCapInfo, type ReachoutTimelockState, type SocketConfig, type SocketStatus } from '../Types/index.js';
 import { type BinaryNode } from '../WABinary/index.js';
 import { BinaryInfo } from '../WAM/BinaryInfo.js';
@@ -44,7 +44,7 @@ export declare const makeSocket: (config: SocketConfig) => {
     getStatus: () => SocketStatus;
     registerSocketEndHandler: (handler: (error: Error | undefined) => void | Promise<void>) => void;
     registerConnectionEndHandler: (handler: (error: Error | undefined) => void | Promise<void>) => void;
-    onUnexpectedError: (err: Error | Boom, msg: string) => void;
+    onUnexpectedError: (err: Error | Rift, msg: string) => void;
     uploadPreKeys: (count?: number) => Promise<void>;
     uploadPreKeysToServerIfRequired: () => Promise<void>;
     digestKeyBundle: () => Promise<void>;

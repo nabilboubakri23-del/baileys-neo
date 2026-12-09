@@ -18,10 +18,10 @@ export class KeyedDB {
      */
     constructor(spec, id) {
         if (typeof spec?.key !== 'function' || typeof spec?.compare !== 'function') {
-            throw new Rift('KeyedDB needs { key(value), compare(a, b) }', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'KeyedDB needs { key(value), compare(a, b) }');
         }
         if (id !== undefined && typeof id !== 'function') {
-            throw new Rift('KeyedDB id must be a function', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'KeyedDB id must be a function');
         }
         this.#spec = spec;
         this.#idOf = id || spec.key;
@@ -123,7 +123,7 @@ export class KeyedDB {
     deleteById(id, assertPresent = true) {
         const value = this.#byId.get(id);
         if (!value) {
-            if (assertPresent) throw new Rift('Value not found', { statusCode: 404 });
+            if (assertPresent) throw new Rift('NOT_FOUND', 'Value not found');
             return undefined;
         }
         this.#remove(value);

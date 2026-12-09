@@ -26,7 +26,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
     const pushInt20 = (value) => pushBytes([(value >> 16) & 0x0f, (value >> 8) & 0xff, value & 0xff]);
     const writeByteLength = (length) => {
         if (length >= 4294967296) {
-            throw new Rift('string too large to encode: ' + length, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'string too large to encode: ' + length);
         }
         if (length >= 1 << 20) {
             pushByte(TAGS.BINARY_32);
@@ -76,7 +76,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
                 if (char >= '0' && char <= '9') {
                     return char.charCodeAt(0) - '0'.charCodeAt(0);
                 }
-                throw new Rift(`invalid byte for nibble "${char}"`, { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', `invalid byte for nibble "${char}"`);
         }
     };
     const packHex = (char) => {
@@ -92,11 +92,11 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         if (char === '\0') {
             return 15;
         }
-        throw new Rift(`Invalid hex char "${char}"`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `Invalid hex char "${char}"`);
     };
     const writePackedBytes = (str, type) => {
         if (str.length > TAGS.PACKED_MAX) {
-            throw new Rift('Too many bytes to pack', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'Too many bytes to pack');
         }
         pushByte(type === 'nibble' ? TAGS.NIBBLE_8 : TAGS.HEX_8);
         let roundedLength = Math.ceil(str.length / 2.0);
@@ -186,7 +186,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         }
     };
     if (!tag) {
-        throw new Rift('Invalid node: tag cannot be undefined', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'Invalid node: tag cannot be undefined');
     }
     const validAttributes = Object.keys(attrs || {}).filter(k => typeof attrs[k] !== 'undefined' && attrs[k] !== null);
     writeListStart(2 * validAttributes.length + 1 + (typeof content !== 'undefined' ? 1 : 0));
@@ -215,7 +215,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         // do nothing
     }
     else {
-        throw new Rift(`invalid children for header "${tag}": ${content} (${typeof content})`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `invalid children for header "${tag}": ${content} (${typeof content})`);
     }
     return buffer;
 };

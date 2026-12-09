@@ -19,7 +19,7 @@ const ok = name => console.log('ok', name)
 const roundTrip = message => proto.Message.decode(proto.Message.encode(proto.Message.fromObject(message)).finish())
 const fakeUpload = async () => ({ mediaUrl: 'https://mmg.whatsapp.net/x', directPath: '/x' })
 const builders = new MessageBuilders(fakeUpload, async () => {}, {}, {})
-const badRequest = pattern => error => error?.output?.statusCode === 400 && pattern.test(error.message)
+const badRequest = pattern => error => error?.statusCode === 400 && pattern.test(error.message)
 
 /** Run a spec through the same path sendMessage uses, and return a received-looking message. */
 const materialize = async spec => {

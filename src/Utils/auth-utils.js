@@ -420,7 +420,7 @@ export const addTransactionCapability = (state, logger, { maxCommitRetries, dela
 export const assertMeId = (creds) => {
     const id = creds.me?.id;
     if (!id) {
-        throw new Rift('Cannot proceed: socket is not authenticated yet (creds.me.id is missing)', { statusCode: 401 });
+        throw new Rift('NOT_AUTHENTICATED', 'Cannot proceed: socket is not authenticated yet (creds.me.id is missing)');
     }
     return id;
 };

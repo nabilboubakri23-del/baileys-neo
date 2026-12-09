@@ -36,9 +36,9 @@ const SENDER_KEY_GROUP_ID = /^(?:\d+(?:-\d+)?@g\.us|(?:status|\d+)@broadcast)$/;
  */
 function normalizeDecryptError(error) {
     if (isSignalError(error, 'DUPLICATE_MESSAGE')) {
-        return new Rift(MISSING_KEYS_ERROR_TEXT, { statusCode: 404, data: { cause: error.message } });
+        return new Rift('SIGNAL_SESSION_MISSING', MISSING_KEYS_ERROR_TEXT, { data: { cause: error.message } });
     }
-    return error instanceof Error ? error : new Rift(String(error), { statusCode: 500 });
+    return error instanceof Error ? error : new Rift('DECRYPTION_FAILED', String(error));
 }
 function toStoredSession(session) {
     return toLegacyRow(session);
@@ -111,15 +111,15 @@ export function makeLibSignalRepository(auth, logger, pnToLIDFunc) {
         async processSenderKeyDistributionMessage({ item, authorJid }) {
             const { groupId, axolotlSenderKeyDistributionMessage: distribution } = item;
             if (!groupId) {
-                throw new Rift('Group ID is required for sender key distribution message', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'Group ID is required for sender key distribution message');
             }
             // groupId comes from the sender and becomes part of a key store id (a file name in
             // useMultiFileAuthState), so only accept well-formed group and broadcast JIDs
             if (!SENDER_KEY_GROUP_ID.test(groupId)) {
-                throw new Rift('Invalid group ID in sender key distribution message', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'Invalid group ID in sender key distribution message');
             }
             if (!distribution) {
-                throw new Rift('Sender key distribution message is required', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'Sender key distribution message is required');
             }
             return processSenderKeyDistribution(store, groupId, jidToSignalProtocolAddress(authorJid), distribution, options);
         },
@@ -280,12 +280,12 @@ const jidToSignalProtocolAddress = (jid) => {
     const decoded = jidDecode(jid);
     const { user, device, server, domainType } = decoded;
     if (!user) {
-        throw new Rift(`JID decoded but user is empty: "${jid}" -> user: "${user}", server: "${server}", device: ${device}`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `JID decoded but user is empty: "${jid}" -> user: "${user}", server: "${server}", device: ${device}`);
     }
     const signalUser = domainType !== WAJIDDomains.WHATSAPP ? `${user}_${domainType}` : user;
     const finalDevice = device || 0;
     if (device === 99 && decoded.server !== 'hosted' && decoded.server !== 'hosted.lid') {
-        throw new Rift('Unexpected non-hosted device JID with device 99. This ID seems invalid. ID:' + jid, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'Unexpected non-hosted device JID with device 99. This ID seems invalid. ID:' + jid);
     }
     return { name: signalUser, deviceId: finalDevice };
 };

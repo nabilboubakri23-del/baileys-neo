@@ -38,7 +38,7 @@ const SHORTHANDS = [
  */
 export const toNativeFlowButton = (button) => {
     if (!button || typeof button !== 'object') {
-        throw new Rift('Button must be an object', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'Button must be an object');
     }
     if (button.name) {
         const raw = button.buttonParamsJson;
@@ -51,7 +51,7 @@ export const toNativeFlowButton = (button) => {
         }
         catch (error) {
             // Baileys-Neo (NABIL): a malformed buttonParamsJson is a caller error, not a SyntaxError
-            throw new Rift(`Button "${button.name}": buttonParamsJson is not valid JSON`, { statusCode: 400, data: error });
+            throw new Rift('INVALID_ARGUMENT', `Button "${button.name}": buttonParamsJson is not valid JSON`, { data: error });
         }
         return { name: button.name, buttonParamsJson: JSON.stringify(withIcon(params, button.icon)) };
     }
@@ -59,18 +59,18 @@ export const toNativeFlowButton = (button) => {
     for (const [field, name, build] of SHORTHANDS) {
         if (button[field] !== undefined && button[field] !== null && button[field] !== '') {
             if (!text) {
-                throw new Rift(`Button "${field}" needs a text`, { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', `Button "${field}" needs a text`);
             }
             return { name, buttonParamsJson: JSON.stringify(withIcon(build({ ...button, text }), button.icon)) };
         }
     }
-    throw new Rift('Button needs a name, or one of: id, copy, url, call, sections', { statusCode: 400 });
+    throw new Rift('INVALID_ARGUMENT', 'Button needs a name, or one of: id, copy, url, call, sections');
 };
 
 /** Normalize a list of buttons (raw or shorthand). */
 export const toNativeFlowButtons = (buttons = []) => {
     if (!Array.isArray(buttons)) {
-        throw new Rift('buttons must be an array', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'buttons must be an array');
     }
     return buttons.map(toNativeFlowButton);
 };

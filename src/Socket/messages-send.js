@@ -1,6 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import NodeCache from '@cacheable/node-cache';
-import { Boom } from '@hapi/boom';
 import { Rift } from '../Rift/index.js';
 import { proto } from 'protococktail';
 import { DEFAULT_CACHE_TTLS, WA_DEFAULT_EPHEMERAL } from '../Defaults/index.js';
@@ -132,10 +131,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
      */
     const sendReceipt = async (jid, participant, messageIds, type) => {
         if (!messageIds || messageIds.length === 0) {
-            throw new Rift('missing ids in receipt', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'missing ids in receipt');
         }
         if (!jid) {
-            throw new Rift('sendReceipt needs the chat jid', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'sendReceipt needs the chat jid');
         }
         const node = {
             tag: 'receipt',
@@ -335,10 +334,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     /** Sets your member label in a group (at most 30 characters; an empty label removes it). */
     const updateMemberLabel = async (jid, memberLabel) => {
         if (!isJidGroup(jid)) {
-            throw new Rift(`updateMemberLabel: jid must be a group jid, got ${String(jid)}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `updateMemberLabel: jid must be a group jid, got ${String(jid)}`);
         }
         if (typeof memberLabel !== 'string') {
-            throw new Rift('updateMemberLabel: the label must be a string (empty to remove it)', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'updateMemberLabel: the label must be a string (empty to remove it)');
         }
         return relayMessage(jid, {
             protocolMessage: {
@@ -410,7 +409,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     const sendPeerDataOperationMessage = async (pdoMessage) => {
         //TODO: for later, abstract the logic to send a Peer Message instead of just PDO - useful for App State Key Resync with phone
         if (!authState.creds.me?.id) {
-            throw new Rift('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
         }
         const protocolMessage = {
             protocolMessage: {
@@ -502,8 +501,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             // total failure instead of just the generic "All encryptions
             // failed" string. `data.firstCause` is the most likely
             // repeated root cause for quick diagnosis.
-            throw new Rift('All encryptions failed', {
-                statusCode: 500,
+            throw new Rift('ENCRYPTION_FAILED', 'All encryptions failed', {
                 data: {
                     failed: failures.map(f => ({ jid: f.jid, error: String(f.cause) })),
                     firstCause: failures[0]?.cause ? String(failures[0].cause) : undefined
@@ -717,7 +715,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 }
                 const patched = await patchMessageBeforeSending(message);
                 if (Array.isArray(patched)) {
-                    throw new Rift('Per-jid patching is not supported in groups', { statusCode: 400 });
+                    throw new Rift('INVALID_ARGUMENT', 'Per-jid patching is not supported in groups');
                 }
                 const bytes = encodeWAMessage(patched);
                 reportingMessage = patched;
@@ -1095,12 +1093,12 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 entry.finish();
             }
         }
-        if (ack instanceof Boom) {
+        if (ack instanceof Rift) {
             throw ack;
         }
         assertNodeErrorFree(ack);
         if (ack.attrs.error) {
-            throw new Rift('Server rejected the message', { statusCode: Number(ack.attrs.error) || 502 });
+            throw new Rift('MESSAGE_REJECTED', 'Server rejected the message', { statusCode: Number(ack.attrs.error) || 502 });
         }
     };
     const sendWithAckTracking = async (stanza, mutation, trackParentAck) => {
@@ -1117,7 +1115,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 await sendNode(stanza);
                 return;
             }
-            throw new Rift('A channel operation is already awaiting acknowledgement for this message', { statusCode: 409 });
+            throw new Rift('CONFLICT', 'A channel operation is already awaiting acknowledgement for this message');
         }
         if (isNewsletter && !mutation) {
             newsletterServerIds?.delete(key);
@@ -1136,11 +1134,9 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                     pendingMessageAcks.delete(key);
                 }
                 resolve(ack ??
-                    new Rift(isNewsletter
+                    new Rift('ACK_TIMEOUT', isNewsletter
                         ? 'Timed out waiting for a channel acknowledgement'
-                        : 'Timed out waiting for a message acknowledgement', {
-                        statusCode: DisconnectReason.timedOut
-                    }));
+                        : 'Timed out waiting for a message acknowledgement'));
             };
         });
         // A child may still be waiting when query timeouts are disabled.
@@ -1162,14 +1158,14 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             await (mutation ? Promise.all([sending, waitForAck(entry)]) : sending);
         }
         catch (err) {
-            const retainMutation = mutation && err instanceof Boom && err.output.statusCode === DisconnectReason.timedOut;
+            const retainMutation = mutation && err instanceof Rift && err.statusCode === DisconnectReason.timedOut;
             if (!retainMutation && pendingMessageAcks.get(key) === entry) {
                 finish();
             }
             throw err;
         }
         // Use only the ACK captured by this send, even if the same ID has since been reused.
-        if (response && !(response instanceof Boom) && !response.attrs.error && !getBinaryNodeChild(response, 'error')) {
+        if (response && !(response instanceof Rift) && !response.attrs.error && !getBinaryNodeChild(response, 'error')) {
             return response.attrs.server_id;
         }
     };
@@ -1275,7 +1271,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     // `message` is a proto message (wrapped into a WAMessage here) or a WAMessage built earlier.
     const sendPreparedMessage = async (jid, message, options = {}) => {
         if (!message || typeof message !== 'object') {
-            throw new Rift('sendPreparedMessage needs a message object', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'sendPreparedMessage needs a message object');
         }
         const { messageId, quoted, content, additionalNodes = [], ...relayOptions } = options;
         const fullMsg = message.key && message.message
@@ -1289,7 +1285,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     const messageBuilders = new MessageBuilders(waUploadToServer, relayMessage, config, sock, (...args) => sendPreparedMessage(...args));
     const waitForMsgMediaUpdate = bindWaitForEvent(ev, 'messages.media-update');
     const clearMessageAcks = () => {
-        const error = new Rift('Connection Closed', { statusCode: DisconnectReason.connectionClosed });
+        const error = new Rift('CONNECTION_CLOSED', 'Connection Closed');
         for (const pending of pendingMessageAcks.values()) {
             pending.finish(error);
         }
@@ -1354,13 +1350,13 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         sendStatusMentions: async (content, jids, options) => {
             // Baileys-Neo (NABIL): explicit errors before anything is uploaded or sent
             if (!content || typeof content !== 'object') {
-                throw new Rift('sendStatusMentions needs message content', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs message content');
             }
             if (!Array.isArray(jids) || jids.length === 0 || jids.some(jid => !jidDecode(jid))) {
-                throw new Rift('sendStatusMentions needs an array of user or group jids to mention', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs an array of user or group jids to mention');
             }
             if (!authState.creds.me?.id) {
-                throw new Rift('Not authenticated', { statusCode: DisconnectReason.connectionClosed });
+                throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
             }
             return messageBuilders.sendStatusWhatsApp(content, jids, options);
         },
@@ -1412,7 +1408,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                                 const media = decryptMediaRetryData(result.media, mediaKey, result.key.id);
                                 if (media.result !== proto.MediaRetryNotification.ResultType.SUCCESS) {
                                     const resultStr = proto.MediaRetryNotification.ResultType[media.result];
-                                    throw new Rift(`Media re-upload failed by device (${resultStr})`, {
+                                    throw new Rift('MEDIA_REUPLOAD_FAILED', `Media re-upload failed by device (${resultStr})`, {
                                         data: media,
                                         statusCode: getStatusCodeForMediaRetry(media.result) || 404
                                     });
@@ -1501,7 +1497,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 const association = 'association' in content ? content.association : undefined;
                 const albumParentKey = 'albumParentKey' in content ? content.albumParentKey : undefined;
                 if (association && albumParentKey) {
-                    throw new Rift('Use either association or albumParentKey', { statusCode: 400 });
+                    throw new Rift('INVALID_ARGUMENT', 'Use either association or albumParentKey');
                 }
                 const parent = association?.parent;
                 const parentKey = parent ? ('key' in parent ? parent.key : parent) : albumParentKey;
@@ -1516,11 +1512,11 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                             ? !isVideo && 'video'
                             : (type === 'MEDIA_POLL' || type.endsWith('_IMAGE_DUAL_UPLOAD')) && !isImage && 'image';
                     if (expectedContent) {
-                        throw new Rift(`Association type ${type} requires ${expectedContent} content`, { statusCode: 400 });
+                        throw new Rift('INVALID_ARGUMENT', `Association type ${type} requires ${expectedContent} content`);
                     }
                     const name = type === 'HD' ? (isImage ? 'HD_IMAGE_DUAL_UPLOAD' : 'HD_VIDEO_DUAL_UPLOAD') : type;
                     if (!Object.prototype.hasOwnProperty.call(messageAssociationTypes, name)) {
-                        throw new Rift(`Unknown association type ${type}`, { statusCode: 400 });
+                        throw new Rift('INVALID_ARGUMENT', `Unknown association type ${type}`);
                     }
                     associationType = messageAssociationTypes[name];
                     if ((associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD ||
@@ -1531,9 +1527,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                             options.broadcast ||
                             isJidBroadcast(jid) ||
                             ('video' in content && (content.ptv || content.gifPlayback)))) {
-                        throw new Rift(`Association type ${type} requires a regular ${isImage ? 'image' : 'video'}`, {
-                            statusCode: 400
-                        });
+                        throw new Rift('INVALID_ARGUMENT', `Association type ${type} requires a regular ${isImage ? 'image' : 'video'}`);
                     }
                 }
                 const newsletterTarget = isJidNewsletter(jid)
@@ -1545,17 +1539,17 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                     : undefined;
                 const targetJid = newsletterTarget?.remoteJid;
                 if (typeof targetJid === 'string' && jidNormalizedUser(targetJid) !== jidNormalizedUser(jid)) {
-                    throw new Rift('Channel mutation key must match the destination channel', { statusCode: 400 });
+                    throw new Rift('INVALID_ARGUMENT', 'Channel mutation key must match the destination channel');
                 }
                 const newsletterTargetId = newsletterTarget?.id;
                 if (newsletterTarget && !newsletterTargetId) {
-                    throw new Rift('Channel edits and deletes require the original message ID', { statusCode: 400 });
+                    throw new Rift('INVALID_ARGUMENT', 'Channel edits and deletes require the original message ID');
                 }
                 if (newsletterTargetId &&
                     isDeleteMsg &&
                     !newsletterTarget?.server_id &&
                     !newsletterServerIds?.get(newsletterAckKey(jid, newsletterTargetId))) {
-                    throw new Rift('Channel deletes require the original server ID (server_id). Wait for the ACK or use the key from messages.update.', { statusCode: 400 });
+                    throw new Rift('INVALID_ARGUMENT', 'Channel deletes require the original server ID (server_id). Wait for the ACK or use the key from messages.update.');
                 }
                 const generationOptions = {
                     logger,

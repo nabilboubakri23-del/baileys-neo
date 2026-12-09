@@ -15,10 +15,10 @@ import { emitSyncActionResults, processContactAction } from './sync-action-utils
  * `decodePatches` throws this error so the caller can recover by resyncing the
  * collection from a snapshot.
  */
-// Baileys-Neo (NABIL): library errors are Rift errors (still Boom-compatible); name and fields are unchanged
+// Baileys-Neo (NABIL): library errors are Rift errors; the class keeps its name and fields
 export class LTHashMismatchError extends Rift {
     constructor(patchName, version) {
-        super('APP_STATE_MISMATCH', { message: `LTHash verification failed for patch "${patchName}" at version ${version}`, data: { patchName, version } });
+        super('APP_STATE_MISMATCH', `LTHash verification failed for patch "${patchName}" at version ${version}`, { data: { patchName, version } });
         this.name = 'LTHashMismatchError';
         this.patchName = patchName;
         this.version = version;
@@ -130,7 +130,7 @@ export const isAppStateSyncIrrecoverable = (error, attempts) => {
 export const encodeSyncdPatch = async ({ type, index, syncAction, apiVersion, operation }, myAppStateKeyId, state, getAppStateSyncKey) => {
     const key = !!myAppStateKeyId ? await getAppStateSyncKey(myAppStateKeyId) : undefined;
     if (!key) {
-        throw new Rift(`myAppStateKey ("${myAppStateKeyId}") not present`, { statusCode: 404, data: { isMissingKey: true } });
+        throw new Rift('APP_STATE_KEY_MISSING', `myAppStateKey ("${myAppStateKeyId}") not present`, { data: { isMissingKey: true } });
     }
     const encKeyId = Buffer.from(myAppStateKeyId, 'base64');
     state = { ...state, indexValueMap: { ...state.indexValueMap } };
@@ -219,7 +219,7 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
         if (validateMacs) {
             const hmac = hmacSign(syncAction.index, key.indexKey);
             if (Buffer.compare(hmac, record.index.blob) !== 0) {
-                throw new Rift('HMAC index verification failed', { statusCode: 422 });
+                throw new Rift('APP_STATE_MISMATCH', 'HMAC index verification failed');
             }
         }
         const indexStr = Buffer.from(syncAction.index).toString();
@@ -239,8 +239,7 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
         }
         const keyEnc = await getAppStateSyncKey(base64Key);
         if (!keyEnc) {
-            throw new Rift(`failed to find key "${base64Key}" to decode mutation`, {
-                statusCode: 404,
+            throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode mutation`, {
                 data: { isMissingKey: true, msgMutations }
             });
         }
@@ -254,13 +253,13 @@ export const decodeSyncdPatch = async (msg, name, initialState, getAppStateSyncK
         const base64Key = Buffer.from(msg.keyId.id).toString('base64');
         const mainKeyObj = await getAppStateSyncKey(base64Key);
         if (!mainKeyObj) {
-            throw new Rift(`failed to find key "${base64Key}" to decode patch`, { statusCode: 404, data: { isMissingKey: true, msg } });
+            throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode patch`, { data: { isMissingKey: true, msg } });
         }
         const mainKey = mutationKeys(mainKeyObj.keyData);
         const mutationmacs = msg.mutations.map(mutation => mutation.record.value.blob.slice(-32));
         const patchMac = generatePatchMac(msg.snapshotMac, mutationmacs, toNumber(msg.version.version), name, mainKey.patchMacKey);
         if (Buffer.compare(patchMac, msg.patchMac) !== 0) {
-            throw new Rift('Invalid patch mac', { statusCode: 422 });
+            throw new Rift('APP_STATE_MISMATCH', 'Invalid patch mac');
         }
     }
     const result = await decodeSyncdMutations(msg.mutations, initialState, getAppStateSyncKey, onMutation, validateMacs);
@@ -348,7 +347,7 @@ export const decodeSyncdSnapshot = async (name, snapshot, getAppStateSyncKey, mi
         const base64Key = Buffer.from(snapshot.keyId.id).toString('base64');
         const keyEnc = await getAppStateSyncKey(base64Key);
         if (!keyEnc) {
-            throw new Rift(`failed to find key "${base64Key}" to decode mutation`, { statusCode: 404, data: { isMissingKey: true } });
+            throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode mutation`, { data: { isMissingKey: true } });
         }
         const result = mutationKeys(keyEnc.keyData);
         const computedSnapshotMac = generateSnapshotMac(newState.hash, newState.version, name, result.snapshotMacKey);
@@ -404,7 +403,7 @@ export const decodePatches = async (name, syncds, initial, getAppStateSyncKey, o
             const base64Key = Buffer.from(keyId.id).toString('base64');
             const keyEnc = await getAppStateSyncKey(base64Key);
             if (!keyEnc) {
-                throw new Rift(`failed to find key "${base64Key}" to decode mutation`, { statusCode: 404, data: { isMissingKey: true } });
+                throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode mutation`, { data: { isMissingKey: true } });
             }
             const result = mutationKeys(keyEnc.keyData);
             const computedSnapshotMac = generateSnapshotMac(newState.hash, newState.version, name, result.snapshotMacKey);
@@ -429,13 +428,13 @@ export const chatModificationToAppPatch = (mod, jid) => {
                 messages: lastMessages?.length
                     ? lastMessages.map(m => {
                         if (!m.key?.id || !m.key?.remoteJid) {
-                            throw new Rift('Incomplete key', { statusCode: 400, data: m });
+                            throw new Rift('INVALID_ARGUMENT', 'Incomplete key', { data: m });
                         }
                         if (isJidGroup(m.key.remoteJid) && !m.key.fromMe && !m.key.participant) {
-                            throw new Rift('Expected not from me message to have participant', { statusCode: 400, data: m });
+                            throw new Rift('INVALID_ARGUMENT', 'Expected not from me message to have participant', { data: m });
                         }
                         if (!m.messageTimestamp || !toNumber(m.messageTimestamp)) {
-                            throw new Rift('Missing timestamp in last message list', { statusCode: 400, data: m });
+                            throw new Rift('INVALID_ARGUMENT', 'Missing timestamp in last message list', { data: m });
                         }
                         if (m.key.participant) {
                             m.key.participant = jidNormalizedUser(m.key.participant);
@@ -559,7 +558,7 @@ export const chatModificationToAppPatch = (mod, jid) => {
     else if ('star' in mod) {
         const key = mod.star.messages?.[0];
         if (!key?.id) {
-            throw new Rift('star needs the key of the message to star', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'star needs the key of the message to star');
         }
         patch = {
             syncAction: {
@@ -692,7 +691,7 @@ export const chatModificationToAppPatch = (mod, jid) => {
         };
     }
     else {
-        throw new Rift(`chat modification not supported: ${Object.keys(mod || {}).join(', ') || 'empty'}`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `chat modification not supported: ${Object.keys(mod || {}).join(', ') || 'empty'}`);
     }
     patch.syncAction.timestamp = Date.now();
     return patch;

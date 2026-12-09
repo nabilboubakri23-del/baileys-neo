@@ -6,24 +6,25 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
-Rift, the library's error. By NABIL (NEO). Designed with Nabil: built on what Boom gave (status code, data, cause) with what a WhatsApp library needs, and without Boom's HTTP leftovers.
+Rift, the library's error system, replaces Boom. By NABIL (NEO). **Breaking**: this is the v3.0.0 change; see [Errors, upgrading from Boom](docs/api/errors.md#upgrading-from-boom).
 
 ### Added
-- `Rift` (`src/Rift/`): every error has a stable `code` from one catalog (`RIFT_CODES`, 28 codes such as `LOGGED_OUT`, `SESSION_CLOSED`, `CONNECTION_REPLACED`, `RESTART_REQUIRED`, `RATE_LIMITED`, `BAD_REQUEST`), a `statusCode`, a `category`, `retryable` and `retryAfter`, a `hint`, the `jid` and `sessionId` it happened to, the `disconnectReason` when WhatsApp ended the connection, `data`, `cause`, `isOperational` and a `timestamp`.
-- `error.toString()` (`Rift [LOGGED_OUT 401] ... (jid=..., session=..., reason=..., retryable=false)`), `error.toJSON()` (no stack unless asked, cause summarized), `error.is(...codes)`, `error.withContext()`.
-- `Rift.from(anything)` reads any thrown value (Boom, Node.js network errors, bugs, strings) and never throws; `Rift.shouldReconnect(error)`; `Rift.isRift()`.
-- Socket option `sessionId`: carried by every connection error of that socket.
-- `lastDisconnect.error` is a Rift naming the account (without the device), the session and the exact `disconnectReason`; a 500 that ends a connection is `BAD_SESSION` (retryable), not a generic internal error.
-- `retryable` matches `defaultReconnectPolicy` for every `DisconnectReason` (tested).
+- `Rift` (`src/Rift/`): one error system for the whole library. Every error has a stable `code` from one catalog of 57 (`RIFT_CODES`: connection, auth, session, protocol, message, media, validation, plugin, dependency, rate-limit, operation, internal), a `statusCode`, a `category`, `retryable`, `retryAfter`, a `hint`, the `jid` and `sessionId` it happened to, the `disconnectReason` when WhatsApp ended the connection, `data`, `cause`, `isOperational` and a `timestamp`.
+- Colored terminal output: `error.format({ colors, stack, cause })` and `console.log(error)` draw a block colored by category and retry advice (`RIFT_CATEGORY_COLORS`); colors follow the terminal, `FORCE_COLOR` and `NO_COLOR`, and the text is identical without them.
+- `error.toString()`, `error.toJSON()` (no stack unless asked), `error.is(...codes)`, `error.withContext()`.
+- `Rift.from(anything)` (never throws; reads catalog codes, status codes, Node.js network errors and foreign Boom errors), `Rift.disconnect(statusCode, message)`, `Rift.shouldReconnect(error)`, `Rift.isRift()`.
+- Socket option `sessionId`, carried by every connection error of that socket.
+- `lastDisconnect.error` is always a Rift naming the account (without the device), the session and the exact `disconnectReason`; `retryable` matches `defaultReconnectPolicy` for every `DisconnectReason` (tested).
 - `test/rift.test.mjs`; reference page `docs/api/errors.md`.
 
 ### Changed
-- All 394 errors the library created with `new Boom(...)` are now Rifts; `AuthDecryptError` (`DECRYPTION_FAILED`), `AuthFileCorruptError` (`AUTH_STATE_CORRUPT`) and `LTHashMismatchError` (`APP_STATE_MISMATCH`) extend Rift. `library-hardening` now enforces: no `new Boom`, every Rift has a code or a status code.
-- Boom compatibility kept: `instanceof Boom`, `Boom.isBoom(error, status)`, `isBoom`, `output.statusCode` and `output.payload`. `output.payload.error` is now the code instead of an HTTP phrase.
-- Types: `lastDisconnect.error` is `Rift | Boom`; the three error classes are declared as Rift subclasses.
+- All 394 errors the library raises now have a precise code chosen per call site (`INVALID_ARGUMENT`, `BINARY_DECODE_FAILED`, `SIGNAL_SESSION_MISSING`, `APP_STATE_KEY_MISSING`, `MEDIA_UPLOAD_FAILED`, `PLUGIN_PERMISSION_DENIED`, `DEPENDENCY_MISSING` ...), written as `new Rift('CODE', message, options)`. A few status codes follow their new code (for example an unparsable digest response is 422, a cancelled timeout 499).
+- `AuthDecryptError` (`DECRYPTION_FAILED`), `AuthFileCorruptError` (`AUTH_STATE_CORRUPT`) and `LTHashMismatchError` (`APP_STATE_MISMATCH`) extend Rift.
+- `library-hardening` enforces: no Boom anywhere in src, and every `new Rift(...)` starts with a catalog code.
+- Types: `lastDisconnect.error` and `ConnectionState.lastDisconnect.error` are `Rift`.
 
 ### Removed
-- Boom's HTTP leftovers on library errors: `output.headers`, `reformat()` and `typeof`.
+- `@hapi/boom` dependency, and on every error: `isBoom`, `output` (with `output.headers` and `output.payload`), `reformat()`, `typeof`, `isServer`. Read `error.statusCode` and `error.code` instead.
 
 ## 2.20.0
 

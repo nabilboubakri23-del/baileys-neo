@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { AuthDecryptError, generateAuthKey, isEncryptedAuthValue, makeInMemoryStore, migrateAuthState, proto, useSqliteAuthState } from '../src/index.js'
 
 const ok = (label) => console.log(`ok ${label}`)
-const statusOf = (error) => error?.output?.statusCode
+const statusOf = (error) => error?.statusCode
 /** Array.fromAsync, which Node 20 lacks. */
 const collect = async (iterable) => {
 	const items = []

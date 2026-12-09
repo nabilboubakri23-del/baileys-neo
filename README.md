@@ -23,7 +23,7 @@
 | --- | --- |
 | **Interactive messages** | Native flow buttons, lists, carousels, albums, events, polls, payments and products through `sendMessage`. |
 | **Rich** | `Rich.text()`, `Rich.image()`, `Rich.buttons()`, `Rich.carousel()`, `Rich.ai.table()` ...: one validated builder for every message type, sent with `sock.sendMessage`. See the [Rich reference](docs/api/rich.md). |
-| **Rift errors** | Every error has a stable `code`, `retryable` and `retryAfter`, the `jid` and `sessionId` it happened to and the exact `disconnectReason`, with `toString()` and `toJSON()`. Boom-compatible. See [Errors](docs/api/errors.md). |
+| **Rift errors** | One error system for the whole library: 57 stable codes, `retryable` and `retryAfter`, the `jid` and `sessionId`, the exact `disconnectReason`, colored terminal output and plain JSON. See [Errors](docs/api/errors.md). |
 | **Plugin Architecture** | `registerPlugin()` adds modules without touching the library, with a clear lifecycle, dependencies, isolation and automatic cleanup. |
 | **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses with `Rich.ai`. |
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
@@ -86,7 +86,7 @@ npm test
 ## Quick Start
 
 ```js
-import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers, Rich } from 'baileys-neo'
+import makeWASocket, { useMultiFileAuthState, Browsers, Rich } from 'baileys-neo'
 import pino from 'pino'
 
 async function start() {
@@ -104,8 +104,8 @@ async function start() {
     if (qr) console.log('Scan this QR code:', qr)
     if (connection === 'open') console.log('Connected')
     if (connection === 'close') {
-      const loggedOut = lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut
-      if (!loggedOut) start()
+      console.error(lastDisconnect?.error)          // a colored Rift: code, reason, retry advice
+      if (lastDisconnect?.error?.retryable) start()
     }
   })
 
@@ -438,7 +438,7 @@ Five self-contained modules that sit on top of the socket. Each one is optional,
 
 ### Rich
 
-`Rich` builds every message type; `sock.sendMessage` sends it. Each function is synchronous and returns plain content, validated with a 400 Boom that names the field. The full list is in [docs/api/rich.md](docs/api/rich.md) and [docs/MESSAGES.md](docs/MESSAGES.md).
+`Rich` builds every message type; `sock.sendMessage` sends it. Each function is synchronous and returns plain content, validated with an `INVALID_ARGUMENT` Rift that names the field. The full list is in [docs/api/rich.md](docs/api/rich.md) and [docs/MESSAGES.md](docs/MESSAGES.md).
 
 ```js
 import { Rich } from 'baileys-neo'
@@ -1857,38 +1857,50 @@ The package `exports` map defines what can be imported:
 
 ### Errors
 
-Every error Baileys-Neo throws is a **Rift**: a stable `code`, a `statusCode`, `retryable` and `retryAfter`, the `jid` and `sessionId` it happened to, and the `disconnectReason` when WhatsApp ended the connection. The full catalog and API are in [Errors](docs/api/errors.md).
+Every error Baileys-Neo throws is a **Rift**, one error system for the whole library. Each carries a stable `code` from one catalog, its `statusCode` and `category`, retry advice (`retryable`, `retryAfter`, `hint`), the `jid` and `sessionId` it happened to, the `disconnectReason` when WhatsApp ended the connection, and its `data` and `cause`. In a terminal it prints as a colored block; in logs it is plain JSON. The full catalog is in [Errors](docs/api/errors.md).
 
 ```js
-import { Rift } from 'baileys-neo'
+import makeWASocket, { Rift } from 'baileys-neo'
 
 const sock = makeWASocket({ auth: state, sessionId: 'bot-1' })
+
 sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
     if (connection !== 'close') return
-    const error = Rift.from(lastDisconnect?.error)
-    console.log(String(error))   // Rift [LOGGED_OUT 401] ... (jid=..., session=bot-1, reason=loggedOut, retryable=false)
+    const error = lastDisconnect.error
+    console.error(error)
+    // ✖ Rift LOGGED_OUT · 401 · auth
+    //   Stream Errored (conflict)
+    //   jid      212600000000@s.whatsapp.net
+    //   session  bot-1
+    //   reason   loggedOut
+    //   retry    no · delete the auth state and pair again
     if (error.retryable) setTimeout(start, error.retryAfter ?? 1000)
 })
+
+try {
+    await sock.sendMessage(jid, Rich.poll('Lunch?', []))
+} catch (error) {
+    if (error.is('INVALID_ARGUMENT')) console.log(error.message)   // names the builder and the field
+}
+
+throw new Rift('MY_APP_QUOTA', 'daily quota reached', { statusCode: 429, retryable: true })
 ```
 
-| Code | Status | Meaning |
-| --- | --- | --- |
-| `BAD_REQUEST` | 400 | Invalid argument from the caller; the message names the method and the argument |
-| `LOGGED_OUT`, `SESSION_CLOSED` | 401 | The device was logged out; pair again |
-| `FORBIDDEN` | 403 | Not allowed: a plugin without the permission, or the server refusing |
-| `NOT_FOUND` | 404 | A session, key, record or remote item was not found |
-| `TIMED_OUT`, `CONNECTION_LOST` | 408 | A query or the connection timed out |
-| `CONFLICT` | 409 | Already registered, paired or running |
-| `PAYLOAD_TOO_LARGE` | 413 | Media above a configured size limit |
-| `UNPROCESSABLE`, `DECRYPTION_FAILED`, `AUTH_STATE_CORRUPT`, `APP_STATE_MISMATCH` | 422 | Malformed protocol, crypto or auth data |
-| `CONNECTION_CLOSED` | 428 | A socket that is not open, or a session that is not paired |
-| `CONNECTION_REPLACED` | 440 | Another client took over the session |
-| `CANCELLED` | 499 | Cancelled by the caller |
-| `NOT_IMPLEMENTED` | 501 | Missing optional dependency or unsupported runtime |
-| `BAD_GATEWAY` | 502 | Media server failure |
-| `RESTART_REQUIRED` | 515 | Reconnect now (after pairing) |
+| Category | Codes |
+| --- | --- |
+| connection | `CONNECTION_CLOSED`, `CONNECTION_LOST`, `CONNECTION_FAILED`, `CONNECTION_REPLACED`, `RESTART_REQUIRED`, `SERVICE_UNAVAILABLE`, `NOT_AUTHENTICATED`, `SOCKET_DESTROYED` |
+| auth | `LOGGED_OUT`, `SESSION_CLOSED`, `FORBIDDEN`, `MULTIDEVICE_MISMATCH`, `QR_EXPIRED`, `ALREADY_PAIRED`, `PAIRING_FAILED` |
+| session | `BAD_SESSION`, `AUTH_STATE_CORRUPT`, `AUTH_STATE_CONFLICT`, `DECRYPTION_FAILED`, `ENCRYPTION_FAILED`, `SIGNAL_SESSION_MISSING`, `SIGNAL_INVALID_MESSAGE`, `APP_STATE_KEY_MISSING`, `APP_STATE_MISMATCH`, `APP_STATE_SYNC_FAILED` |
+| protocol | `BINARY_DECODE_FAILED`, `INVALID_STANZA`, `UNEXPECTED_RESPONSE`, `SERVER_ERROR` |
+| message | `MESSAGE_REJECTED`, `ACK_TIMEOUT` |
+| media | `MEDIA_UPLOAD_FAILED`, `MEDIA_UPLOAD_TIMEOUT`, `MEDIA_DOWNLOAD_FAILED`, `MEDIA_REUPLOAD_FAILED`, `MEDIA_TOO_LARGE`, `MEDIA_PROCESSING_FAILED`, `LINK_PREVIEW_BLOCKED`, `LINK_PREVIEW_FAILED` |
+| validation | `INVALID_ARGUMENT` |
+| plugin | `PLUGIN_CONFLICT`, `PLUGIN_NOT_READY`, `PLUGIN_PERMISSION_DENIED`, `PLUGIN_DEPENDENCY_FAILED`, `PLUGIN_TIMEOUT` |
+| dependency | `DEPENDENCY_MISSING`, `NOT_SUPPORTED`, `UPGRADE_REQUIRED` |
+| operation | `TIMED_OUT`, `CANCELLED`, `CONFLICT`, `NOT_FOUND`, `NOT_CONFIGURED`, `HTTP_ERROR`, `RATE_LIMITED` |
+| internal | `INTERNAL`, `UNKNOWN` |
 
-Code written for Boom keeps working: `error.isBoom`, `error.output.statusCode`, `instanceof Boom` and `Boom.isBoom()`. An error the WhatsApp server returns keeps the server's own code as its status when it is an HTTP code, and `error.data` holds the raw code. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` extend Rift and are still recognised with `instanceof`. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown.
+An error the WhatsApp server returns is `SERVER_ERROR` with the server's code as its status and in `data`. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` extend Rift. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown. Upgrading from v2: see [Errors, upgrading from Boom](docs/api/errors.md#upgrading-from-boom).
 
 ---
 

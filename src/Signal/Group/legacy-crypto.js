@@ -32,7 +32,7 @@ export function calculateMAC(key, data) {
 /** HKDF-SHA256 split into 32-byte chunks, as libsignal's `crypto.deriveSecrets`. */
 export function deriveSecrets(input, salt, info, chunks = 3) {
     if (chunks < 1 || chunks > 3)
-        throw new Rift('chunks must be between 1 and 3', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'chunks must be between 1 and 3');
     return deriveSecretChunks(input, salt, info, chunks).map(toBuffer);
 }
 /** As libsignal's `curve.generateKeyPair()`: `pubKey` carries the 0x05 type byte. */

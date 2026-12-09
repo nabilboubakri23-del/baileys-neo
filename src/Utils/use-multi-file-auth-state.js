@@ -13,10 +13,10 @@ import { resolveAuthCipher } from './auth-encryption.js';
  * crash mid-rewrite. The original parse error is attached via `cause` and the
  * offending path is exposed so operators can recover the file.
  */
-// Baileys-Neo (NABIL): library errors are Rift errors (still Boom-compatible); name and fields are unchanged
+// Baileys-Neo (NABIL): library errors are Rift errors; the class keeps its name and fields
 export class AuthFileCorruptError extends Rift {
     constructor(path, cause) {
-        super('AUTH_STATE_CORRUPT', { message: `Auth file is corrupt or unreadable: ${path}`, cause, data: { path } });
+        super('AUTH_STATE_CORRUPT', `Auth file is corrupt or unreadable: ${path}`, { cause, data: { path } });
         this.name = 'AuthFileCorruptError';
         this.path = path;
         this.cause = cause;
@@ -233,7 +233,7 @@ export const useMultiFileAuthState = async (folder, options = {}) => {
     const folderInfo = await stat(folder).catch(() => { });
     if (folderInfo) {
         if (!folderInfo.isDirectory()) {
-            throw new Rift(`found something that is not a directory at ${folder}, either delete it or specify a different location`, { statusCode: 409 });
+            throw new Rift('AUTH_STATE_CONFLICT', `found something that is not a directory at ${folder}, either delete it or specify a different location`);
         }
     }
     else {

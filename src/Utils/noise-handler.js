@@ -13,7 +13,7 @@ export const __testOnly_ivForCounter = (counter) => {
     new DataView(iv.buffer).setUint32(8, counter);
     return iv;
 };
-const invalidCertificate = (message) => new Rift(message, { statusCode: 400 });
+const invalidCertificate = (message) => new Rift('INVALID_ARGUMENT', message);
 const parseNoiseCertificate = (cert, name) => {
     if (!cert?.details?.length || !cert?.signature?.length) {
         throw invalidCertificate(`invalid noise ${name} certificate`);
@@ -77,7 +77,7 @@ const runNoise = (operation) => {
         return operation();
     }
     catch (error) {
-        throw error instanceof Error ? error : new Rift(String(error), { statusCode: 500 });
+        throw error instanceof Error ? error : new Rift('DECRYPTION_FAILED', String(error));
     }
 };
 export const makeNoiseHandler = ({ keyPair: { private: privateKey, public: publicKey }, NOISE_HEADER, logger, routingInfo, certificateRoot }) => {
@@ -117,7 +117,7 @@ export const makeNoiseHandler = ({ keyPair: { private: privateKey, public: publi
         }),
         processHandshake: ({ serverHello }, noiseKey) => {
             if (!serverHello?.ephemeral?.length || !serverHello.static?.length || !serverHello.payload?.length) {
-                throw new Rift('invalid noise server hello', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'invalid noise server hello');
             }
             authenticate(serverHello.ephemeral);
             mixIntoKey(Curve.sharedKey(privateKey, serverHello.ephemeral));

@@ -28,10 +28,10 @@ const SCRYPT_OPTIONS = Object.freeze({ N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024
 const MIN_PASSPHRASE_LENGTH = 12;
 
 /** Thrown when a record cannot be decrypted: wrong key, edited data, or plaintext refused. */
-// Baileys-Neo (NABIL): library errors are Rift errors (still Boom-compatible); name and fields are unchanged
+// Baileys-Neo (NABIL): library errors are Rift errors; the class keeps its name and fields
 export class AuthDecryptError extends Rift {
     constructor(message, context, cause) {
-        super('DECRYPTION_FAILED', { message: context ? `${message} (${context})` : message, cause });
+        super('DECRYPTION_FAILED', context ? `${message} (${context})` : message, { cause });
         this.name = 'AuthDecryptError';
         this.context = context;
         if (cause) {
@@ -50,7 +50,7 @@ const fromB64 = (text) => Buffer.from(text, 'base64url');
 const asRawKey = (secret) => {
     if (Buffer.isBuffer(secret) || secret instanceof Uint8Array) {
         if (secret.length !== KEY_LENGTH) {
-            throw new Rift(`encryptionKey must be ${KEY_LENGTH} bytes, got ${secret.length}`, { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', `encryptionKey must be ${KEY_LENGTH} bytes, got ${secret.length}`);
         }
         return Buffer.from(secret);
     }
@@ -76,14 +76,14 @@ export const isEncryptedAuthValue = (text) => typeof text === 'string' && text.s
  */
 export const createAuthCipher = (secret, { requireEncryption = false } = {}) => {
     if (secret === undefined || secret === null || secret === '') {
-        throw new Rift('createAuthCipher needs a key or a passphrase', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'createAuthCipher needs a key or a passphrase');
     }
     const rawKey = typeof secret === 'string' || secret instanceof Uint8Array ? asRawKey(secret) : undefined;
     if (!rawKey && typeof secret !== 'string') {
-        throw new Rift('encryptionKey must be a string, a Buffer or a Uint8Array', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'encryptionKey must be a string, a Buffer or a Uint8Array');
     }
     if (!rawKey && secret.length < MIN_PASSPHRASE_LENGTH) {
-        throw new Rift(`an encryption passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters; use generateAuthKey() for a random key`, { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', `an encryption passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters; use generateAuthKey() for a random key`);
     }
     const passphrase = rawKey ? undefined : secret;
     const derived = new Map();
@@ -166,7 +166,7 @@ export const resolveAuthCipher = (options = {}) => {
         return createAuthCipher(options.encryptionKey, { requireEncryption: !!options.requireEncryption });
     }
     if (options.requireEncryption) {
-        throw new Rift('requireEncryption needs an encryptionKey', { statusCode: 400 });
+        throw new Rift('INVALID_ARGUMENT', 'requireEncryption needs an encryptionKey');
     }
     return undefined;
 };

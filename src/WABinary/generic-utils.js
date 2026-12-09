@@ -61,7 +61,7 @@ export const assertNodeErrorFree = (node) => {
         const code = +errNode.attrs.code;
         // Baileys-Neo (NABIL): keep the server's code as the status so callers can tell 404 from 403
         const statusCode = code >= 400 && code < 600 ? code : 500;
-        throw new Rift(errNode.attrs.text || 'Unknown error', { statusCode, data: code });
+        throw new Rift('SERVER_ERROR', errNode.attrs.text || 'Unknown error', { statusCode, data: code });
     }
 };
 export const reduceBinaryNodeToDictionary = (node, tag) => {

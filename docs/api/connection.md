@@ -143,7 +143,7 @@ The event emitter. `connection.update` carries the connection state:
 | Field | Meaning |
 | --- | --- |
 | `connection` | `'connecting'`, `'open'` or `'close'` |
-| `lastDisconnect` | `{ error, date, initiatedBy }` when closing; `error.output.statusCode` is a `DisconnectReason` |
+| `lastDisconnect` | `{ error, date, initiatedBy }` when closing; `error` is a Rift: `code`, `statusCode` (a `DisconnectReason`), `disconnectReason`, `retryable`, `jid`, `sessionId` |
 | `qr` | A new QR code to show |
 | `isNewLogin` | `true` right after pairing |
 | `receivedPendingNotifications` | Offline notifications are processed |

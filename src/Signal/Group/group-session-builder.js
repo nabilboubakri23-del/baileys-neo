@@ -25,7 +25,7 @@ export class GroupSessionBuilder {
         }
         const state = senderKeyRecord.getSenderKeyState();
         if (!state) {
-            throw new Rift('No session state available', { statusCode: 404 });
+            throw new Rift('SIGNAL_SESSION_MISSING', 'No session state available');
         }
         return new SenderKeyDistributionMessage(state.getKeyId(), state.getSenderChainKey().getIteration(), state.getSenderChainKey().getSeed(), state.getSigningKeyPublic());
     }

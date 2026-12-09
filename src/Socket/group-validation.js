@@ -13,7 +13,7 @@ export const GROUP_SETTINGS = ['announcement', 'not_announcement', 'locked', 'un
 export const MEMBER_ADD_MODES = ['admin_add', 'all_member_add'];
 export const JOIN_APPROVAL_MODES = ['on', 'off'];
 const fail = (method, message) => {
-    throw new Rift(`${method}: ${message}`, { statusCode: 400 });
+    throw new Rift('INVALID_ARGUMENT', `${method}: ${message}`);
 };
 /** A group jid (`...@g.us`). */
 export const assertGroupJid = (method, jid, name = 'jid') => {

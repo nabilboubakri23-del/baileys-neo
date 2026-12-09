@@ -94,7 +94,7 @@ export const toProductNode = (productId, product) => {
             attrs: {},
             content: product.images.map(img => {
                 if (!('url' in img)) {
-                    throw new Rift('Expected img for product to already be uploaded', { statusCode: 400 });
+                    throw new Rift('INVALID_ARGUMENT', 'Expected img for product to already be uploaded');
                 }
                 return {
                     tag: 'image',

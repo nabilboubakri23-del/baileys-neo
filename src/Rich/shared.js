@@ -11,7 +11,7 @@ export const MEDIA_TYPES = ['image', 'video', 'audio', 'document', 'sticker'];
 export const COMMON_FIELDS = ['mentions', 'contextInfo', 'externalAdReply', 'flags'];
 
 export const fail = message => {
-    throw new Rift(message, { statusCode: 400 });
+    throw new Rift('INVALID_ARGUMENT', message);
 };
 
 export const isPlainObject = value => !!value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Uint8Array);

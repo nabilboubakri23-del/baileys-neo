@@ -69,7 +69,7 @@ export const applyAppStatePage = async (name, page, initial, getKeys, options, h
         }
         catch (error) {
             if (error instanceof Error && error.name === 'AppStateKeyNotFound') {
-                throw new Rift('app-state sync key is missing', { statusCode: 404, data: { isMissingKey: true } });
+                throw new Rift('APP_STATE_KEY_MISSING', 'app-state sync key is missing', { data: { isMissingKey: true } });
             }
             if (error instanceof Error && error.name === 'LTHashMismatchError') {
                 throw new LTHashMismatchError(name, version);

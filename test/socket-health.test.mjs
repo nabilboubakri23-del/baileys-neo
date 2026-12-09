@@ -3,7 +3,7 @@
 // reconnect storms, error log, status transitions, lifecycle, and a real socket attach.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { Boom } from '@hapi/boom'
+import { Rift } from '../src/Rift/index.js'
 import makeWASocket, {
 	DEFAULT_SOCKET_HEALTH_OPTIONS,
 	DisconnectReason,
@@ -41,7 +41,7 @@ const update = (sock, value) => {
 	sock.ev.emit('event', { 'connection.update': value })
 }
 const close = (sock, statusCode, initiatedBy = 'transport') =>
-	update(sock, { connection: 'close', lastDisconnect: { error: new Boom('closed', { statusCode }), date: new Date(), initiatedBy } })
+	update(sock, { connection: 'close', lastDisconnect: { error: Rift.disconnect(statusCode, 'closed'), date: new Date(), initiatedBy } })
 
 let clock = 1_000_000
 const now = () => clock
@@ -183,7 +183,7 @@ assert.equal(probe.status, 'healthy')
 ok('ping probe measures round trips; high latency raised and cleared')
 
 // 8. ping failures: errors logged, issue after the threshold, cleared by a success
-pingSock.queryImpl = async () => { throw new Boom('Timed Out', { statusCode: 408 }) }
+pingSock.queryImpl = async () => { throw new Rift('TIMED_OUT', 'Timed Out') }
 await assert.rejects(probe.ping(), /Timed Out/)
 assert.equal(probe.status, 'healthy', 'one failed probe is not an issue yet')
 await assert.rejects(probe.ping(), /Timed Out/)

@@ -9,7 +9,7 @@ import { randomBytes } from 'crypto';
 // Baileys-Neo (NABIL): argument checks, so a wrong call fails with a 400 naming the argument
 // instead of a TypeError inside a generator
 const fail = (fn, message) => {
-    throw new Rift(`${fn}: ${message}`, { statusCode: 400 });
+    throw new Rift('INVALID_ARGUMENT', `${fn}: ${message}`);
 };
 const assertText = (fn, name, value) => {
     if (typeof value !== 'string') fail(fn, `${name} must be a string`);
@@ -191,7 +191,7 @@ const generateLatexInlineImageContent = async (quoted, options, uploadFn, render
 };
 
 const toTableMetadataV2 = (arr) => {
-    if (!Array.isArray(arr) || arr.length === 0) throw new Rift('Input must be a non-empty array', { statusCode: 400 });
+    if (!Array.isArray(arr) || arr.length === 0) throw new Rift('INVALID_ARGUMENT', 'Input must be a non-empty array');
     const [title, headerStr, ...rest] = arr;
     const splitCols = (str) => typeof str !== 'string' ? [] : str.includes('|') ? str.split('|').map(s => s.trim()) : str.split(',').map(s => s.trim());
     const splitRows = (str) => typeof str !== 'string' ? [] : str.split(';;').map(row => splitCols(row));

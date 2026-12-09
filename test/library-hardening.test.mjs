@@ -1,11 +1,10 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-// Phase 1 guarantees: Rift errors only (Boom-compatible), no silent catch blocks, one internal protobuf source,
+// Phase 1 guarantees: Rift errors only, no silent catch blocks, one internal protobuf source,
 // and a package `exports` map that keeps the documented import paths working.
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { createRequire } from 'node:module'
-import { Boom } from '@hapi/boom'
 import { Rift } from '../src/Rift/index.js'
 
 const root = new URL('..', import.meta.url).pathname
@@ -22,7 +21,7 @@ const offenders = (pattern) => sources.flatMap((file) => readFileSync(file, 'utf
 // 1 every library error is a Rift error (stack capture with `new Error().stack` is not an error)
 assert.deepEqual(offenders(/new Error\((?!\)\.stack)/), [], 'library code throws Rift errors')
 // Baileys-Neo (NABIL): Rift replaced Boom inside the library
-assert.deepEqual(offenders(/new Boom\(|boomify\(/), [], 'no Boom is created; Rift is the library error')
+assert.deepEqual(offenders(/@hapi\/boom|new Boom\(|boomify\(/), [], 'no Boom anywhere; Rift is the library error')
 const plainClasses = sources.filter((file) => {
 	const text = readFileSync(file, 'utf8')
 	return /extends Error\b/.test(text) && !file.includes('/src/Rift/')
@@ -32,24 +31,19 @@ assert.deepEqual(plainClasses, [], 'error classes extend Rift')
 assert.deepEqual(offenders(/throw new (TypeError|RangeError|SyntaxError)\(/), [], 'no TypeError, RangeError or SyntaxError thrown')
 ok('errors: Rift only')
 
-// 1b every Rift names the problem: a catalog code or a status code (the default 500 says nothing)
-const statusless = sources.flatMap((file) => {
+// 1b every Rift names its problem with a catalog code written at the call site
+const { RIFT_CODES } = await import('../src/Rift/codes.js')
+const uncoded = sources.filter((file) => !file.includes('/src/Rift/')).flatMap((file) => {
 	const text = readFileSync(file, 'utf8')
-	const found = []
-	for (const match of text.matchAll(/new Rift\(|super\('[A-Z_]+'/g)) {
-		let depth = 0
-		let end = match.index + match[0].length - 1
-		for (; end < text.length; end++) {
-			if (text[end] === '(') depth++
-			else if (text[end] === ')' && --depth === 0) break
-		}
-		const call = text.slice(match.index, end)
-		if (!call.includes('statusCode') && !/(new Rift|super)\('[A-Z][A-Z0-9_]+'|code: '[A-Z]/.test(call)) found.push(`${relative(root, file)}:${text.slice(0, match.index).split('\n').length}`)
-	}
-	return found
+	return [...text.matchAll(/new Rift\(([^,)]*)|super\(('[A-Z_]+')/g)]
+		.filter((match) => {
+			const literal = (match[1] ?? match[2]).trim().match(/^'([A-Z][A-Z0-9_]*)'$/)
+			return !literal || !Object.hasOwn(RIFT_CODES, literal[1])
+		})
+		.map((match) => `${relative(root, file)}:${text.slice(0, match.index).split('\n').length}`)
 })
-assert.deepEqual(statusless, [], 'every Rift has a code or a status code')
-ok('errors: every Rift has a code or a status code')
+assert.deepEqual(uncoded, [], 'every new Rift(...) starts with a catalog code')
+ok('errors: every Rift starts with a catalog code')
 
 // 2 no catch block swallows an error without a trace
 assert.deepEqual(offenders(/catch\s*(\([^)]*\))?\s*\{\s*\}/), [], 'no empty catch blocks')
@@ -59,7 +53,7 @@ ok('errors: no empty catch blocks')
 assert.deepEqual(offenders(/from '(\.\.\/)+WAProto\//), [], 'no internal WAProto imports')
 ok('protobuf: one internal source')
 
-// 4 the error classes stay recognisable and are Rift errors (still Boom-compatible)
+// 4 the error classes stay recognisable and are Rift errors
 const { AuthDecryptError, LTHashMismatchError, AuthFileCorruptError } = await import('../src/Utils/index.js')
 for (const [ErrorClass, args, name, code] of [
 	[AuthDecryptError, ['wrong key', 'creds'], 'AuthDecryptError', 'DECRYPTION_FAILED'],
@@ -67,19 +61,19 @@ for (const [ErrorClass, args, name, code] of [
 	[AuthFileCorruptError, ['/tmp/x.json', new Error('bad json')], 'AuthFileCorruptError', 'AUTH_STATE_CORRUPT']
 ]) {
 	const error = new ErrorClass(...args)
-	assert.ok(error instanceof ErrorClass && error instanceof Rift && error instanceof Boom && error instanceof Error && error.isBoom)
+	assert.ok(error instanceof ErrorClass && error instanceof Rift && error instanceof Error)
 	assert.equal(error.code, code)
 	assert.equal(error.name, name)
-	assert.equal(error.output.statusCode, 422)
+	assert.equal(error.statusCode, 422)
 }
 ok('error classes: Rift with their own names and codes')
 
 // 5 thrown errors carry a status code that says what went wrong
 const { makeStickerPack } = await import('../src/Utils/index.js')
-await assert.rejects(async () => makeStickerPack({ stickers: [] }), (error) => error.isBoom && error.output.statusCode === 400)
+await assert.rejects(async () => makeStickerPack({ stickers: [] }), (error) => error instanceof Rift && error.code === 'INVALID_ARGUMENT' && error.statusCode === 400)
 const { decodeBinaryNode } = await import('../src/WABinary/index.js')
-await assert.rejects(async () => decodeBinaryNode(Buffer.from([248])), (error) => error.isBoom && error.output.statusCode === 422)
-ok('status codes: 400 for bad input, 422 for malformed protocol data')
+await assert.rejects(async () => decodeBinaryNode(Buffer.from([248])), (error) => error instanceof Rift && error.code === 'BINARY_DECODE_FAILED' && error.statusCode === 422)
+ok('codes: INVALID_ARGUMENT for bad input, BINARY_DECODE_FAILED for malformed protocol data')
 
 // 6 the exports map serves the entry point, WAProto and deep src imports
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))

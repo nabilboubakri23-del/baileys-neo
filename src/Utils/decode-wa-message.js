@@ -133,10 +133,10 @@ export function decodeMessageNode(stanza, meId, meLid) {
     const participant = stanza.attrs.participant;
     const recipient = stanza.attrs.recipient;
     if (!msgId) {
-        throw new Rift('Invalid message stanza: missing id attribute', { statusCode: 422, data: stanza });
+        throw new Rift('INVALID_STANZA', 'Invalid message stanza: missing id attribute', { data: stanza });
     }
     if (!from) {
-        throw new Rift('Invalid message stanza: missing from attribute', { statusCode: 422, data: stanza });
+        throw new Rift('INVALID_STANZA', 'Invalid message stanza: missing from attribute', { data: stanza });
     }
     const addressingContext = extractAddressingContext(stanza);
     const isMe = (jid) => areJidsSameUser(jid, meId);
@@ -145,7 +145,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
     if (isPnUser(from) || isLidUser(from) || isHostedLidUser(from) || isHostedPnUser(from) || isJidMetaAI(from)) {
         if (recipient && !isJidMetaAI(recipient)) {
             if (!isMe(from) && !isMeLid(from)) {
-                throw new Rift('receipient present, but msg not from me', { statusCode: 422, data: stanza });
+                throw new Rift('INVALID_STANZA', 'receipient present, but msg not from me', { data: stanza });
             }
             if (isMe(from) || isMeLid(from)) {
                 fromMe = true;
@@ -166,7 +166,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
     }
     else if (isJidGroup(from)) {
         if (!participant) {
-            throw new Rift('No participant in group message', { statusCode: 422 });
+            throw new Rift('INVALID_STANZA', 'No participant in group message');
         }
         if (isMe(participant) || isMeLid(participant)) {
             fromMe = true;
@@ -177,7 +177,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
     }
     else if (isJidBroadcast(from)) {
         if (!participant) {
-            throw new Rift('No participant in group message', { statusCode: 422 });
+            throw new Rift('INVALID_STANZA', 'No participant in group message');
         }
         const isParticipantMe = isMe(participant);
         if (isJidStatusBroadcast(from)) {
@@ -199,7 +199,7 @@ export function decodeMessageNode(stanza, meId, meLid) {
         }
     }
     else {
-        throw new Rift('Unknown message type', { statusCode: 422, data: stanza });
+        throw new Rift('INVALID_STANZA', 'Unknown message type', { data: stanza });
     }
     const pushname = stanza?.attrs?.notify;
     const key = {
@@ -288,7 +288,7 @@ export const decryptMessageNode = (stanza, meId, meLid, repository, logger) => {
                                 msgBuffer = content;
                                 break;
                             default:
-                                throw new Rift(`Unknown e2e type: ${e2eType}`, { statusCode: 422 });
+                                throw new Rift('INVALID_STANZA', `Unknown e2e type: ${e2eType}`);
                         }
                         let msg = proto.Message.decode(e2eType !== 'plaintext' ? unpadRandomMax16(msgBuffer) : msgBuffer);
                         msg = unwrapDeviceSentMessage(msg);

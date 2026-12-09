@@ -13,11 +13,11 @@ export class GroupCipher {
     async encrypt(paddedPlaintext) {
         const record = await this.senderKeyStore.loadSenderKey(this.senderKeyName);
         if (!record) {
-            throw new Rift('No SenderKeyRecord found for encryption', { statusCode: 404 });
+            throw new Rift('SIGNAL_SESSION_MISSING', 'No SenderKeyRecord found for encryption');
         }
         const senderKeyState = record.getSenderKeyState();
         if (!senderKeyState) {
-            throw new Rift('No session to encrypt message', { statusCode: 404 });
+            throw new Rift('SIGNAL_SESSION_MISSING', 'No session to encrypt message');
         }
         const iteration = senderKeyState.getSenderChainKey().getIteration();
         const senderKey = this.getSenderKey(senderKeyState, iteration === 0 ? 0 : iteration + 1);
@@ -29,12 +29,12 @@ export class GroupCipher {
     async decrypt(senderKeyMessageBytes) {
         const record = await this.senderKeyStore.loadSenderKey(this.senderKeyName);
         if (!record) {
-            throw new Rift('No SenderKeyRecord found for decryption', { statusCode: 404 });
+            throw new Rift('SIGNAL_SESSION_MISSING', 'No SenderKeyRecord found for decryption');
         }
         const senderKeyMessage = new SenderKeyMessage(null, null, null, null, senderKeyMessageBytes);
         const senderKeyState = record.getSenderKeyState(senderKeyMessage.getKeyId());
         if (!senderKeyState) {
-            throw new Rift('No session found to decrypt message', { statusCode: 404 });
+            throw new Rift('SIGNAL_SESSION_MISSING', 'No session found to decrypt message');
         }
         senderKeyMessage.verifySignature(senderKeyState.getSigningKeyPublic());
         const senderKey = this.getSenderKey(senderKeyState, senderKeyMessage.getIteration());
@@ -48,14 +48,14 @@ export class GroupCipher {
             if (senderKeyState.hasSenderMessageKey(iteration)) {
                 const messageKey = senderKeyState.removeSenderMessageKey(iteration);
                 if (!messageKey) {
-                    throw new Rift('No sender message key found for iteration', { statusCode: 404 });
+                    throw new Rift('SIGNAL_SESSION_MISSING', 'No sender message key found for iteration');
                 }
                 return messageKey;
             }
-            throw new Rift(`Received message with old counter: ${senderChainKey.getIteration()}, ${iteration}`, { statusCode: 422 });
+            throw new Rift('SIGNAL_INVALID_MESSAGE', `Received message with old counter: ${senderChainKey.getIteration()}, ${iteration}`);
         }
         if (iteration - senderChainKey.getIteration() > 2000) {
-            throw new Rift('Over 2000 messages into the future!', { statusCode: 422 });
+            throw new Rift('SIGNAL_INVALID_MESSAGE', 'Over 2000 messages into the future!');
         }
         while (senderChainKey.getIteration() < iteration) {
             senderKeyState.addSenderMessageKey(senderChainKey.getSenderMessageKey());
@@ -69,7 +69,7 @@ export class GroupCipher {
             return decrypt(key, ciphertext, iv);
         }
         catch (e) {
-            throw new Rift('InvalidMessageException', { statusCode: 422 });
+            throw new Rift('SIGNAL_INVALID_MESSAGE', 'InvalidMessageException');
         }
     }
     async getCipherText(iv, key, plaintext) {
@@ -77,7 +77,7 @@ export class GroupCipher {
             return encrypt(key, plaintext, iv);
         }
         catch (e) {
-            throw new Rift('InvalidMessageException', { statusCode: 422 });
+            throw new Rift('SIGNAL_INVALID_MESSAGE', 'InvalidMessageException');
         }
     }
 }

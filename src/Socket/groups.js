@@ -192,7 +192,7 @@ export const makeGroupsSocket = (config) => {
         groupUpdateDescription: async (jid, description) => {
             assertGroupJid('groupUpdateDescription', jid);
             if (description !== undefined && typeof description !== 'string') {
-                throw new Rift('groupUpdateDescription: description must be a string, or empty to remove it', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'groupUpdateDescription: description must be a string, or empty to remove it');
             }
             const metadata = await groupMetadata(jid);
             const prev = metadata.descId ?? null;
@@ -247,7 +247,7 @@ export const makeGroupsSocket = (config) => {
         groupAcceptInviteV4: ev.createBufferedFunction(async (key, inviteMessage) => {
             key = typeof key === 'string' ? { remoteJid: key } : key;
             if (!key?.remoteJid) {
-                throw new Rift('groupAcceptInviteV4: key must be the invite message key or the inviter jid', { statusCode: 400 });
+                throw new Rift('INVALID_ARGUMENT', 'groupAcceptInviteV4: key must be the invite message key or the inviter jid');
             }
             assertInviteMessage('groupAcceptInviteV4', inviteMessage);
             const results = await groupQuery(inviteMessage.groupJid, 'set', [
@@ -335,12 +335,12 @@ export const extractGroupMetadata = (result) => {
         if (errorNode) {
             const code = errorNode.attrs.code ? +errorNode.attrs.code : 500;
             const text = errorNode.attrs.text || 'group metadata query failed';
-            throw new Rift(text, { statusCode: code, data: errorNode });
+            throw new Rift('SERVER_ERROR', text, { statusCode: code, data: errorNode });
         }
-        throw new Rift('Invalid group metadata response: missing <group> node', { statusCode: 422, data: result });
+        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid group metadata response: missing <group> node', { data: result });
     }
     if (!group.attrs.id) {
-        throw new Rift('Invalid group metadata response: missing group id', { statusCode: 422, data: group });
+        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid group metadata response: missing group id', { data: group });
     }
     const descChild = getBinaryNodeChild(group, 'description');
     let desc;

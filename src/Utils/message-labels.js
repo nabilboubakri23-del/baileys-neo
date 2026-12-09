@@ -22,7 +22,7 @@ export const getMessageLabelNodes = (jid, content, message, { hasBizNode = false
     const nodes = [];
     if (content?.ai === true) {
         if (!(isPnUser(jid) || isLidUser(jid))) {
-            throw new Rift('The AI icon is only allowed in private chats', { statusCode: 400 });
+            throw new Rift('INVALID_ARGUMENT', 'The AI icon is only allowed in private chats');
         }
         message.messageContextInfo = { ...(message.messageContextInfo || {}), supportPayload: BIZ_BOT_SUPPORT_PAYLOAD };
         nodes.push({ tag: 'bot', attrs: { biz_bot: '1' } });

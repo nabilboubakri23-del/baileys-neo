@@ -10,7 +10,7 @@ import { LTHashMismatchError, getChatId, getMessageLabelNodes } from '../src/ind
 import { createMockServer, roundTrip } from './helpers/mock-server.mjs'
 
 const ok = (label) => console.log(`ok ${label}`)
-const statusOf = (error) => error?.output?.statusCode
+const statusOf = (error) => error?.statusCode
 const rejectsWith = (promise, statusCode, pattern) =>
 	assert.rejects(promise, (error) => {
 		assert.equal(statusOf(error), statusCode, `status ${statusCode}: ${error?.message}`)
@@ -234,7 +234,7 @@ const eventsOf = async (sock, names, call) => {
 {
 	const server = accountServer()
 	const { sock } = server
-	await rejectsWith(sock.chatModify({ archive: true, lastMessages: [] }, ALICE), 400, /App state key not present/)
+	await rejectsWith(sock.chatModify({ archive: true, lastMessages: [] }, ALICE), 404, /App state key not present/)
 	await withAppStateKey(server)
 	const lastMessages = [{ key: { remoteJid: ALICE, id: 'LAST', fromMe: false }, messageTimestamp: 1_700_000_000 }]
 
@@ -330,7 +330,7 @@ const eventsOf = async (sock, names, call) => {
 	throwsWith(() => getMessageLabelNodes(GROUP, { ai: true }, {}), 400, /only allowed in private chats/)
 
 	const mismatch = new LTHashMismatchError('regular', 12)
-	assert.ok(mismatch instanceof LTHashMismatchError && mismatch.isBoom)
+	assert.ok(mismatch instanceof LTHashMismatchError && mismatch.code === 'APP_STATE_MISMATCH')
 	assert.deepEqual([mismatch.name, mismatch.patchName, mismatch.version, statusOf(mismatch)], ['LTHashMismatchError', 'regular', 12, 422])
 	ok('resyncAppState, updateMemberLabel, getChatId, getMessageLabelNodes, LTHashMismatchError')
 }

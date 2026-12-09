@@ -10,7 +10,7 @@ export const MIN_NODE_MAJOR = 20;
 export const assertSupportedNode = (version = process.versions.node) => {
     const major = Number.parseInt(String(version).split('.')[0], 10);
     if (!(major >= MIN_NODE_MAJOR)) {
-        throw new Rift(`Baileys-Neo needs Node.js ${MIN_NODE_MAJOR} or newer; this is Node.js ${version}`, { statusCode: 426, data: { version, required: `>=${MIN_NODE_MAJOR}` } });
+        throw new Rift('UPGRADE_REQUIRED', `Baileys-Neo needs Node.js ${MIN_NODE_MAJOR} or newer; this is Node.js ${version}`, { data: { version, required: `>=${MIN_NODE_MAJOR}` } });
     }
 };
 assertSupportedNode();

@@ -53,7 +53,7 @@ export class SenderKeyMessage extends CiphertextMessage {
         const part2 = this.serialized.slice(-1 * this.SIGNATURE_LENGTH);
         const res = verifySignature(signatureKey, part1, part2);
         if (!res)
-            throw new Rift('Invalid signature!', { statusCode: 422 });
+            throw new Rift('SIGNAL_INVALID_MESSAGE', 'Invalid signature!');
     }
     getSignature(signatureKey, serialized) {
         return Buffer.from(calculateSignature(signatureKey, serialized));

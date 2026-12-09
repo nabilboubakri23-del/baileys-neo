@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { Boom } from '@hapi/boom';
+import type { Rift } from '../Rift/index.js';
 import type { Agent } from 'https';
 import { proto } from 'protococktail';
 import { Readable, Transform } from 'stream';
@@ -135,7 +135,7 @@ export declare const decodeMediaRetryNode: (node: BinaryNode) => {
         ciphertext: Uint8Array;
         iv: Uint8Array;
     };
-    error?: Boom;
+    error?: Rift;
 };
 export declare const decryptMediaRetryData: ({ ciphertext, iv }: {
     ciphertext: Uint8Array;

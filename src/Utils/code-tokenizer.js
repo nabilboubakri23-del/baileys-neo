@@ -65,7 +65,7 @@ const HIGHLIGHT_TYPE_NAME = { 0: 'DEFAULT', 1: 'KEYWORD', 2: 'METHOD', 3: 'STR',
 
 // Baileys-Neo (NABIL): the same 400 the generators raise, so a wrong call names the argument
 const fail = (fn, message) => {
-	throw new Rift(`${fn}: ${message}`, { statusCode: 400 });
+	throw new Rift('INVALID_ARGUMENT', `${fn}: ${message}`);
 };
 const assertText = (fn, name, value) => {
 	if (typeof value !== 'string') fail(fn, `${name} must be a string`);

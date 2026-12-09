@@ -10,7 +10,7 @@ const SUBSCRIBED_QUERY_ID = '6388546374527196';
 const parseNewsletterCreateResponse = (response) => {
     const { id, thread_metadata: thread = {}, viewer_metadata: viewer = {} } = response || {};
     if (!id) {
-        throw new Rift('Invalid newsletter create response: missing id', { statusCode: 422, data: response });
+        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid newsletter create response: missing id', { data: response });
     }
     // Baileys-Neo (NABIL): a new channel has no picture yet; optional fields no longer throw
     return {
@@ -32,7 +32,7 @@ const parseNewsletterCreateResponse = (response) => {
     };
 };
 const fail = (method, message) => {
-    throw new Rift(`${method}: ${message}`, { statusCode: 400 });
+    throw new Rift('INVALID_ARGUMENT', `${method}: ${message}`);
 };
 const assertNewsletterJid = (method, jid) => {
     if (typeof jid !== 'string' || !isJidNewsletter(jid)) {

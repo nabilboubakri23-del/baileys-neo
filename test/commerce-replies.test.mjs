@@ -26,7 +26,7 @@ const ok = name => console.log('ok', name)
 const roundTrip = message => proto.Message.decode(proto.Message.encode(proto.Message.fromObject(message)).finish())
 const fakeUpload = async () => ({ mediaUrl: 'https://mmg.whatsapp.net/x', directPath: '/v/t62/invoice' })
 const build = async content => roundTrip(await generateWAMessageContent(content, { upload: fakeUpload }))
-const badRequest = pattern => error => error?.output?.statusCode === 400 && pattern.test(error.message)
+const badRequest = pattern => error => error?.statusCode === 400 && pattern.test(error.message)
 const chat = '212600000000@s.whatsapp.net'
 const target = { remoteJid: chat, fromMe: false, id: 'TARGET1' }
 
@@ -170,7 +170,7 @@ const target = { remoteJid: chat, fromMe: false, id: 'TARGET1' }
 	await router.handle(buildFlowReply({ id: 'unknown' }))
 	assert.equal(await router.handle({ conversation: 'not a reply' }), false)
 	assert.deepEqual(seen, [['menu', '.menu'], ['buy', 'buy:42'], ['flow', 'N'], ['list', 'row'], ['other', 'unknown']])
-	assert.throws(() => createFlowReplyRouter().on('.x'), (error) => error.isBoom && error.output.statusCode === 400)
+	assert.throws(() => createFlowReplyRouter().on('.x'), (error) => error.statusCode === 400)
 	ok('flow replies: router by id, pattern, flow token, kind and fallback')
 }
 

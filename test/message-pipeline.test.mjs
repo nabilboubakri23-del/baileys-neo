@@ -101,7 +101,7 @@ const { sock } = e2e
 	const again = await sock.sendPreparedMessage(PEER, prepared)
 	assert.equal(again, prepared, 'a WAMessage is relayed as given')
 	assert.equal((await e2e.delivered(from))[0].node.attrs.id, prepared.key.id)
-	await assert.rejects(sock.sendPreparedMessage(PEER, undefined), (error) => error.output?.statusCode === 400)
+	await assert.rejects(sock.sendPreparedMessage(PEER, undefined), (error) => error.statusCode === 400)
 
 	// builders: through sendPreparedMessage on a socket, relayMessage on a bare client
 	const relayed = []

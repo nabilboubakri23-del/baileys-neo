@@ -114,7 +114,7 @@ export const useSingleFileAuthState = async (fileName = './session.json', option
                 throw err;
             }
             if (err.code === 'EISDIR') {
-                throw new Rift(`found something that is not a file at ${fileName}, either delete it or specify a different location`, { statusCode: 409 });
+                throw new Rift('AUTH_STATE_CONFLICT', `found something that is not a file at ${fileName}, either delete it or specify a different location`);
             }
             if (err.code !== 'ENOENT') {
                 await rename(fileName, fileName + '.corrupt').catch(() => { });
