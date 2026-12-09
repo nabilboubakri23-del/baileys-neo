@@ -1,5 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Internal rich-message construction primitives. Public builders remain thin compatibility layers.
+import { randomUUID } from 'crypto';
 
 const RICH_CONTEXT_PROFILES = Object.freeze({
     legacy: Object.freeze({ botJid: '867051314767696@bot', forwardingScore: 1 }),
@@ -76,4 +77,14 @@ const buildRichResponseEnvelope = ({
     }
 });
 
-export { RICH_CONTEXT_PROFILES, buildRichContextInfoCore, buildRichResponseEnvelope, quotedContext, tableRowsFromMetadata };
+
+/**
+ * Encode the `unifiedResponse` payload every rich-response generator sends: one JSON document with
+ * a fresh response id and the sections, base64 encoded. The id is generated here so no caller can
+ * forget it or encode the document a different way.
+ */
+const encodeUnifiedResponse = (sections) => ({
+    data: Buffer.from(JSON.stringify({ response_id: randomUUID(), sections })).toString('base64')
+});
+
+export { RICH_CONTEXT_PROFILES, buildRichContextInfoCore, buildRichResponseEnvelope, encodeUnifiedResponse, quotedContext, tableRowsFromMetadata };

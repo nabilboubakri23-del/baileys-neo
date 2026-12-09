@@ -8,6 +8,10 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ### Changed
 
+- Routed the `unifiedResponse` payload of every rich-response generator through one encoder, `encodeUnifiedResponse` in `src/Utils/rich-message-core.js`, instead of five copies of the base64 JSON document with a fresh response id. Output is byte-identical.
+
+### Changed
+
 - Collapsed the three code tokenizers (`tokenizeCode`, `tokenizeCodeV2` and `AIRich.tokenizer`) into one implementation, `src/Utils/code-tokenizer.js`, chosen by a version flag. The keyword tables, highlight values, token merge rule and argument checks now live in one place instead of three.
 - The `legacy` line scanner stays a strategy inside that module: its output differs from the stream scanner by design and it is public API, so forcing it through the stream scanner would have changed `tokenizeCode` results.
 - `AIRich.tokenizer` still scans a non-string argument as empty instead of throwing, exactly as before. No public name, return shape or payload changed.
