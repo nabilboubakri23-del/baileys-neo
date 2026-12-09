@@ -115,10 +115,28 @@ const HOSTED_LID = '100000000044@hosted.lid'
 	await mapping.storeLIDPNMappings([{ lid: HOSTED_LID, pn: HOSTED_PN }])
 	mapping.mappingCache.clear()
 	assert.equal(await mapping.getLIDForPN(HOSTED_PN), HOSTED_LID, 'hosted PN resolves to hosted LID')
-	assert.equal(await mapping.getPNForLID(HOSTED_LID), '212644444444:0@hosted', 'hosted LID resolves to hosted PN')
+	assert.equal(await mapping.getPNForLID(HOSTED_LID), HOSTED_PN, 'hosted LID resolves to hosted PN without :0')
 	assert.equal(await mapping.getLIDForPN(await mapping.getPNForLID(HOSTED_LID)), HOSTED_LID, 'hosted PN/LID round-trip preserves the hosted identity')
 	await server.close()
 	ok('hosted PN and hosted LID mappings store, retrieve, and round-trip')
+}
+
+// 6 device zero is the primary device, while positive devices are preserved
+{
+	const server = createMockServer()
+	const { sock } = server
+	const mapping = sock.signalRepository.lidMapping
+	await mapping.storeLIDPNMappings([{ lid: ALICE_LID, pn: ALICE }])
+	mapping.mappingCache.clear()
+	assert.equal(await mapping.getLIDForPN('212611111111:0@s.whatsapp.net'), ALICE_LID, 'PN device 0 resolves without :0 on the LID')
+	assert.equal(await mapping.getPNForLID('100000000011:0@lid'), ALICE, 'LID device 0 resolves without :0 on the PN')
+	assert.equal(await mapping.getLIDForPN('212611111111:1@s.whatsapp.net'), '100000000011:1@lid', 'PN device 1 is preserved on the LID')
+	assert.equal(await mapping.getPNForLID('100000000011:1@lid'), '212611111111:1@s.whatsapp.net', 'LID device 1 is preserved on the PN')
+	mapping.pnToLIDFunc = async () => []
+	assert.equal(await mapping.getLIDForPN('212699999999@s.whatsapp.net'), null, 'unknown PN has no fabricated LID')
+	assert.equal(await mapping.getPNForLID('100000000099@lid'), null, 'unknown LID has no fabricated PN')
+	await server.close()
+	ok('device zero normalization, nonzero device preservation, and unknown mapping behavior')
 }
 
 console.log('ALL PASS lid-pn')
