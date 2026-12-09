@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { LRUCache } from 'lru-cache';
-import { isHostedPnUser, isLidUser, isPnUser, jidDecode, jidNormalizedUser, WAJIDDomains } from '../WABinary/index.js';
+import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, isValidMappingJid, jidDecode, jidNormalizedUser, WAJIDDomains } from '../WABinary/index.js';
 const LID_CACHE_TTL = 3 * 24 * 60 * 60 * 1000; // 3 days
 export class LIDMappingStore {
     constructor(keys, logger, pnToLIDFunc) {
@@ -20,7 +20,9 @@ export class LIDMappingStore {
             return;
         const validatedPairs = [];
         for (const { lid, pn } of pairs) {
-            if (!((isLidUser(lid) && isPnUser(pn)) || (isPnUser(lid) && isLidUser(pn)))) {
+            const lidIsLid = isLidUser(lid) || isHostedLidUser(lid);
+            const pnIsLid = isLidUser(pn) || isHostedLidUser(pn);
+            if (!isValidMappingJid(lid) || !isValidMappingJid(pn) || lidIsLid === pnIsLid) {
                 this.logger.warn(`Invalid LID-PN mapping: ${lid}, ${pn}`);
                 continue;
             }
@@ -122,7 +124,7 @@ export class LIDMappingStore {
             return true;
         };
         for (const pn of pns) {
-            if (!isPnUser(pn) && !isHostedPnUser(pn))
+            if (!isValidMappingJid(pn) || isLidUser(pn) || isHostedLidUser(pn))
                 continue;
             const decoded = jidDecode(pn);
             if (!decoded)
@@ -234,7 +236,7 @@ export class LIDMappingStore {
             return true;
         };
         for (const lid of lids) {
-            if (!isLidUser(lid))
+            if (!isValidMappingJid(lid) || isPnUser(lid) || isHostedPnUser(lid))
                 continue;
             const decoded = jidDecode(lid);
             if (!decoded)

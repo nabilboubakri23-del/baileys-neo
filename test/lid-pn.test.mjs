@@ -13,6 +13,8 @@ const BOB = '212622222222@s.whatsapp.net'
 const BOB_LID = '100000000022@lid'
 const CAROL = '212633333333@s.whatsapp.net'
 const CAROL_LID = '100000000033@lid'
+const HOSTED_PN = '212644444444@hosted'
+const HOSTED_LID = '100000000044@hosted.lid'
 
 // 1 the pure helpers
 {
@@ -103,6 +105,20 @@ const CAROL_LID = '100000000033@lid'
 	}).message.extendedTextMessage.contextInfo.participant
 	assert.equal(withoutLid, '212600000001@s.whatsapp.net', 'no LID known: phone number, as before')
 	ok('quoting your own message: LID in a LID chat, phone number otherwise')
+}
+
+// 5 hosted PN and hosted LID mappings are stored and retrieved in both directions
+{
+	const server = createMockServer()
+	const { sock } = server
+	const mapping = sock.signalRepository.lidMapping
+	await mapping.storeLIDPNMappings([{ lid: HOSTED_LID, pn: HOSTED_PN }])
+	mapping.mappingCache.clear()
+	assert.equal(await mapping.getLIDForPN(HOSTED_PN), HOSTED_LID, 'hosted PN resolves to hosted LID')
+	assert.equal(await mapping.getPNForLID(HOSTED_LID), '212644444444:0@hosted', 'hosted LID resolves to hosted PN')
+	assert.equal(await mapping.getLIDForPN(await mapping.getPNForLID(HOSTED_LID)), HOSTED_LID, 'hosted PN/LID round-trip preserves the hosted identity')
+	await server.close()
+	ok('hosted PN and hosted LID mappings store, retrieve, and round-trip')
 }
 
 console.log('ALL PASS lid-pn')
