@@ -4,6 +4,16 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 2.19.5
+
+Released by NABIL (NEO) as the project identity and versioning consistency patch.
+
+### Changed
+
+- Standardized the independent package identity as `baileys-neo` and the maintainer identity as `NABIL (NEO)` in project metadata and documentation.
+- Documented the separation between the baileys-neo project release, the upstream compatibility fixture `@whiskeysockets/baileys 7.1.1`, and the bundled WhatsApp Web protocol tuple.
+- Added repository hygiene checks that prevent project and upstream version identifiers from being conflated.
+
 ## 2.19.4
 
 Released by NABIL (NEO) as the final rich-message core routing patch.

@@ -1,8 +1,8 @@
 <h1 align="center">Baileys-Neo</h1>
 
 <p align="center">
-  <strong>A modern, fully typed WhatsApp Web API library for Node.js.</strong><br/>
-  Interactive messages, AI rich responses, a unified media engine, a plugin system and production-grade tooling, on the Baileys 7 core.
+  <strong>baileys-neo — a modern, fully typed WhatsApp Web API library for Node.js.</strong><br/>
+  Interactive messages, AI rich responses, a unified media engine, a plugin system and production-grade tooling, compatible with the upstream Baileys 7.1.1 API surface.
 </p>
 
 <p align="center">
@@ -58,7 +58,7 @@
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.19.4
+npm install github:nabilboubakri23-del/baileys-neo#v2.19.5
 ```
 
 **Requirements**
@@ -1521,8 +1521,9 @@ await sock.sendList(
   'Bot Info',
   [
     ['Name', 'Baileys-Neo'],
-    ['Version', '1.1.0'],
-    ['Based on', 'Baileys 7.1.1']
+    ['Project', 'baileys-neo'],
+    ['Project release', '2.19.5'],
+    ['Compatibility reference', '@whiskeysockets/baileys 7.1.1']
   ],
   quoted,
   { footer: 'Baileys-Neo' }
@@ -1898,10 +1899,14 @@ Every API category has its own suite (`test/<category>-api.test.mjs`) that runs 
 
 ## Versioning
 
-Baileys-Neo follows [Semantic Versioning](https://semver.org). Each release is a Git tag (`vX.Y.Z`) with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page. Pin a tag in production:
+The package name is **`baileys-neo`**, and the project is maintained by **NABIL (NEO)**. The project follows [Semantic Versioning](https://semver.org); its current release is **`baileys-neo v2.19.5`**, published as the Git tag `v2.19.5` with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
+
+The upstream compatibility reference is separate: development pins **`@whiskeysockets/baileys 7.1.1`** to compare the public runtime surface. That upstream version is a test fixture, not the baileys-neo release number and not a consumer runtime dependency. The bundled WhatsApp Web protocol tuple is a third, independent compatibility value managed under [COMPATIBILITY.md](COMPATIBILITY.md).
+
+Pin the baileys-neo project release in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v2.19.4
+npm install github:nabilboubakri23-del/baileys-neo#v2.19.5
 ```
 
 ---

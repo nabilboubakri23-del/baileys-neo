@@ -1,7 +1,7 @@
 # Compatibility
 
 Baileys-Neo
-Copyright (C) 2026 NABIL (NEO). Maintained by NABIL.
+Copyright (C) 2026 NABIL (NEO). Maintained by NABIL (NEO).
 
 This document states, for every message feature, how it is verified and the known limits of where WhatsApp renders it. WhatsApp changes its clients without notice, so it is kept as a living record.
 
