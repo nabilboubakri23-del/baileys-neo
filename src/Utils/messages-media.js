@@ -61,7 +61,7 @@ export const getRawMediaUploadData = async (media, mediaType, logger) => {
 /** generates all the keys required to encrypt/decrypt & sign a media message */
 export async function getMediaKeys(buffer, mediaType) {
     if (!buffer) {
-        throw new Rift('INVALID_ARGUMENT', 'Cannot derive from empty media key', { operation: 'getMediaKeys' });
+        throw new Rift('INVALID_ARGUMENT', 'Cannot derive from empty media key', { operation: 'getMediaKeys', field: 'mediaKey' });
     }
     if (typeof buffer === 'string') {
         buffer = Buffer.from(buffer.replace('data:;base64,', ''), 'base64');
@@ -343,7 +343,7 @@ export const getHttpStream = async (url, options = {}) => {
         await response.body?.cancel();
         const next = new URL(location, current);
         if (redirects >= MAX_MEDIA_REDIRECTS || !isAllowedRedirect(next)) {
-            throw new Rift('INVALID_ARGUMENT', 'Media redirect is not allowed', { operation: 'getHttpStream', data: { url: next.host } });
+            throw new Rift('MEDIA_URL_REJECTED', 'Media redirect is not allowed', { operation: 'getHttpStream', data: { host: next.host } });
         }
         current = next;
     }
@@ -450,7 +450,7 @@ const AES_CHUNK_SIZE = 16;
 const toSmallestChunkSize = (num) => {
     return Math.floor(num / AES_CHUNK_SIZE) * AES_CHUNK_SIZE;
 };
-const invalidMediaUrl = (message) => new Rift('INVALID_ARGUMENT', message, { operation: 'invalidMediaUrl' });
+const invalidMediaUrl = (message) => new Rift('MEDIA_URL_REJECTED', message, { operation: 'downloadContentFromMessage', field: 'directPath' });
 export const getUrlFromDirectPath = (directPath, host = DEF_MEDIA_HOST) => {
     // directPath comes from the message. It must be a path, or it could change the
     // host the request goes to (for example "@attacker.example/x" or ".attacker.example/x").
@@ -523,7 +523,7 @@ export const downloadContentFromMessage = async ({ mediaKey, directPath, url }, 
         downloadUrl = trustedUrl.toString();
     }
     if (!downloadUrl) {
-        throw invalidMediaUrl('No valid media URL or directPath present in message');
+        throw new Rift('INVALID_ARGUMENT', 'No valid media URL or directPath present in message', { operation: 'downloadContentFromMessage', field: 'directPath' });
     }
     const keys = await getMediaKeys(mediaKey, type);
     return downloadEncryptedContent(downloadUrl, keys, opts);
@@ -630,15 +630,15 @@ export const downloadEncryptedContent = async (downloadUrl, { cipherKey, iv, mac
             try {
                 if (hmac) {
                     if (remainingBytes.length !== MEDIA_MAC_LENGTH) {
-                        throw new Rift('INVALID_ARGUMENT', 'Media file is truncated or malformed', { operation: 'downloadEncryptedContent' });
+                        throw new Rift('MEDIA_INTEGRITY_FAILED', 'Media file is truncated or malformed', { operation: 'downloadEncryptedContent' });
                     }
                     const expectedMac = hmac.digest().subarray(0, MEDIA_MAC_LENGTH);
                     if (!Crypto.timingSafeEqual(expectedMac, remainingBytes)) {
-                        throw new Rift('INVALID_ARGUMENT', 'Media MAC mismatch', { operation: 'downloadEncryptedContent' });
+                        throw new Rift('MEDIA_INTEGRITY_FAILED', 'Media MAC mismatch', { operation: 'downloadEncryptedContent' });
                     }
                 }
                 if (!aes) {
-                    throw new Rift('INVALID_ARGUMENT', 'Media file is empty', { operation: 'downloadEncryptedContent' });
+                    throw new Rift('MEDIA_INTEGRITY_FAILED', 'Media file is empty', { operation: 'downloadEncryptedContent' });
                 }
                 pushBytes(aes.final(), b => this.push(b));
                 callback();

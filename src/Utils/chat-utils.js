@@ -558,7 +558,7 @@ export const chatModificationToAppPatch = (mod, jid) => {
     else if ('star' in mod) {
         const key = mod.star.messages?.[0];
         if (!key?.id) {
-            throw new Rift('INVALID_ARGUMENT', 'star needs the key of the message to star', { operation: 'chatModificationToAppPatch' });
+            throw new Rift('INVALID_ARGUMENT', 'star needs the key of the message to star', { operation: 'chatModify', field: 'star.messages' });
         }
         patch = {
             syncAction: {

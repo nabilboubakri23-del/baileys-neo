@@ -192,7 +192,7 @@ export const makeGroupsSocket = (config) => {
         groupUpdateDescription: async (jid, description) => {
             assertGroupJid('groupUpdateDescription', jid);
             if (description !== undefined && typeof description !== 'string') {
-                throw new Rift('INVALID_ARGUMENT', 'groupUpdateDescription: description must be a string, or empty to remove it');
+                throw new Rift('INVALID_ARGUMENT', 'groupUpdateDescription: description must be a string, or empty to remove it', { operation: 'groupUpdateDescription', field: 'description' });
             }
             const metadata = await groupMetadata(jid);
             const prev = metadata.descId ?? null;
@@ -247,7 +247,7 @@ export const makeGroupsSocket = (config) => {
         groupAcceptInviteV4: ev.createBufferedFunction(async (key, inviteMessage) => {
             key = typeof key === 'string' ? { remoteJid: key } : key;
             if (!key?.remoteJid) {
-                throw new Rift('INVALID_ARGUMENT', 'groupAcceptInviteV4: key must be the invite message key or the inviter jid');
+                throw new Rift('INVALID_ARGUMENT', 'groupAcceptInviteV4: key must be the invite message key or the inviter jid', { operation: 'groupAcceptInviteV4', field: 'key' });
             }
             assertInviteMessage('groupAcceptInviteV4', inviteMessage);
             const results = await groupQuery(inviteMessage.groupJid, 'set', [

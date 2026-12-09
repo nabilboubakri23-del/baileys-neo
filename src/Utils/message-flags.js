@@ -102,7 +102,7 @@ export const applyMessageFlags = (m, content) => {
             .find((key) => message[key]?.message?.interactiveMessage);
         const holder = wrapperKey ? message[wrapperKey].message : message;
         if (!holder.interactiveMessage) {
-            throw new Rift('INVALID_ARGUMENT', 'interactiveAsTemplate needs an interactive message', { operation: 'applyMessageFlags' });
+            throw new Rift('INVALID_ARGUMENT', 'interactiveAsTemplate needs an interactive message', { operation: 'applyMessageFlags', field: 'interactiveAsTemplate' });
         }
         const { interactiveMessage, ...rest } = holder;
         const converted = {
@@ -117,7 +117,7 @@ export const applyMessageFlags = (m, content) => {
     // 3. Lottie sticker
     if (isOn(content, 'isLottie')) {
         if (!message.stickerMessage) {
-            throw new Rift('INVALID_ARGUMENT', 'isLottie is only for stickers', { operation: 'applyMessageFlags' });
+            throw new Rift('INVALID_ARGUMENT', 'isLottie is only for stickers', { operation: 'applyMessageFlags', field: 'isLottie' });
         }
         message.stickerMessage.isLottie = true;
         message = wrap(message, 'lottieStickerMessage');

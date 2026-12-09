@@ -32,8 +32,8 @@ export const makeStickerPack = ({
     cover,
     contextInfo,
 } = {}) => {
-    if (!name) throw new Rift('INVALID_ARGUMENT', 'makeStickerPack: name is required');
-    if (!stickers.length) throw new Rift('INVALID_ARGUMENT', 'makeStickerPack: at least one sticker is required');
+    if (!name) throw new Rift('INVALID_ARGUMENT', 'makeStickerPack: name is required', { operation: 'makeStickerPack', field: 'name' });
+    if (!stickers.length) throw new Rift('INVALID_ARGUMENT', 'makeStickerPack: at least one sticker is required', { operation: 'makeStickerPack' });
 
     const normalizedStickers = stickers.map(normalizeSticker);
     const resolvedCover = cover ?? normalizedStickers[0].sticker;

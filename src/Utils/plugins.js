@@ -66,22 +66,22 @@ export const definePlugin = plugin => {
     for (const key of Object.keys(plugin)) {
         if (!FIELDS.has(key)) throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": unknown field "${key}". Allowed: ${[...FIELDS].join(', ')}`, { operation: 'definePlugin' });
     }
-    if (typeof plugin.initialize !== 'function') throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "initialize" must be a function`, { operation: 'definePlugin' });
+    if (typeof plugin.initialize !== 'function') throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "initialize" must be a function`, { operation: 'definePlugin', field: 'initialize' });
     for (const hook of HOOKS) {
         if (plugin[hook] !== undefined && typeof plugin[hook] !== 'function') throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "${hook}" must be a function`, { operation: 'definePlugin' });
     }
-    if (plugin.version !== undefined && typeof plugin.version !== 'string') throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "version" must be a string`, { operation: 'definePlugin' });
+    if (plugin.version !== undefined && typeof plugin.version !== 'string') throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "version" must be a string`, { operation: 'definePlugin', field: 'version' });
     const dependencies = plugin.dependencies ?? [];
     if (!Array.isArray(dependencies) || !dependencies.every(dep => typeof dep === 'string' && NAME.test(dep))) {
-        throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "dependencies" must be an array of plugin names`, { operation: 'definePlugin' });
+        throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "dependencies" must be an array of plugin names`, { operation: 'definePlugin', field: 'dependencies' });
     }
     if (dependencies.includes(name)) throw new Rift('INVALID_ARGUMENT', `Plugin "${name}" cannot depend on itself`, { operation: 'definePlugin' });
     const permissions = plugin.permissions ?? [];
     if (!Array.isArray(permissions) || !permissions.every(p => Object.hasOwn(PLUGIN_PERMISSIONS, p))) {
-        throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "permissions" must be an array of ${Object.keys(PLUGIN_PERMISSIONS).join(', ')}`, { operation: 'definePlugin' });
+        throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "permissions" must be an array of ${Object.keys(PLUGIN_PERMISSIONS).join(', ')}`, { operation: 'definePlugin', field: 'permissions' });
     }
     const timeoutMs = plugin.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "timeoutMs" must be a positive number`, { operation: 'definePlugin' });
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": "timeoutMs" must be a positive number`, { operation: 'definePlugin', field: 'timeoutMs' });
     return Object.freeze({ ...plugin, dependencies: Object.freeze([...new Set(dependencies)]), permissions: Object.freeze([...new Set(permissions)]), timeoutMs });
 };
 
@@ -155,11 +155,11 @@ const resolveOrder = definitions => {
  * @param sock the socket (anything with `ev`; `getStatus`, `registerSocketEndHandler` and `messageCompat` are used when present)
  */
 export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger, onError, policy = {} } = {}) => {
-    if (!sock || !sock.ev || typeof sock.ev.on !== 'function') throw new Rift('INVALID_ARGUMENT', 'createPluginHost needs a socket with an event emitter (sock.ev)', { operation: 'createPluginHost' });
+    if (!sock || !sock.ev || typeof sock.ev.on !== 'function') throw new Rift('INVALID_ARGUMENT', 'createPluginHost needs a socket with an event emitter (sock.ev)', { operation: 'createPluginHost', field: 'sock' });
     const allowed = policy.allow ? new Set(policy.allow) : undefined;
     const grantable = policy.permissions ? new Set(policy.permissions) : undefined;
     for (const p of grantable ?? []) {
-        if (!Object.hasOwn(PLUGIN_PERMISSIONS, p)) throw new Rift('INVALID_ARGUMENT', `pluginPolicy.permissions: unknown permission "${p}"`);
+        if (!Object.hasOwn(PLUGIN_PERMISSIONS, p)) throw new Rift('INVALID_ARGUMENT', `pluginPolicy.permissions: unknown permission "${p}"`, { operation: 'pluginPolicy.permissions' });
     }
     /** Why the policy refuses a plugin, or undefined when it may run. */
     const policyRefusal = definition => {
@@ -212,7 +212,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
         };
         const listen = (event, handler) => {
             ensureActive('on()');
-            if (typeof handler !== 'function') throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": on("${event}") needs a handler function`, { operation: 'listen' });
+            if (typeof handler !== 'function') throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": on("${event}") needs a handler function`, { operation: 'ctx.on', field: 'handler' });
             const wrapped = guard(name, `event ${event}`, handler);
             sock.ev.on(event, wrapped);
             const off = () => {
@@ -310,7 +310,7 @@ export const createPluginHost = (sock, { plugins = [], useGlobal = true, logger,
             /** Share an API with other plugins and the app: sock.plugins.api(name). */
             expose: api => {
                 ensureActive('expose()');
-                if (!api || (typeof api !== 'object' && typeof api !== 'function')) throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": expose() needs an object or function`, { operation: 'expose' });
+                if (!api || (typeof api !== 'object' && typeof api !== 'function')) throw new Rift('INVALID_ARGUMENT', `Plugin "${name}": expose() needs an object or function`, { operation: 'ctx.expose', field: 'api' });
                 entry.api = api;
                 return api;
             },

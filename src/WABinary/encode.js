@@ -26,7 +26,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
     const pushInt20 = (value) => pushBytes([(value >> 16) & 0x0f, (value >> 8) & 0xff, value & 0xff]);
     const writeByteLength = (length) => {
         if (length >= 4294967296) {
-            throw new Rift('INVALID_ARGUMENT', 'string too large to encode: ' + length, { operation: 'writeByteLength' });
+            throw new Rift('INVALID_ARGUMENT', 'string too large to encode: ' + length, { operation: 'encodeBinaryNode', field: 'content' });
         }
         if (length >= 1 << 20) {
             pushByte(TAGS.BINARY_32);
@@ -76,7 +76,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
                 if (char >= '0' && char <= '9') {
                     return char.charCodeAt(0) - '0'.charCodeAt(0);
                 }
-                throw new Rift('INVALID_ARGUMENT', `invalid byte for nibble "${char}"`, { operation: 'packNibble' });
+                throw new Rift('INVALID_ARGUMENT', `invalid byte for nibble "${char}"`, { operation: 'encodeBinaryNode', field: 'content' });
         }
     };
     const packHex = (char) => {
@@ -92,7 +92,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         if (char === '\0') {
             return 15;
         }
-        throw new Rift('INVALID_ARGUMENT', `Invalid hex char "${char}"`, { operation: 'packHex' });
+        throw new Rift('INVALID_ARGUMENT', `Invalid hex char "${char}"`, { operation: 'encodeBinaryNode', field: 'content' });
     };
     const writePackedBytes = (str, type) => {
         if (str.length > TAGS.PACKED_MAX) {

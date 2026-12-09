@@ -23,7 +23,7 @@
 | --- | --- |
 | **Interactive messages** | Native flow buttons, lists, carousels, albums, events, polls, payments and products through `sendMessage`. |
 | **Rich** | `Rich.text()`, `Rich.image()`, `Rich.buttons()`, `Rich.carousel()`, `Rich.ai.table()` ...: one validated builder for every message type, sent with `sock.sendMessage`. See the [Rich reference](docs/api/rich.md). |
-| **Rift errors** | One error system for the whole library: 65 stable codes in families, the failing `operation` and `field`, `retryable`, `retryAfter` and `handledBy`, the `jid` and `sessionId`, the exact `disconnectReason`, safe HTTP answers, colored terminal output and plain JSON. See [Errors](docs/api/errors.md). |
+| **Rift errors** | One error system for the whole library: 68 stable codes in families, the failing `operation` and `field`, `retryable`, `retryAfter` and `handledBy`, the `jid` and `sessionId`, the exact `disconnectReason`, safe HTTP answers, colored terminal output and plain JSON. See [Errors](docs/api/errors.md). |
 | **Plugin Architecture** | `registerPlugin()` adds modules without touching the library, with a clear lifecycle, dependencies, isolation and automatic cleanup. |
 | **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses with `Rich.ai`. |
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
@@ -1888,13 +1888,13 @@ throw new Rift('MY_APP_QUOTA', 'daily quota reached', { statusCode: 429, retryab
 
 | Category | Codes |
 | --- | --- |
-| connection | `CONNECTION_CLOSED`, `CONNECTION_LOST`, `CONNECTION_FAILED`, `CONNECTION_REPLACED`, `RESTART_REQUIRED`, `SERVICE_UNAVAILABLE`, `NOT_AUTHENTICATED`, `SOCKET_DESTROYED` |
+| connection | `CONNECTION_CLOSED`, `CONNECTION_LOST`, `CONNECTION_FAILED`, `CONNECTION_REPLACED`, `RESTART_REQUIRED`, `SERVICE_UNAVAILABLE`, `HANDSHAKE_FAILED`, `NOT_AUTHENTICATED`, `SOCKET_DESTROYED` |
 | auth | `LOGGED_OUT`, `SESSION_CLOSED`, `FORBIDDEN`, `MULTIDEVICE_MISMATCH`, `QR_EXPIRED`, `ALREADY_PAIRED`, `PAIRING_FAILED` |
 | session | `BAD_SESSION`, `AUTH_STATE_CORRUPT`, `AUTH_STATE_CONFLICT`, `DECRYPTION_FAILED`, `ENCRYPTION_FAILED`, `SIGNAL_SESSION_MISSING`, `SIGNAL_INVALID_MESSAGE`, `APP_STATE_KEY_MISSING`, `APP_STATE_MISMATCH`, `APP_STATE_SYNC_FAILED` |
 | protocol | `BINARY_DECODE_FAILED`, `INVALID_STANZA`, `UNEXPECTED_RESPONSE` |
 | server | `SERVER_ERROR` and its family: `SERVER_BAD_REQUEST`, `NOT_AUTHORIZED`, `NOT_ALLOWED`, `ITEM_NOT_FOUND`, `NOT_ACCEPTABLE`, `SERVER_CONFLICT`, `SERVER_UNAVAILABLE` |
 | message | `MESSAGE_REJECTED`, `ACK_TIMEOUT` |
-| media | `MEDIA_UPLOAD_FAILED`, `MEDIA_UPLOAD_TIMEOUT`, `MEDIA_DOWNLOAD_FAILED`, `MEDIA_REUPLOAD_FAILED`, `MEDIA_TOO_LARGE`, `MEDIA_PROCESSING_FAILED`, `LINK_PREVIEW_BLOCKED`, `LINK_PREVIEW_FAILED` |
+| media | `MEDIA_UPLOAD_FAILED`, `MEDIA_UPLOAD_TIMEOUT`, `MEDIA_DOWNLOAD_FAILED`, `MEDIA_INTEGRITY_FAILED`, `MEDIA_URL_REJECTED`, `MEDIA_REUPLOAD_FAILED`, `MEDIA_TOO_LARGE`, `MEDIA_PROCESSING_FAILED`, `LINK_PREVIEW_BLOCKED`, `LINK_PREVIEW_FAILED` |
 | validation | `INVALID_ARGUMENT`, `INVALID_JID` |
 | plugin | `PLUGIN_CONFLICT`, `PLUGIN_NOT_READY`, `PLUGIN_PERMISSION_DENIED`, `PLUGIN_DEPENDENCY_FAILED`, `PLUGIN_TIMEOUT` |
 | dependency | `DEPENDENCY_MISSING`, `NOT_SUPPORTED`, `UPGRADE_REQUIRED` |

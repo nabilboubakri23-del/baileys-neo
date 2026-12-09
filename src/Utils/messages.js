@@ -1031,7 +1031,7 @@ export const assertMediaContent = (content) => {
         content?.audioMessage ||
         content?.stickerMessage;
     if (!mediaContent) {
-        throw new Rift('INVALID_ARGUMENT', 'given message is not a media message', { data: content });
+        throw new Rift('INVALID_ARGUMENT', 'given message is not a media message', { operation: 'assertMediaContent', field: 'message', data: content });
     }
     return mediaContent;
 };

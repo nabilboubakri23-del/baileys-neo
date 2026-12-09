@@ -19,7 +19,7 @@ export const KeepType = proto.KeepType;
 
 const assertKey = (key) => {
     if (!key || typeof key !== 'object' || !key.id || !key.remoteJid) {
-        throw new Rift('INVALID_ARGUMENT', 'keepInChat needs the key of the target message (id and remoteJid)');
+        throw new Rift('INVALID_ARGUMENT', 'keepInChat needs the key of the target message (id and remoteJid)', { operation: 'sendMessage', field: 'keepInChat' });
     }
 };
 

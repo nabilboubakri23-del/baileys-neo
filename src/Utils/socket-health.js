@@ -65,7 +65,7 @@ export const DEFAULT_SOCKET_HEALTH_OPTIONS = Object.freeze({
 
 const positiveNumber = (name, value, allowZero = false) => {
     if (!(Number.isFinite(value) && (allowZero ? value >= 0 : value > 0))) {
-        throw new Rift('INVALID_ARGUMENT', `${name} must be a ${allowZero ? 'non-negative' : 'positive'} number`, { field: name });
+        throw new Rift('INVALID_ARGUMENT', `${name} must be a ${allowZero ? 'non-negative' : 'positive'} number`, { operation: 'createSocketHealthMonitor', field: name });
     }
 };
 

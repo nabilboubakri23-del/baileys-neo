@@ -191,7 +191,7 @@ const generateLatexInlineImageContent = async (quoted, options, uploadFn, render
 };
 
 const toTableMetadataV2 = (arr) => {
-    if (!Array.isArray(arr) || arr.length === 0) throw new Rift('INVALID_ARGUMENT', 'Input must be a non-empty array');
+    if (!Array.isArray(arr) || arr.length === 0) throw new Rift('INVALID_ARGUMENT', 'Table must be a non-empty array of rows', { operation: 'generateTableContentV2', field: 'table' });
     const [title, headerStr, ...rest] = arr;
     const splitCols = (str) => typeof str !== 'string' ? [] : str.includes('|') ? str.split('|').map(s => s.trim()) : str.split(',').map(s => s.trim());
     const splitRows = (str) => typeof str !== 'string' ? [] : str.split(';;').map(row => splitCols(row));

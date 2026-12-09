@@ -63,16 +63,16 @@ export const detectMessageMediaType = message => {
  * Accepts `{ image: source, caption }` or `{ type: 'image', source, caption }`.
  */
 export const normalizeMediaContent = content => {
-    if (!isPlainObject(content)) throw new Rift('INVALID_ARGUMENT', 'Media content must be an object');
+    if (!isPlainObject(content)) throw new Rift('INVALID_ARGUMENT', 'Media content must be an object', { operation: 'normalizeMediaContent', field: 'content' });
     if (typeof content.type === 'string' && 'source' in content) {
         const { type, source, ...rest } = content;
         if (!MEDIA_ENGINE_TYPES.includes(type)) {
-            throw new Rift('INVALID_ARGUMENT', `Unsupported media type "${type}". Use one of: ${MEDIA_ENGINE_TYPES.join(', ')}`);
+            throw new Rift('INVALID_ARGUMENT', `Unsupported media type "${type}". Use one of: ${MEDIA_ENGINE_TYPES.join(', ')}`, { operation: 'normalizeMediaContent', field: 'type' });
         }
         return { [type]: source, ...rest };
     }
     if (!detectMediaType(content)) {
-        throw new Rift('INVALID_ARGUMENT', `Content must contain ${MEDIA_ENGINE_TYPES.join(', ')}`);
+        throw new Rift('INVALID_ARGUMENT', `Content must contain ${MEDIA_ENGINE_TYPES.join(', ')}`, { operation: 'normalizeMediaContent', field: 'content' });
     }
     return content;
 };
@@ -133,12 +133,12 @@ const mapOrdered = async (items, limit, worker) => {
  * @param {Function} [options.downloader]         override for downloadMediaMessage (tests, custom transport)
  */
 export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limits = {}, concurrency = 1, maxAlbumItems = DEFAULT_MAX_ALBUM_ITEMS, onEvent, downloader = downloadMediaMessage } = {}) => {
-    if (typeof upload !== 'function') throw new Rift('INVALID_ARGUMENT', 'createMediaEngine requires an upload function', { operation: 'createMediaEngine' });
-    if (!Number.isInteger(concurrency) || concurrency < 1) throw new Rift('INVALID_ARGUMENT', 'concurrency must be a positive integer', { operation: 'createMediaEngine' });
-    if (!Number.isInteger(maxAlbumItems) || maxAlbumItems < 2) throw new Rift('INVALID_ARGUMENT', 'maxAlbumItems must be an integer of at least 2', { operation: 'createMediaEngine' });
+    if (typeof upload !== 'function') throw new Rift('INVALID_ARGUMENT', 'createMediaEngine requires an upload function', { operation: 'createMediaEngine', field: 'upload' });
+    if (!Number.isInteger(concurrency) || concurrency < 1) throw new Rift('INVALID_ARGUMENT', 'concurrency must be a positive integer', { operation: 'createMediaEngine', field: 'concurrency' });
+    if (!Number.isInteger(maxAlbumItems) || maxAlbumItems < 2) throw new Rift('INVALID_ARGUMENT', 'maxAlbumItems must be an integer of at least 2', { operation: 'createMediaEngine', field: 'maxAlbumItems' });
     for (const [type, value] of Object.entries(limits)) {
-        if (!MEDIA_ENGINE_TYPES.includes(type)) throw new Rift('INVALID_ARGUMENT', `Unknown media type in limits: ${type}`, { operation: 'createMediaEngine' });
-        if (!(Number.isFinite(value) && value > 0)) throw new Rift('INVALID_ARGUMENT', `limits.${type} must be a positive number of bytes`, { operation: 'createMediaEngine' });
+        if (!MEDIA_ENGINE_TYPES.includes(type)) throw new Rift('INVALID_ARGUMENT', `Unknown media type in limits: ${type}`, { operation: 'createMediaEngine', field: 'limits' });
+        if (!(Number.isFinite(value) && value > 0)) throw new Rift('INVALID_ARGUMENT', `limits.${type} must be a positive number of bytes`, { operation: 'createMediaEngine', field: `limits.${type}` });
     }
 
     const logger = defaults.logger;
@@ -159,7 +159,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
         const type = detectMediaType(normalized);
         const source = describeMediaSource(normalized[type]);
         if (source.kind === 'unknown') {
-            throw new Rift('INVALID_ARGUMENT', `Invalid ${type} source: expected a Buffer, { url } or { stream }`, { operation: 'validate' });
+            throw new Rift('INVALID_ARGUMENT', `Invalid ${type} source: expected a Buffer, { url } or { stream }`, { operation: 'mediaEngine.prepare', field: type });
         }
         const limit = limits[type];
         if (limit) {
@@ -192,7 +192,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     const prepare = async (content, options = {}) => prepareValidated(await validate(content), options);
 
     const prepareMany = async (items, options = {}) => {
-        if (!Array.isArray(items) || items.length === 0) throw new Rift('INVALID_ARGUMENT', 'items must be a non-empty array', { operation: 'prepareMany' });
+        if (!Array.isArray(items) || items.length === 0) throw new Rift('INVALID_ARGUMENT', 'items must be a non-empty array', { operation: 'mediaEngine.prepareMany', field: 'items' });
         // Validate everything first, so a bad last item fails before anything is uploaded.
         const validated = [];
         for (const item of items) validated.push(await validate(item));
@@ -200,14 +200,14 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     };
 
     const validateAlbum = items => {
-        if (!Array.isArray(items)) throw new Rift('INVALID_ARGUMENT', 'An album must be an array of image or video items', { operation: 'createMediaEngine' });
-        if (items.length < 2) throw new Rift('INVALID_ARGUMENT', 'An album needs at least 2 items', { operation: 'createMediaEngine' });
-        if (items.length > maxAlbumItems) throw new Rift('INVALID_ARGUMENT', `An album holds at most ${maxAlbumItems} items, received ${items.length}`, { operation: 'createMediaEngine' });
+        if (!Array.isArray(items)) throw new Rift('INVALID_ARGUMENT', 'An album must be an array of image or video items', { operation: 'mediaEngine.prepareAlbum', field: 'items' });
+        if (items.length < 2) throw new Rift('INVALID_ARGUMENT', 'An album needs at least 2 items', { operation: 'mediaEngine.prepareAlbum', field: 'items' });
+        if (items.length > maxAlbumItems) throw new Rift('INVALID_ARGUMENT', `An album holds at most ${maxAlbumItems} items, received ${items.length}`, { operation: 'mediaEngine.prepareAlbum', field: 'items' });
         const normalized = items.map((item, index) => {
             const content = normalizeMediaContent(item);
             const type = detectMediaType(content);
             if (!ALBUM_MEDIA_TYPES.includes(type)) {
-                throw new Rift('INVALID_ARGUMENT', `Album item ${index} is ${type}; albums accept only ${ALBUM_MEDIA_TYPES.join(' and ')}`, { operation: 'createMediaEngine' });
+                throw new Rift('INVALID_ARGUMENT', `Album item ${index} is ${type}; albums accept only ${ALBUM_MEDIA_TYPES.join(' and ')}`, { operation: 'mediaEngine.prepareAlbum', field: `items[${index}]` });
             }
             return content;
         });
@@ -231,9 +231,9 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     };
 
     const download = async (message, { as = 'buffer', reuploadOnExpired = true, ...downloadOptions } = {}) => {
-        if (as !== 'buffer' && as !== 'stream') throw new Rift('INVALID_ARGUMENT', 'as must be "buffer" or "stream"', { operation: 'download' });
+        if (as !== 'buffer' && as !== 'stream') throw new Rift('INVALID_ARGUMENT', 'as must be "buffer" or "stream"', { operation: 'mediaEngine.download', field: 'as' });
         const type = detectMessageMediaType(message?.message);
-        if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media', { operation: 'download' });
+        if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media', { operation: 'mediaEngine.download', field: 'message' });
         const ctx = reuploadOnExpired && typeof reupload === 'function'
             ? { reuploadRequest: msg => reuploadMessage(msg), logger: logger || { info() {} } }
             : undefined;
@@ -252,7 +252,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
 
     const reuploadMessage = async (message, ...args) => {
         const type = detectMessageMediaType(message?.message ?? message);
-        if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media', { operation: 'reuploadMessage' });
+        if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media', { operation: 'mediaEngine.reuploadMessage', field: 'message' });
         if (typeof reupload !== 'function') throw new Rift('NOT_CONFIGURED', 'No reupload handler was configured');
         emit({ stage: 'reupload:start', type });
         const result = await reupload(message, ...args);
@@ -264,7 +264,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     const toContent = async (message, options = {}) => {
         const content = extractMessageContent(message?.message);
         const type = detectMessageMediaType(message?.message);
-        if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media', { operation: 'createMediaEngine' });
+        if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media', { operation: 'mediaEngine.toContent', field: 'message' });
         const media = content[`${type}Message`];
         const buffer = await download(message, { ...options, as: 'buffer' });
         const result = { [type]: buffer };

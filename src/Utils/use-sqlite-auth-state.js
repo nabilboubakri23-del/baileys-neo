@@ -107,7 +107,7 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
     }
     const sessionId = String(options.sessionId ?? 'default');
     if (!sessionId.trim()) {
-        throw new Rift('INVALID_ARGUMENT', 'useSqliteAuthState: sessionId must be a non-empty string');
+        throw new Rift('INVALID_ARGUMENT', 'useSqliteAuthState: sessionId must be a non-empty string', { operation: 'useSqliteAuthState', field: 'sessionId' });
     }
     const cipher = resolveAuthCipher(options);
     const keyContext = (type, id) => `${sessionId}/${type}/${id}`;

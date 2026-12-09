@@ -40,7 +40,7 @@ sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
 | `retryAfter` | number? | How long to wait first, in ms, when known (`RESTART_REQUIRED`: 0, `RATE_LIMITED`: 60000). |
 | `handledBy` | `'library'`? | Set when Baileys-Neo already recovers on its own, so the caller has nothing to do (`SIGNAL_SESSION_MISSING`, `APP_STATE_*`). |
 | `hint` | string? | What to do: `pair again`, `fix the argument named by error.field`, `reconnect with backoff` ... |
-| `operation` | string? | The call that failed: `sendMessage`, `groupParticipantsUpdate`, `poll`, `definePlugin` ... |
+| `operation` | string? | The call that failed: `sendMessage`, `groupParticipantsUpdate`, `poll`, `definePlugin` ... Always set by the thrower; every validation error in the library names it (tested). Rift never guesses it from the message. |
 | `field` | string? | The argument that was wrong, on validation errors: `options`, `jid`, `buttons` ... |
 | `jid` | string? | The account it happened to (the socket's own number, without the device, on connection errors). |
 | `sessionId` | string? | The socket's `sessionId` option, for processes running several sessions. |
@@ -59,7 +59,7 @@ sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
 | `error.format({ colors?, stack?, cause? })` | string | The block for the terminal, colored by category (red for auth, yellow for connection, magenta for session ...) and retry advice (green yes, red no). Colors default to on in a terminal or with `FORCE_COLOR`, off with `NO_COLOR`; without colors the text is identical. |
 | `console.log(error)` | | Shows `format()` with the stack, colored when the console is. |
 | `error.toString()` | string | One line: `Rift [CODE status] message (jid=..., session=..., reason=..., retryable=...)`. |
-| `error.toJSON({ stack? })` | object | Plain data for logs and APIs: no stack unless asked, the cause summarized. `JSON.stringify(error)` uses it. |
+| `error.toJSON({ stack?, redact? })` | object | Plain data for logs and APIs: no stack unless asked, the cause summarized. `data` is redacted by default: secret keys (`privKey`, `mediaKey`, `token`, `password` ...) become `[redacted]`, Buffers `[binary N bytes]`, cycles `[circular]`; `redact: false` keeps it exactly. `format()` and `console.log` redact the same way. `JSON.stringify(error)` uses it. |
 | `error.toResponse({ expose? })` | `{ statusCode, headers, payload }` | An HTTP answer for a bot's own API or dashboard: a valid HTTP status, `Retry-After` when the wait is known, and a payload with `code`, `message`, `retryable`, `field`, `operation`. As with Boom, a 5xx or a bug never leaks its message or `data` (a 5xx sends the catalog's plain message, a bug `An internal server error occurred`); `expose: true` sends everything. |
 | `error.withContext({ jid, sessionId, disconnect })` | `this` | Adds what is missing. |
 | `Rift.from(value, context?)` | `Rift` | Any thrown value as a Rift, never throwing: a Rift is kept, a catalog `code` or a status (`statusCode`, `status`, Boom's `output.statusCode`) is read, Node.js network errors become `CONNECTION_LOST`, anything else `INTERNAL` or `UNKNOWN` with it as the cause. |
@@ -85,6 +85,7 @@ The socket option `sessionId` (a string) is carried by every connection error of
 | `CONNECTION_REPLACED` | 440 | connection | no |  | close the other client before reconnecting |
 | `RESTART_REQUIRED` | 515 | connection | yes (at once) |  | reconnect now |
 | `SERVICE_UNAVAILABLE` | 503 | connection | yes |  | reconnect with backoff |
+| `HANDSHAKE_FAILED` | 502 | connection | yes |  | reconnect; if it repeats, something on the network is altering the connection |
 | `NOT_AUTHENTICATED` | 428 | connection | yes |  | wait for connection "open" before calling |
 | `SOCKET_DESTROYED` | 428 | connection | no |  | create a new socket |
 | `LOGGED_OUT` | 401 | auth | no |  | delete the auth state and pair again |
@@ -120,6 +121,8 @@ The socket option `sessionId` (a string) is carried by every connection error of
 | `MEDIA_UPLOAD_FAILED` | 502 | media | yes |  | retry the upload |
 | `MEDIA_UPLOAD_TIMEOUT` | 504 | media | yes |  | retry the upload |
 | `MEDIA_DOWNLOAD_FAILED` | 502 | media | yes |  | retry, or request a re-upload |
+| `MEDIA_INTEGRITY_FAILED` | 422 | media | yes | `MEDIA_DOWNLOAD_FAILED` | download it again; if it repeats, request a re-upload |
+| `MEDIA_URL_REJECTED` | 403 | media | no | `MEDIA_DOWNLOAD_FAILED` | nothing to fix; the message points outside WhatsApp media servers and was not fetched |
 | `MEDIA_REUPLOAD_FAILED` | 404 | media | no |  | the media is gone from the sender device |
 | `MEDIA_TOO_LARGE` | 413 | media | no |  | send a smaller file |
 | `MEDIA_PROCESSING_FAILED` | 500 | media | no |  | check the file; data holds the details |
@@ -171,7 +174,7 @@ v3 removes Boom. `@hapi/boom` is no longer a dependency, and errors no longer ha
 
 | | Boom | Rift |
 | --- | --- | --- |
-| Stable code per error | no, a status only | 65 codes, typed |
+| Stable code per error | no, a status only | 68 codes, typed |
 | WhatsApp disconnect reasons | `Unknown` for 440, 515 | precise code, `disconnectReason`, retry advice tested against the reconnect policy |
 | Which call and argument | no | `operation`, `field` |
 | Server errors | status only | `ITEM_NOT_FOUND`, `NOT_ALLOWED`, `NOT_AUTHORIZED` ... in a family |
@@ -181,5 +184,6 @@ v3 removes Boom. `@hapi/boom` is no longer a dependency, and errors no longer ha
 | Wrap a foreign error | `boomify` (mutates it) | `wrap` (keeps it as the cause) |
 | Read any thrown value | no | `Rift.from`, never throws |
 | Across threads | no | `toJSON` / `fromJSON` round trip |
+| Logs | `data` printed as is | secrets and binaries redacted by default |
 | Terminal | plain | colored block, `NO_COLOR` aware |
 | Dependency | `@hapi/boom` + `@hapi/hoek` | none |

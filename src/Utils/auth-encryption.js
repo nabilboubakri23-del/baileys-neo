@@ -50,7 +50,7 @@ const fromB64 = (text) => Buffer.from(text, 'base64url');
 const asRawKey = (secret) => {
     if (Buffer.isBuffer(secret) || secret instanceof Uint8Array) {
         if (secret.length !== KEY_LENGTH) {
-            throw new Rift('INVALID_ARGUMENT', `encryptionKey must be ${KEY_LENGTH} bytes, got ${secret.length}`);
+            throw new Rift('INVALID_ARGUMENT', `encryptionKey must be ${KEY_LENGTH} bytes, got ${secret.length}`, { operation: 'createAuthCipher', field: 'encryptionKey' });
         }
         return Buffer.from(secret);
     }
@@ -80,7 +80,7 @@ export const createAuthCipher = (secret, { requireEncryption = false } = {}) => 
     }
     const rawKey = typeof secret === 'string' || secret instanceof Uint8Array ? asRawKey(secret) : undefined;
     if (!rawKey && typeof secret !== 'string') {
-        throw new Rift('INVALID_ARGUMENT', 'encryptionKey must be a string, a Buffer or a Uint8Array', { operation: 'createAuthCipher' });
+        throw new Rift('INVALID_ARGUMENT', 'encryptionKey must be a string, a Buffer or a Uint8Array', { operation: 'createAuthCipher', field: 'encryptionKey' });
     }
     if (!rawKey && secret.length < MIN_PASSPHRASE_LENGTH) {
         throw new Rift('INVALID_ARGUMENT', `an encryption passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters; use generateAuthKey() for a random key`, { operation: 'createAuthCipher' });
@@ -166,7 +166,7 @@ export const resolveAuthCipher = (options = {}) => {
         return createAuthCipher(options.encryptionKey, { requireEncryption: !!options.requireEncryption });
     }
     if (options.requireEncryption) {
-        throw new Rift('INVALID_ARGUMENT', 'requireEncryption needs an encryptionKey', { operation: 'resolveAuthCipher' });
+        throw new Rift('INVALID_ARGUMENT', 'requireEncryption needs an encryptionKey', { operation: 'resolveAuthCipher', field: 'requireEncryption' });
     }
     return undefined;
 };

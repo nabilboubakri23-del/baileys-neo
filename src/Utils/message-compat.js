@@ -34,13 +34,13 @@ export { ADVANCED_MESSAGE_TYPES, buildAdvancedMessage, toMediaSource };
  */
 export const createMessageCompat = (sock, { types: initialTypes = {} } = {}) => {
     if (!sock || typeof sock.sendMessage !== 'function' || typeof sock.relayMessage !== 'function') {
-        throw new Rift('INVALID_ARGUMENT', 'createMessageCompat needs a socket with sendMessage and relayMessage', { operation: 'createMessageCompat' });
+        throw new Rift('INVALID_ARGUMENT', 'createMessageCompat needs a socket with sendMessage and relayMessage', { operation: 'createMessageCompat', field: 'sock' });
     }
     const types = {};
     const register = (name, build) => {
-        if (!nonEmptyString(name)) throw new Rift('INVALID_ARGUMENT', 'registerType needs a type name', { operation: 'register' });
-        if (typeof build !== 'function') throw new Rift('INVALID_ARGUMENT', `registerType("${name}") needs a build function`, { operation: 'register' });
-        if (BUILDERS[name] || ALIASES[name]) throw new Rift('INVALID_ARGUMENT', `"${name}" is a built-in type`, { operation: 'register' });
+        if (!nonEmptyString(name)) throw new Rift('INVALID_ARGUMENT', 'registerType needs a type name', { operation: 'registerType', field: 'name' });
+        if (typeof build !== 'function') throw new Rift('INVALID_ARGUMENT', `registerType("${name}") needs a build function`, { operation: 'registerType', field: 'build' });
+        if (BUILDERS[name] || ALIASES[name]) throw new Rift('INVALID_ARGUMENT', `"${name}" is a built-in type`, { operation: 'registerType', field: 'name' });
         types[name] = build;
     };
     for (const [name, build] of Object.entries(initialTypes)) register(name, build);
@@ -120,7 +120,7 @@ const dropEmpty = spec => Object.fromEntries(Object.entries(spec).filter(([, val
  * Replies come back as { type: 'reply', kind, id, text }.
  */
 export const parseAdvancedMessage = msg => {
-    if (!msg || typeof msg !== 'object') throw new Rift('INVALID_ARGUMENT', 'parseAdvancedMessage expects a message object');
+    if (!msg || typeof msg !== 'object') throw new Rift('INVALID_ARGUMENT', 'parseAdvancedMessage expects a message object', { operation: 'parseAdvancedMessage', field: 'message' });
     const root = 'key' in msg || 'message' in msg ? msg.message : msg;
     const { content } = unwrapMessage(root || {});
     const node = content || {};

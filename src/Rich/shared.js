@@ -10,8 +10,20 @@ export const LIMITS = Object.freeze({ buttons: 10, cards: 10, pollOptions: 12, a
 export const MEDIA_TYPES = ['image', 'video', 'audio', 'document', 'sticker'];
 export const COMMON_FIELDS = ['mentions', 'contextInfo', 'externalAdReply', 'flags'];
 
-export const fail = message => {
-    throw new Rift('INVALID_ARGUMENT', message);
+/**
+ * Rich messages all read `<where>: "<field>" must ...` (or `<where>: ...`), so the type and the
+ * field are taken from that fixed shape here, once, instead of being guessed by Rift.
+ * test/rich.test.mjs checks the shape for every builder.
+ */
+const WHERE_PATTERN = /^([A-Za-z_$][\w$]*(?:\.[\w$]+)*): /;
+const FIELD_PATTERN = /^[^:]+: "([\w$.]+)" /;
+export const richLocation = message => ({
+    operation: WHERE_PATTERN.exec(message)?.[1],
+    field: FIELD_PATTERN.exec(message)?.[1]
+});
+
+export const fail = (message, details) => {
+    throw new Rift('INVALID_ARGUMENT', message, { ...richLocation(message), ...details });
 };
 
 export const isPlainObject = value => !!value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Uint8Array);

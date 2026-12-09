@@ -111,10 +111,10 @@ export const makeMessagesRecvSocket = (config) => {
         }
         // Baileys-Neo (NABIL): refuse a request the phone cannot answer instead of sending it
         if (!Number.isInteger(count) || count < 1) {
-            throw new Rift('INVALID_ARGUMENT', `fetchMessageHistory needs a positive whole count, got ${count}`, { operation: 'fetchMessageHistory' });
+            throw new Rift('INVALID_ARGUMENT', `fetchMessageHistory needs a positive whole count, got ${count}`, { operation: 'fetchMessageHistory', field: 'count' });
         }
         if (!oldestMsgKey?.remoteJid || !oldestMsgKey.id) {
-            throw new Rift('INVALID_ARGUMENT', 'fetchMessageHistory needs the key (remoteJid and id) of the oldest message held', { operation: 'fetchMessageHistory' });
+            throw new Rift('INVALID_ARGUMENT', 'fetchMessageHistory needs the key (remoteJid and id) of the oldest message held', { operation: 'fetchMessageHistory', field: 'oldestMsgKey' });
         }
         const pdoMessage = {
             historySyncOnDemandRequest: {

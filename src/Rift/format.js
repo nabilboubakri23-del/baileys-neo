@@ -19,6 +19,7 @@
  *     at       poll → options
  *     retry    no · fix the argument named by error.field
  */
+import { redactValue } from './redact.js';
 
 const ANSI = Object.freeze({
     reset: 0, bold: 1, dim: 2,
@@ -104,9 +105,7 @@ export const formatRift = (error, { colors = supportsColor(), stack = false, cau
 const preview = (value) => {
     let text;
     try {
-        text = typeof value === 'string' ? value : JSON.stringify(value, (_, item) => (typeof item === 'bigint'
-            ? `${item}n`
-            : item?.type === 'Buffer' && Array.isArray(item.data) ? `<Buffer ${item.data.length} bytes>` : item));
+        text = typeof value === 'string' ? value : JSON.stringify(redactValue(value));
     }
     catch {
         // a circular or hostile value: name its type instead

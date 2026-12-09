@@ -129,7 +129,8 @@ export declare class Rift<Data = unknown> extends Error {
     /** Whether the code is one of these, or refines one (INVALID_JID is also INVALID_ARGUMENT). */
     is(...codes: RiftCodeLike[]): boolean;
     withContext(context?: RiftContext): this;
-    toJSON(options?: { stack?: boolean }): RiftJSON;
+    /** `redact` (default true) hides secret keys in `data` and shows Buffers as their size. */
+    toJSON(options?: { stack?: boolean; redact?: boolean }): RiftJSON;
     /** An HTTP answer safe to send to a client: the details of a 5xx or a bug stay private unless `expose`. */
     toResponse(options?: { expose?: boolean }): RiftResponse;
     toString(): string;

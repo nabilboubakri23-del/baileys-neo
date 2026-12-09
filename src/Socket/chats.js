@@ -191,7 +191,7 @@ export const makeChatsSocket = (config) => {
     };
     const updateDefaultDisappearingMode = async (duration) => {
         if (!Number.isInteger(duration) || duration < 0) {
-            throw new Rift('INVALID_ARGUMENT', `updateDefaultDisappearingMode: duration must be a whole number of seconds (0 turns it off), got ${String(duration)}`);
+            throw new Rift('INVALID_ARGUMENT', `updateDefaultDisappearingMode: duration must be a whole number of seconds (0 turns it off), got ${String(duration)}`, { operation: 'updateDefaultDisappearingMode', field: 'duration' });
         }
         await query({
             tag: 'iq',
@@ -330,7 +330,7 @@ export const makeChatsSocket = (config) => {
     /** update the profile status for yourself */
     const updateProfileStatus = async (status) => {
         if (typeof status !== 'string') {
-            throw new Rift('INVALID_ARGUMENT', 'updateProfileStatus: status must be a string');
+            throw new Rift('INVALID_ARGUMENT', 'updateProfileStatus: status must be a string', { operation: 'updateProfileStatus', field: 'status' });
         }
         await query({
             tag: 'iq',
@@ -362,11 +362,11 @@ export const makeChatsSocket = (config) => {
             const pn = await signalRepository.lidMapping.getPNForLID(jid);
             return { phoneNumber: pn ? jidNormalizedUser(pn) : undefined, lid: jid };
         }
-        throw new Rift('INVALID_JID', `findUserId needs a phone number or LID user jid, got ${id}`, { operation: 'findUserId' });
+        throw new Rift('INVALID_JID', `findUserId needs a phone number or LID user jid, got ${id}`, { operation: 'findUserId', field: 'id' });
     };
     const updateProfileName = async (name) => {
         if (typeof name !== 'string' || !name.trim()) {
-            throw new Rift('INVALID_ARGUMENT', 'updateProfileName: name must be a non-empty string');
+            throw new Rift('INVALID_ARGUMENT', 'updateProfileName: name must be a non-empty string', { operation: 'updateProfileName', field: 'name' });
         }
         await chatModify({ pushNameSetting: name }, '');
     };
@@ -384,7 +384,7 @@ export const makeChatsSocket = (config) => {
     };
     const updateBlockStatus = async (jid, action) => {
         if (action !== 'block' && action !== 'unblock') {
-            throw new Rift('INVALID_ARGUMENT', `updateBlockStatus: action must be 'block' or 'unblock', got ${String(action)}`);
+            throw new Rift('INVALID_ARGUMENT', `updateBlockStatus: action must be 'block' or 'unblock', got ${String(action)}`, { operation: 'updateBlockStatus', field: 'action' });
         }
         assertJid('updateBlockStatus', jid);
         const normalizedJid = jidNormalizedUser(jid);
@@ -609,7 +609,7 @@ export const makeChatsSocket = (config) => {
     const profilePictureUrl = async (jid, type = 'preview', timeoutMs) => {
         assertJid('profilePictureUrl', jid);
         if (type !== 'preview' && type !== 'image') {
-            throw new Rift('INVALID_ARGUMENT', `profilePictureUrl: type must be 'preview' or 'image', got ${String(type)}`);
+            throw new Rift('INVALID_ARGUMENT', `profilePictureUrl: type must be 'preview' or 'image', got ${String(type)}`, { operation: 'profilePictureUrl', field: 'type' });
         }
         // WA Web only includes tctoken for user JIDs (not groups/newsletters)
         // and never for own profile pic (Chat model for self has no tcToken).
@@ -643,10 +643,10 @@ export const makeChatsSocket = (config) => {
     /** A call link for an audio or video call; `event.startTime` (seconds) schedules it. Returns the link token. */
     const createCallLink = async (type, event, timeoutMs) => {
         if (type !== 'audio' && type !== 'video') {
-            throw new Rift('INVALID_ARGUMENT', `createCallLink: type must be 'audio' or 'video', got ${String(type)}`);
+            throw new Rift('INVALID_ARGUMENT', `createCallLink: type must be 'audio' or 'video', got ${String(type)}`, { operation: 'createCallLink', field: 'type' });
         }
         if (event !== undefined && !Number.isFinite(Number(event?.startTime))) {
-            throw new Rift('INVALID_ARGUMENT', 'createCallLink: event must be { startTime } in seconds');
+            throw new Rift('INVALID_ARGUMENT', 'createCallLink: event must be { startTime } in seconds', { operation: 'createCallLink', field: 'event' });
         }
         const result = await query({
             tag: 'call',
@@ -723,7 +723,7 @@ export const makeChatsSocket = (config) => {
      */
     const presenceSubscribe = async (toJid) => {
         if (!jidDecode(toJid)) {
-            throw new Rift('INVALID_ARGUMENT', 'presenceSubscribe needs a jid', { operation: 'presenceSubscribe' });
+            throw new Rift('INVALID_ARGUMENT', 'presenceSubscribe needs a jid', { operation: 'presenceSubscribe', field: 'jid' });
         }
         // Only include tctoken for user JIDs — groups/newsletters don't use tctokens
         const normalizedToJid = jidNormalizedUser(toJid);
@@ -879,7 +879,7 @@ export const makeChatsSocket = (config) => {
      */
     const star = async (jid, messages, star) => {
         if (!Array.isArray(messages) || messages.length === 0) {
-            throw new Rift('INVALID_ARGUMENT', 'star: messages must be a non-empty array of { id, fromMe }');
+            throw new Rift('INVALID_ARGUMENT', 'star: messages must be a non-empty array of { id, fromMe }', { operation: 'star', field: 'messages' });
         }
         // Baileys-Neo (NABIL): one patch per message; only the first message used to be starred
         for (const message of messages) {
@@ -907,7 +907,7 @@ export const makeChatsSocket = (config) => {
      */
     const addLabel = async (jid, labels) => {
         if (!labels?.id) {
-            throw new Rift('INVALID_ARGUMENT', 'addLabel: the label needs an id');
+            throw new Rift('INVALID_ARGUMENT', 'addLabel: the label needs an id', { operation: 'addLabel' });
         }
         return chatModify({
             addLabel: {
@@ -970,7 +970,7 @@ export const makeChatsSocket = (config) => {
      */
     const removeQuickReply = async (timestamp) => {
         if (timestamp === undefined || timestamp === null || timestamp === '') {
-            throw new Rift('INVALID_ARGUMENT', 'removeQuickReply: the timestamp of the quick reply is required');
+            throw new Rift('INVALID_ARGUMENT', 'removeQuickReply: the timestamp of the quick reply is required', { operation: 'removeQuickReply' });
         }
         return chatModify({
             quickReply: { timestamp: String(timestamp), deleted: true }

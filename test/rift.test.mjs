@@ -102,7 +102,7 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 		'  session  bot-1',
 		'  reason   loggedOut',
 		'  retry    no · delete the auth state and pair again',
-		'  data     {"tag":"conflict","buffer":"<Buffer 4 bytes>"}'
+		'  data     {"tag":"conflict","buffer":"[binary 4 bytes]"}'
 	])
 	const colored = error.format({ colors: true })
 	assert.notEqual(colored, plain)
@@ -119,7 +119,7 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 
 	const circular = { name: 'loop' }
 	circular.self = circular
-	assert.ok(formatRift(new Rift('INTERNAL', { data: circular, cause: 'text cause' }), { colors: false }).includes('data     [Object]'), 'a circular value is named, not thrown')
+	assert.ok(formatRift(new Rift('INTERNAL', { data: circular, cause: 'text cause' }), { colors: false }).includes('data     {"name":"loop","self":"[circular]"}'), 'a circular value is cut, not thrown')
 	assert.ok(formatRift(new Rift('INTERNAL', { data: 'x'.repeat(500) }), { colors: false }).includes('...'), 'long data is cut')
 	assert.equal(typeof Rift.supportsColor(), 'boolean')
 	ok('terminal output: colored by category and retry advice, plain text identical, console.log shows it')
@@ -207,18 +207,12 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 	ok('socket: lastDisconnect.error is a Rift with code, jid, sessionId and disconnectReason')
 }
 
-// 10 validation errors name the call and the argument
+// 10 validation errors name the call and the argument, set by the thrower (never guessed)
 {
-	const fromMessage = new Rift('INVALID_ARGUMENT', 'poll: "options" needs 2 to 12 items, got 0')
-	assert.deepEqual([fromMessage.operation, fromMessage.field], ['poll', 'options'])
-	const bare = new Rift('INVALID_ARGUMENT', 'groupUpdateSubject: subject must be a string')
-	assert.deepEqual([bare.operation, bare.field], ['groupUpdateSubject', 'subject'])
-	const named = new Rift('INVALID_ARGUMENT', 'Plugin "x": "initialize" must be a function', { operation: 'definePlugin' })
-	assert.deepEqual([named.operation, named.field], ['definePlugin', 'initialize'])
 	const explicit = new Rift('INVALID_ARGUMENT', 'anything at all', { operation: 'sendMessage', field: 'content' })
 	assert.deepEqual([explicit.operation, explicit.field], ['sendMessage', 'content'])
-	assert.equal(new Rift('TIMED_OUT', 'poll: "x" must be y').field, undefined, 'only validation messages are read')
-	assert.equal(new Rift('INVALID_ARGUMENT', 'GraphQL server error: x').operation, undefined, 'a phrase is not an operation')
+	const plain = new Rift('INVALID_ARGUMENT', 'presenceSubscribe needs a jid')
+	assert.deepEqual([plain.operation, plain.field], [undefined, undefined], 'Rift never reads them from the message text')
 
 	const { Rich, makeStickerPack } = await import('../src/index.js')
 	const rich = (() => { try { Rich.poll('Lunch?', []) } catch (error) { return error } })()
@@ -227,7 +221,61 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 	assert.ok(sticker.operation, 'a library check names its operation')
 	assert.ok(rich.format({ colors: false }).includes('  at       poll → options'))
 	assert.equal(rich.toJSON().field, 'options')
-	ok('validation: operation and field from the thrower or the message; shown, in JSON')
+
+	// every validation Rift in src names its operation, or goes through Rich's fixed-shape fail()
+	const { readdirSync, readFileSync, statSync } = await import('node:fs')
+	const { join } = await import('node:path')
+	const files = []
+	const walk = (dir) => { for (const name of readdirSync(dir)) { const path = join(dir, name); statSync(path).isDirectory() ? walk(path) : path.endsWith('.js') && files.push(path) } }
+	walk(new URL('../src', import.meta.url).pathname)
+	const unnamed = []
+	const BAD_FIELD = /operation: '([\w.$ ]+)', field: '\1'/
+	for (const file of files) {
+		readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
+			if (/new Rift\('INVALID_(?:ARGUMENT|JID)'/.test(line) && !/operation:/.test(line) && !/[{,] field\b/.test(line) && !/\bmessage\b, \{ \.\.\.richLocation/.test(line)) unnamed.push(`${file}:${index + 1}`)
+			if (BAD_FIELD.test(line)) unnamed.push(`${file}:${index + 1} (field repeats the operation)`)
+		})
+	}
+	assert.deepEqual(unnamed, [], 'validation errors name their operation or field')
+	ok('validation: operation and field come from the thrower; every library check names them')
+}
+
+// 10b wrong-category codes fixed: media integrity, rejected media addresses, the Noise handshake
+{
+	assert.ok(new Rift('MEDIA_INTEGRITY_FAILED').is('MEDIA_DOWNLOAD_FAILED'))
+	assert.equal(new Rift('MEDIA_INTEGRITY_FAILED').retryable, true)
+	assert.ok(new Rift('MEDIA_URL_REJECTED').is('MEDIA_DOWNLOAD_FAILED') && !new Rift('MEDIA_URL_REJECTED').retryable)
+	assert.equal(new Rift('HANDSHAKE_FAILED').category, 'connection')
+	const { getUrlFromDirectPath } = await import('../src/Utils/messages-media.js')
+	const url = (() => { try { getUrlFromDirectPath('@attacker.example/x') } catch (error) { return error } })()
+	assert.deepEqual([url.code, url.operation, url.field], ['MEDIA_URL_REJECTED', 'downloadContentFromMessage', 'directPath'])
+	assert.ok(!url.is('INVALID_ARGUMENT'), 'a hostile media path in a received message is not a caller mistake')
+	const { readFileSync } = await import('node:fs')
+	const media = readFileSync(new URL('../src/Utils/messages-media.js', import.meta.url), 'utf8')
+	for (const text of ['Media MAC mismatch', 'Media file is truncated or malformed', 'Media file is empty']) {
+		assert.match(media, new RegExp(`new Rift\\('MEDIA_INTEGRITY_FAILED', '${text}'`), text)
+	}
+	const noise = readFileSync(new URL('../src/Utils/noise-handler.js', import.meta.url), 'utf8')
+	assert.ok(!/INVALID_ARGUMENT/.test(noise), 'the Noise handshake raises HANDSHAKE_FAILED, not INVALID_ARGUMENT')
+	ok('categories: media integrity, rejected media addresses and the handshake have their own codes')
+}
+
+// 10c toJSON() and format() never print secrets or whole binaries
+{
+	const node = { tag: 'iq', attrs: { id: '1' }, content: Buffer.alloc(40) }
+	const error = new Rift('INVALID_STANZA', 'bad', { data: { node, privKey: Buffer.alloc(32), mediaKey: 'c2VjcmV0', password: 'p', list: Array.from({ length: 150 }, (_, i) => i) }, cause: { token: 't', ok: 1 } })
+	error.data.self = error.data
+	const json = JSON.parse(JSON.stringify(error))
+	assert.equal(json.data.node.content, '[binary 40 bytes]')
+	assert.deepEqual([json.data.privKey, json.data.mediaKey, json.data.password], ['[redacted]', '[redacted]', '[redacted]'])
+	assert.equal(json.data.self, '[circular]')
+	assert.equal(json.data.list.length, 101)
+	assert.deepEqual(json.cause, { token: '[redacted]', ok: 1 })
+	assert.ok(Buffer.isBuffer(error.data.privKey), 'the error itself keeps the original data')
+	assert.ok(Buffer.isBuffer(error.toJSON({ redact: false }).data.privKey), 'redact: false keeps it exactly')
+	const printed = error.format({ colors: false })
+	assert.ok(!printed.includes('c2VjcmV0') && printed.includes('[redacted]'))
+	ok('logs: secrets redacted, binaries shown by size, cycles cut; redact: false opts out')
 }
 
 // 11 code families: INVALID_JID is an INVALID_ARGUMENT, ITEM_NOT_FOUND a SERVER_ERROR
@@ -263,7 +311,7 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 
 // 13 toResponse: an HTTP answer safe to send to a client (Boom's rule for 5xx and bugs)
 {
-	const bad = new Rift('INVALID_ARGUMENT', 'poll: "options" needs 2 to 12 items, got 0', { data: { secret: 1 } }).toResponse()
+	const bad = new Rift('INVALID_ARGUMENT', 'poll: "options" needs 2 to 12 items, got 0', { operation: 'poll', field: 'options', data: { secret: 1 } }).toResponse()
 	assert.equal(bad.statusCode, 400)
 	assert.deepEqual(bad.payload, { statusCode: 400, error: 'Bad Request', code: 'INVALID_ARGUMENT', message: 'poll: "options" needs 2 to 12 items, got 0', retryable: false, field: 'options', operation: 'poll' })
 	const bug = new Rift('INTERNAL', 'db password is hunter2', { data: { secret: 1 } }).toResponse()
@@ -293,7 +341,7 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 // 15 assert, wrap and fromJSON
 {
 	assert.doesNotThrow(() => Rift.assert(true, 'INVALID_ARGUMENT', 'never'))
-	const thrown = (() => { try { Rift.assert(0, 'INVALID_ARGUMENT', 'table: "rows" must be an array') } catch (error) { return error } })()
+	const thrown = (() => { try { Rift.assert(0, 'INVALID_ARGUMENT', 'table: "rows" must be an array', { operation: 'table', field: 'rows' }) } catch (error) { return error } })()
 	assert.deepEqual([thrown.code, thrown.field], ['INVALID_ARGUMENT', 'rows'])
 	assert.ok(!/\n\s+at (?:new Rift|Function\.assert|Rift\.assert)/.test(thrown.stack), 'the stack starts at the caller')
 	assert.equal((() => { try { Rift.assert(false, 'TIMED_OUT', { retryAfter: 5 }) } catch (error) { return error.retryAfter } })(), 5)

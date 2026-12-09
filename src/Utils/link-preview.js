@@ -79,10 +79,10 @@ export const assertPublicHttpUrl = async (url) => {
         parsed = new URL(url);
     }
     catch {
-        throw new Rift('INVALID_ARGUMENT', 'Invalid link preview URL');
+        throw new Rift('INVALID_ARGUMENT', 'Invalid link preview URL', { operation: 'getUrlInfo', field: 'url' });
     }
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-        throw new Rift('INVALID_ARGUMENT', 'Link preview URL must use http or https');
+        throw new Rift('INVALID_ARGUMENT', 'Link preview URL must use http or https', { operation: 'getUrlInfo', field: 'url' });
     }
     const addresses = await resolvePublicAddresses(parsed.hostname.replace(/^\[|\]$/g, ''));
     return addresses[0].address;

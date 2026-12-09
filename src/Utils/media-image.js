@@ -44,7 +44,7 @@ const normalizeName = (name) => {
     const value = String(name).trim().toLowerCase();
     const resolved = ALIASES[value] || value;
     if (!IMAGE_PROCESSING_LIBRARIES.includes(resolved)) {
-        throw new Rift('INVALID_ARGUMENT', `Unknown image processing library "${name}". Use one of: ${IMAGE_PROCESSING_LIBRARIES.join(', ')}`);
+        throw new Rift('INVALID_ARGUMENT', `Unknown image processing library "${name}". Use one of: ${IMAGE_PROCESSING_LIBRARIES.join(', ')}`, { operation: 'setImageProcessingLibrary', field: 'name' });
     }
     return resolved;
 };

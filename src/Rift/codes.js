@@ -27,6 +27,7 @@ export const RIFT_CODES = Object.freeze({
     CONNECTION_REPLACED: entry(440, 'connection', false, 'Connection replaced by another client', 'close the other client before reconnecting', { disconnectReason: 'connectionReplaced' }),
     RESTART_REQUIRED: entry(515, 'connection', true, 'Restart required', 'reconnect now', { disconnectReason: 'restartRequired', retryAfter: 0 }),
     SERVICE_UNAVAILABLE: entry(503, 'connection', true, 'WhatsApp service unavailable', 'reconnect with backoff', { disconnectReason: 'unavailableService' }),
+    HANDSHAKE_FAILED: entry(502, 'connection', true, 'Secure handshake with WhatsApp failed', 'reconnect; if it repeats, something on the network is altering the connection'),
     NOT_AUTHENTICATED: entry(428, 'connection', true, 'Not authenticated', 'wait for connection "open" before calling'),
     SOCKET_DESTROYED: entry(428, 'connection', false, 'Socket destroyed', 'create a new socket'),
     // auth: the account and the linked device
@@ -68,6 +69,8 @@ export const RIFT_CODES = Object.freeze({
     MEDIA_UPLOAD_FAILED: entry(502, 'media', true, 'Media upload failed', 'retry the upload'),
     MEDIA_UPLOAD_TIMEOUT: entry(504, 'media', true, 'Media upload timed out', 'retry the upload'),
     MEDIA_DOWNLOAD_FAILED: entry(502, 'media', true, 'Media download failed', 'retry, or request a re-upload'),
+    MEDIA_INTEGRITY_FAILED: entry(422, 'media', true, 'Media failed its integrity check', 'download it again; if it repeats, request a re-upload', { parent: 'MEDIA_DOWNLOAD_FAILED' }),
+    MEDIA_URL_REJECTED: entry(403, 'media', false, 'Media address rejected', 'nothing to fix; the message points outside WhatsApp media servers and was not fetched', { parent: 'MEDIA_DOWNLOAD_FAILED' }),
     MEDIA_REUPLOAD_FAILED: entry(404, 'media', false, 'Media re-upload failed', 'the media is gone from the sender device'),
     MEDIA_TOO_LARGE: entry(413, 'media', false, 'Media too large', 'send a smaller file'),
     MEDIA_PROCESSING_FAILED: entry(500, 'media', false, 'Media processing failed', 'check the file; data holds the details'),

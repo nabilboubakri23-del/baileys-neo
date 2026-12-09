@@ -13,7 +13,7 @@ export const __testOnly_ivForCounter = (counter) => {
     new DataView(iv.buffer).setUint32(8, counter);
     return iv;
 };
-const invalidCertificate = (message) => new Rift('INVALID_ARGUMENT', message, { operation: 'invalidCertificate' });
+const invalidCertificate = (message) => new Rift('HANDSHAKE_FAILED', message, { operation: 'processHandshake', field: 'certificate' });
 const parseNoiseCertificate = (cert, name) => {
     if (!cert?.details?.length || !cert?.signature?.length) {
         throw invalidCertificate(`invalid noise ${name} certificate`);
@@ -117,7 +117,7 @@ export const makeNoiseHandler = ({ keyPair: { private: privateKey, public: publi
         }),
         processHandshake: ({ serverHello }, noiseKey) => {
             if (!serverHello?.ephemeral?.length || !serverHello.static?.length || !serverHello.payload?.length) {
-                throw new Rift('INVALID_ARGUMENT', 'invalid noise server hello', { operation: 'processHandshake' });
+                throw new Rift('HANDSHAKE_FAILED', 'invalid noise server hello', { operation: 'processHandshake' });
             }
             authenticate(serverHello.ephemeral);
             mixIntoKey(Curve.sharedKey(privateKey, serverHello.ephemeral));

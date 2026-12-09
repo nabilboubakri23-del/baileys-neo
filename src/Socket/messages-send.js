@@ -134,7 +134,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             throw new Rift('INVALID_ARGUMENT', 'missing ids in receipt', { operation: 'sendReceipt' });
         }
         if (!jid) {
-            throw new Rift('INVALID_ARGUMENT', 'sendReceipt needs the chat jid', { operation: 'sendReceipt' });
+            throw new Rift('INVALID_ARGUMENT', 'sendReceipt needs the chat jid', { operation: 'sendReceipt', field: 'jid' });
         }
         const node = {
             tag: 'receipt',
@@ -334,10 +334,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     /** Sets your member label in a group (at most 30 characters; an empty label removes it). */
     const updateMemberLabel = async (jid, memberLabel) => {
         if (!isJidGroup(jid)) {
-            throw new Rift('INVALID_JID', `updateMemberLabel: jid must be a group jid, got ${String(jid)}`);
+            throw new Rift('INVALID_JID', `updateMemberLabel: jid must be a group jid, got ${String(jid)}`, { operation: 'updateMemberLabel', field: 'jid' });
         }
         if (typeof memberLabel !== 'string') {
-            throw new Rift('INVALID_ARGUMENT', 'updateMemberLabel: the label must be a string (empty to remove it)');
+            throw new Rift('INVALID_ARGUMENT', 'updateMemberLabel: the label must be a string (empty to remove it)', { operation: 'updateMemberLabel' });
         }
         return relayMessage(jid, {
             protocolMessage: {
@@ -1271,7 +1271,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     // `message` is a proto message (wrapped into a WAMessage here) or a WAMessage built earlier.
     const sendPreparedMessage = async (jid, message, options = {}) => {
         if (!message || typeof message !== 'object') {
-            throw new Rift('INVALID_ARGUMENT', 'sendPreparedMessage needs a message object', { operation: 'sendPreparedMessage' });
+            throw new Rift('INVALID_ARGUMENT', 'sendPreparedMessage needs a message object', { operation: 'sendPreparedMessage', field: 'message' });
         }
         const { messageId, quoted, content, additionalNodes = [], ...relayOptions } = options;
         const fullMsg = message.key && message.message
@@ -1350,10 +1350,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         sendStatusMentions: async (content, jids, options) => {
             // Baileys-Neo (NABIL): explicit errors before anything is uploaded or sent
             if (!content || typeof content !== 'object') {
-                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs message content', { operation: 'sendStatusMentions' });
+                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs message content', { operation: 'sendStatusMentions', field: 'content' });
             }
             if (!Array.isArray(jids) || jids.length === 0 || jids.some(jid => !jidDecode(jid))) {
-                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs an array of user or group jids to mention', { operation: 'sendStatusMentions' });
+                throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs an array of user or group jids to mention', { operation: 'sendStatusMentions', field: 'jids' });
             }
             if (!authState.creds.me?.id) {
                 throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');

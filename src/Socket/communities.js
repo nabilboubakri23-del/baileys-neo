@@ -99,7 +99,7 @@ export const makeCommunitiesSocket = (config) => {
         communityCreate: async (subject, body) => {
             assertText('communityCreate', 'subject', subject);
             if (body !== undefined && typeof body !== 'string') {
-                throw new Rift('INVALID_ARGUMENT', 'communityCreate: description must be a string');
+                throw new Rift('INVALID_ARGUMENT', 'communityCreate: description must be a string', { operation: 'communityCreate', field: 'description' });
             }
             const descriptionId = generateMessageID().substring(0, 12);
             const result = await communityQuery('@g.us', 'set', [
@@ -305,7 +305,7 @@ export const makeCommunitiesSocket = (config) => {
         communityUpdateDescription: async (jid, description) => {
             assertGroupJid('communityUpdateDescription', jid);
             if (description !== undefined && typeof description !== 'string') {
-                throw new Rift('INVALID_ARGUMENT', 'communityUpdateDescription: description must be a string, or empty to remove it');
+                throw new Rift('INVALID_ARGUMENT', 'communityUpdateDescription: description must be a string, or empty to remove it', { operation: 'communityUpdateDescription', field: 'description' });
             }
             const metadata = await communityMetadata(jid);
             const prev = metadata.descId ?? null;
@@ -360,7 +360,7 @@ export const makeCommunitiesSocket = (config) => {
         communityAcceptInviteV4: ev.createBufferedFunction(async (key, inviteMessage) => {
             key = typeof key === 'string' ? { remoteJid: key } : key;
             if (!key?.remoteJid) {
-                throw new Rift('INVALID_ARGUMENT', 'communityAcceptInviteV4: key must be the invite message key or the inviter jid');
+                throw new Rift('INVALID_ARGUMENT', 'communityAcceptInviteV4: key must be the invite message key or the inviter jid', { operation: 'communityAcceptInviteV4', field: 'key' });
             }
             assertInviteMessage('communityAcceptInviteV4', inviteMessage);
             const results = await communityQuery(inviteMessage.groupJid, 'set', [

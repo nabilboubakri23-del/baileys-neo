@@ -21,6 +21,7 @@ import { STATUS_CODES } from 'node:http';
 import { inspect } from 'node:util';
 import { codeForServerError, codeForStatus, codeLineage, DISCONNECT_CODE_FOR_STATUS, DISCONNECT_REASON_FOR_STATUS, isRiftCode, RIFT_CODES } from './codes.js';
 import { formatRift, RIFT_CATEGORY_COLORS, supportsColor } from './format.js';
+import { redactValue } from './redact.js';
 
 /** Node.js network errors: the connection dropped, so reconnecting can help. */
 const NETWORK_ERRORS = new Set(['ECONNRESET', 'ECONNREFUSED', 'ECONNABORTED', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN']);
@@ -33,25 +34,6 @@ const MAX_CAUSE_DEPTH = 5;
 /** What a client is told about an error whose details stay private (Boom's rule: 5xx and bugs). */
 const HIDDEN_MESSAGE = 'An internal server error occurred';
 
-/**
- * Where a validation message names the call and the argument, by the library's own convention:
- * `operation: "field" must ...`, `operation: field must ...`. Used only when the thrower did not
- * pass `operation` and `field`.
- */
-const OPERATION_PATTERN = /^([A-Za-z_$][\w$]*(?:\.[\w$]+)*)(?:\(\))?: (.*)$/s;
-const QUOTED_FIELD_PATTERN = /^"([\w$]+(?:[.\[\]\w$]*)?)"/;
-const BARE_FIELD_PATTERN = /^([A-Za-z_$][\w$]*(?:\.[\w$]+)*) (?:must|is|are|needs|should|cannot|has|expects)\b/;
-/** `Plugin "x": "initialize" must ...`: a quoted field after a subject. */
-const NAMED_FIELD_PATTERN = /: "([\w$]+)" (?:must|is|are|needs|should|cannot|has|expects)\b/;
-const parseValidation = (message) => {
-    const named = OPERATION_PATTERN.exec(message);
-    const rest = named ? named[2] : message;
-    const field = QUOTED_FIELD_PATTERN.exec(rest)?.[1] ?? BARE_FIELD_PATTERN.exec(rest)?.[1] ?? NAMED_FIELD_PATTERN.exec(rest)?.[1];
-    return {
-        operation: named?.[1],
-        field: field && /^[A-Z][a-z]/.test(field) && !field.includes('.') ? field[0].toLowerCase() + field.slice(1) : field
-    };
-};
 const text = (value) => (typeof value === 'string' && value ? value : undefined);
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -101,11 +83,10 @@ export class Rift extends Error {
         this.handledBy = opts.handledBy === 'library' ? 'library' : opts.handledBy === 'caller' ? undefined : entry?.handledBy;
         /** What to do about it. */
         this.hint = text(opts.hint) ?? entry?.hint;
-        const parsed = this.category === 'validation' && (opts.operation === undefined || opts.field === undefined) ? parseValidation(finalMessage) : {};
-        /** The call that failed: `sendMessage`, `groupParticipantsUpdate`, `poll` ... */
-        this.operation = text(opts.operation) ?? parsed.operation;
-        /** The argument that was wrong, for validation errors: `options`, `jid`, `buttons` ... */
-        this.field = text(opts.field) ?? parsed.field;
+        /** The call that failed: `sendMessage`, `groupParticipantsUpdate`, `poll` ... Set by the thrower. */
+        this.operation = text(opts.operation);
+        /** The argument that was wrong, for validation errors: `options`, `jid`, `buttons` ... Set by the thrower. */
+        this.field = text(opts.field);
         /** The account or chat it happened to. */
         this.jid = typeof opts.jid === 'string' && opts.jid ? opts.jid : undefined;
         /** The socket's `sessionId`, for processes running several sessions. */
@@ -157,22 +138,26 @@ export class Rift extends Error {
     }
 
     /** Plain data, safe to log or send: no stack unless asked, the cause summarized. */
-    toJSON({ stack = false } = {}) {
-        return this.#json(stack, 0);
+    /**
+     * Plain JSON for logs and transport. `data` and foreign causes are redacted by default: secret keys
+     * hidden, Buffers shown as their size, cycles cut. `redact: false` keeps them exactly.
+     */
+    toJSON({ stack = false, redact = true } = {}) {
+        return this.#json(stack, 0, redact !== false);
     }
 
-    #json(stack, depth) {
+    #json(stack, depth, redact) {
         const json = { name: this.name, code: this.code, message: this.message, statusCode: this.statusCode, category: this.category, retryable: this.retryable };
         for (const field of ['retryAfter', 'handledBy', 'hint', 'operation', 'field', 'jid', 'sessionId', 'disconnectReason']) {
             if (this[field] !== undefined) json[field] = this[field];
         }
-        if (this.data !== null) json.data = this.data;
+        if (this.data !== null) json.data = redact ? redactValue(this.data) : this.data;
         json.isOperational = this.isOperational;
         json.timestamp = this.timestamp;
         if (this.cause !== undefined && depth < MAX_CAUSE_DEPTH) {
             json.cause = this.cause instanceof Rift
-                ? this.cause.#json(false, depth + 1)
-                : this.cause instanceof Error ? { name: this.cause.name, message: this.cause.message, ...(this.cause.code !== undefined ? { code: this.cause.code } : {}) } : this.cause;
+                ? this.cause.#json(false, depth + 1, redact)
+                : this.cause instanceof Error ? { name: this.cause.name, message: this.cause.message, ...(this.cause.code !== undefined ? { code: this.cause.code } : {}) } : redact ? redactValue(this.cause) : this.cause;
         }
         if (stack) json.stack = this.stack;
         return json;

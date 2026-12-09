@@ -38,11 +38,11 @@ export async function migrateAuthState({ from, to, batchSize = 100, skipExisting
     // Baileys-Neo (NABIL): explicit errors for a call without both auth states
     for (const [name, state] of [['from', from], ['to', to]]) {
         if (!state?.creds || typeof state.keys?.get !== 'function' || typeof state.keys?.set !== 'function') {
-            throw new Rift('INVALID_ARGUMENT', `migrateAuthState: \`${name}\` must be an auth state ({ creds, keys })`);
+            throw new Rift('INVALID_ARGUMENT', `migrateAuthState: \`${name}\` must be an auth state ({ creds, keys })`, { operation: 'migrateAuthState' });
         }
     }
     if (!Number.isInteger(batchSize) || batchSize < 1) {
-        throw new Rift('INVALID_ARGUMENT', `migrateAuthState: batchSize must be a positive whole number, got ${String(batchSize)}`);
+        throw new Rift('INVALID_ARGUMENT', `migrateAuthState: batchSize must be a positive whole number, got ${String(batchSize)}`, { operation: 'migrateAuthState', field: 'batchSize' });
     }
     if (!from.keys.list) {
         throw new Rift('NOT_SUPPORTED', 'migrateAuthState: source store does not implement `list(type)`. Upgrade the source adapter or supply the records manually.');
