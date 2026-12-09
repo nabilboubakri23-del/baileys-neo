@@ -4,6 +4,16 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 2.19.1
+
+Released by NABIL (NEO) as a security patch.
+
+### Security
+
+- Fixed Noise handshake certificate validation for GHSA-xq6x-f65q-gm4j. The intermediate certificate must be issued and signed by the pinned root, the leaf must be issued and signed by the intermediate, and the leaf key must match the server static key from the handshake.
+- Restored the boolean result from signature verification so invalid Noise and account signatures are rejected.
+- Added regression coverage for valid chains, invalid signatures, wrong issuers and mismatched server keys.
+
 ## 2.19.0
 
 Released by NABIL (NEO). Phase 3: message delivery, identity handling, type declarations, packaging and stability. All phases 3.1–3.7 are integrated with their original history.
