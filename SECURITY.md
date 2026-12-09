@@ -1,7 +1,7 @@
 # Security Policy
 
 Baileys-Neo
-Copyright (C) 2026 NABIL (NEO). Maintained by NABIL.
+Copyright (C) 2026 NABIL (NEO). Maintained by NABIL (NEO).
 
 ## Reporting a vulnerability
 

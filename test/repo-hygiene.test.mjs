@@ -24,11 +24,16 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 for (const field of ['name', 'version', 'description', 'keywords', 'homepage', 'bugs', 'repository', 'license', 'author', 'main', 'types', 'engines']) {
 	assert.ok(pkg[field], `package.json has ${field}`)
 }
+assert.equal(pkg.name, 'baileys-neo', 'the package identifier is the independent baileys-neo fork')
+assert.equal(pkg.author.name, 'NABIL (NEO)', 'the project author is NABIL (NEO)')
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/)
 assert.equal(JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')).version, pkg.version, 'lockfile version matches')
 // Baileys-Neo (NABIL): npm test runs scripts/run-tests.mjs, which lists every suite
 const { SUITES } = await import('../scripts/run-tests.mjs')
 assert.equal(pkg.scripts.test, 'node scripts/run-tests.mjs', 'npm test runs every suite through the runner')
+const readme = readFileSync(join(root, 'README.md'), 'utf8')
+assert.match(readme, new RegExp(`baileys-neo v${pkg.version}`), 'README names the current project release')
+assert.match(readme, /@whiskeysockets\/baileys 7\.1\.1/, 'README labels the pinned upstream compatibility reference')
 for (const suite of readdirSync(join(root, 'test')).filter((name) => name.endsWith('.test.mjs'))) {
 	assert.ok(SUITES.includes(suite.slice(0, -'.test.mjs'.length)), `${suite} runs in npm test`)
 }
@@ -40,7 +45,7 @@ assert.equal(typeof lib.makeWASocket, 'function')
 
 // 5 required documents are present
 for (const doc of ['README.md', 'LICENSE', 'NOTICE.md', 'SECURITY.md', 'COMPATIBILITY.md', '.github/workflows/ci.yml', '.github/workflows/protocol.yml', 'test/protocol/snapshots.json', 'CHANGELOG.md', 'docs/FEATURES.md', 'docs/ARCHITECTURE-AUDIT.md', 'docs/api/README.md']) assert.ok(existsSync(join(root, doc)), `${doc} exists`)
-assert.ok(readFileSync(join(root, 'README.md'), 'utf8').includes(`#v${pkg.version}`), 'README install line pins the current version')
+assert.ok(readme.includes(`#v${pkg.version}`), 'README install line pins the current version')
 
 // 6 Baileys-Neo (NABIL): every file opens with its attribution line naming NABIL (NEO)
 const attributed = [
