@@ -6,6 +6,10 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+## 2.20.0
+
+Released by NABIL (NEO) on 2026-12-09: `Rich`, the one way to build a message (PR #65), and hosted LID mapping identity (PR #60).
+
 Phase 3.8, `Rich`: one way to build a message, built on the unified rich-message core of 2.19.x. By NABIL (NEO). Designed with Nabil: `Rich` builds, `sendMessage` sends, `sendPreparedMessage` sends a message built elsewhere, `relayMessage` stays the protocol layer. Nothing sent to WhatsApp changes.
 
 ### Added
@@ -33,6 +37,9 @@ Phase 3.8, `Rich`: one way to build a message, built on the unified rich-message
 
 ### Removed
 - Dropped the unused `quoted` parameter from the product, interactive, interactive-buttons and carousel builders. The quoted message is applied by `sendPreparedMessage`, which injects the quoted `contextInfo` into the content those builders return, so the argument was never read. Runtime behaviour and the declared signatures are unchanged.
+
+### Fixed
+- Hosted PN and LID mappings resolve to one identity in storage, cache, DB and USync paths (`test/lid-mapping-hosted.test.mjs`, PR #60).
 
 ## 2.19.5
 
