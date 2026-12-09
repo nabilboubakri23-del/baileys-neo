@@ -122,7 +122,7 @@ export const extractImageThumb = async (bufferOrFilePath, width = 32) => {
         };
     }
     else {
-        throw new Rift('DEPENDENCY_MISSING', 'No image processing library available');
+        throw new Rift('DEPENDENCY_MISSING', 'No image processing library available', { operation: 'extractImageThumb' });
     }
 };
 export const encodeBase64EncodedStringForUpload = (b64) => encodeURIComponent(b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/\=+$/, ''));
@@ -162,7 +162,7 @@ export const generateProfilePicture = async (mediaUpload, dimensions) => {
         img = cropped.resize({ w, h, mode: lib.jimp.ResizeStrategy.BILINEAR }).getBuffer('image/jpeg', { quality: 50 });
     }
     else {
-        throw new Rift('DEPENDENCY_MISSING', 'No image processing library available');
+        throw new Rift('DEPENDENCY_MISSING', 'No image processing library available', { operation: 'generateProfilePicture' });
     }
     return {
         img: await img
@@ -348,7 +348,7 @@ export const getHttpStream = async (url, options = {}) => {
         current = next;
     }
     if (!response.ok) {
-        throw new Rift('MEDIA_DOWNLOAD_FAILED', `Failed to fetch stream from ${url}`, { statusCode: response.status, data: { url } });
+        throw new Rift('MEDIA_DOWNLOAD_FAILED', `Failed to fetch stream from ${url}`, { statusCode: response.status, data: { url }, operation: 'getHttpStream' });
     }
     // @ts-ignore Node18+ Readable.fromWeb exists
     return response.body instanceof Readable ? response.body : Readable.fromWeb(response.body);
@@ -387,7 +387,7 @@ export const encryptedStream = async (media, mediaType, { logger, saveOriginalFi
                 opts?.maxContentLength &&
                 fileLength + data.length > opts.maxContentLength) {
                 throw new Rift('MEDIA_TOO_LARGE', `content length exceeded when encrypting "${type}"`, {
-                    data: { media, type }
+                    data: { media, type }, operation: 'encryptedStream'
                 });
             }
             if (originalFileStream) {
@@ -679,7 +679,7 @@ const isNodeRuntime = () => {
 };
 export const uploadWithNodeHttp = async ({ url, filePath, headers, timeoutMs, agent }, redirectCount = 0) => {
     if (redirectCount > 5) {
-        throw new Rift('MEDIA_UPLOAD_FAILED', 'Too many redirects');
+        throw new Rift('MEDIA_UPLOAD_FAILED', 'Too many redirects', { operation: 'uploadWithNodeHttp' });
     }
     const parsedUrl = new URL(url);
     const httpModule = parsedUrl.protocol === 'https:' ? await import('https') : await import('http');
@@ -726,7 +726,7 @@ export const uploadWithNodeHttp = async ({ url, filePath, headers, timeoutMs, ag
         req.on('error', reject);
         req.on('timeout', () => {
             req.destroy();
-            reject(new Rift('MEDIA_UPLOAD_TIMEOUT', 'Upload timeout'));
+            reject(new Rift('MEDIA_UPLOAD_TIMEOUT', 'Upload timeout', { operation: 'uploadWithNodeHttp' }));
         });
         const stream = createReadStream(filePath);
         stream.pipe(req);
@@ -859,7 +859,7 @@ export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, opt
                 }
                 else {
                     uploadInfo = await refreshMediaConn(true);
-                    throw new Rift('MEDIA_UPLOAD_FAILED', `upload failed, reason: ${JSON.stringify(result)}`);
+                    throw new Rift('MEDIA_UPLOAD_FAILED', `upload failed, reason: ${JSON.stringify(result)}`, { operation: 'getWAUploadToServer' });
                 }
             }
             catch (error) {
@@ -868,7 +868,7 @@ export const getWAUploadToServer = ({ customUploadHosts, fetchAgent, logger, opt
             }
         }
         if (!urls) {
-            throw new Rift('MEDIA_UPLOAD_FAILED', 'Media upload failed on all hosts');
+            throw new Rift('MEDIA_UPLOAD_FAILED', 'Media upload failed on all hosts', { operation: 'getWAUploadToServer' });
         }
         return urls;
     };
@@ -932,7 +932,7 @@ export const decodeMediaRetryNode = (node) => {
         const errorCode = +errorNode.attrs.code;
         event.error = new Rift('MEDIA_REUPLOAD_FAILED', `Failed to re-upload media (${errorCode})`, {
             data: errorNode.attrs,
-            statusCode: getStatusCodeForMediaRetry(errorCode)
+            statusCode: getStatusCodeForMediaRetry(errorCode), operation: 'decodeMediaRetryNode'
         });
     }
     else {
@@ -943,7 +943,7 @@ export const decodeMediaRetryNode = (node) => {
             event.media = { ciphertext, iv };
         }
         else {
-            event.error = new Rift('MEDIA_REUPLOAD_FAILED', 'Failed to re-upload media (missing ciphertext)');
+            event.error = new Rift('MEDIA_REUPLOAD_FAILED', 'Failed to re-upload media (missing ciphertext)', { operation: 'decodeMediaRetryNode' });
         }
     }
     return event;

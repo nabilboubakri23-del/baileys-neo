@@ -409,7 +409,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     const sendPeerDataOperationMessage = async (pdoMessage) => {
         //TODO: for later, abstract the logic to send a Peer Message instead of just PDO - useful for App State Key Resync with phone
         if (!authState.creds.me?.id) {
-            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'sendPeerDataOperationMessage' });
         }
         const protocolMessage = {
             protocolMessage: {
@@ -505,7 +505,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 data: {
                     failed: failures.map(f => ({ jid: f.jid, error: String(f.cause) })),
                     firstCause: failures[0]?.cause ? String(failures[0].cause) : undefined
-                }
+                }, operation: 'relayMessage'
             });
         }
         if (failures.length > 0) {
@@ -1098,7 +1098,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         }
         assertNodeErrorFree(ack);
         if (ack.attrs.error) {
-            throw new Rift('MESSAGE_REJECTED', 'Server rejected the message', { statusCode: Number(ack.attrs.error) || 502 });
+            throw new Rift('MESSAGE_REJECTED', 'Server rejected the message', { statusCode: Number(ack.attrs.error) || 502, operation: 'sendMessage' });
         }
     };
     const sendWithAckTracking = async (stanza, mutation, trackParentAck) => {
@@ -1115,7 +1115,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 await sendNode(stanza);
                 return;
             }
-            throw new Rift('CONFLICT', 'A channel operation is already awaiting acknowledgement for this message');
+            throw new Rift('CONFLICT', 'A channel operation is already awaiting acknowledgement for this message', { operation: 'sendMessage' });
         }
         if (isNewsletter && !mutation) {
             newsletterServerIds?.delete(key);
@@ -1136,7 +1136,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 resolve(ack ??
                     new Rift('ACK_TIMEOUT', isNewsletter
                         ? 'Timed out waiting for a channel acknowledgement'
-                        : 'Timed out waiting for a message acknowledgement'));
+                        : 'Timed out waiting for a message acknowledgement', { operation: 'sendMessage' }));
             };
         });
         // A child may still be waiting when query timeouts are disabled.
@@ -1285,7 +1285,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
     const messageBuilders = new MessageBuilders(waUploadToServer, relayMessage, config, sock, (...args) => sendPreparedMessage(...args));
     const waitForMsgMediaUpdate = bindWaitForEvent(ev, 'messages.media-update');
     const clearMessageAcks = () => {
-        const error = new Rift('CONNECTION_CLOSED', 'Connection Closed');
+        const error = new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'end' });
         for (const pending of pendingMessageAcks.values()) {
             pending.finish(error);
         }
@@ -1356,7 +1356,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 throw new Rift('INVALID_ARGUMENT', 'sendStatusMentions needs an array of user or group jids to mention', { operation: 'sendStatusMentions', field: 'jids' });
             }
             if (!authState.creds.me?.id) {
-                throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
+                throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'sendStatusMentions' });
             }
             return messageBuilders.sendStatusWhatsApp(content, jids, options);
         },
@@ -1410,7 +1410,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                                     const resultStr = proto.MediaRetryNotification.ResultType[media.result];
                                     throw new Rift('MEDIA_REUPLOAD_FAILED', `Media re-upload failed by device (${resultStr})`, {
                                         data: media,
-                                        statusCode: getStatusCodeForMediaRetry(media.result) || 404
+                                        statusCode: getStatusCodeForMediaRetry(media.result) || 404, operation: 'updateMediaMessage'
                                     });
                                 }
                                 content.directPath = media.directPath;

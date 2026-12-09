@@ -10,15 +10,15 @@ const BOT_MESSAGE_INFO = 'Bot Message';
 const AAD_USE_CASES = new Set(['Poll Vote', 'Event Response']);
 const assertSecret = (secret) => {
     if (secret.length !== MESSAGE_SECRET_LENGTH) {
-        throw new Rift('DECRYPTION_FAILED', `invalid messageSecret size: expected ${MESSAGE_SECRET_LENGTH}, got ${secret.length}`);
+        throw new Rift('DECRYPTION_FAILED', `invalid messageSecret size: expected ${MESSAGE_SECRET_LENGTH}, got ${secret.length}`, { operation: 'messageSecretCrypto' });
     }
 };
 const assertEnvelope = (iv, payload) => {
     if (iv.length !== GCM_IV_LENGTH) {
-        throw new Rift('DECRYPTION_FAILED', `invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`);
+        throw new Rift('DECRYPTION_FAILED', `invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`, { operation: 'messageSecretCrypto' });
     }
     if (payload.length < GCM_TAG_LENGTH) {
-        throw new Rift('DECRYPTION_FAILED', `encrypted payload too short: need at least ${GCM_TAG_LENGTH} bytes, got ${payload.length}`);
+        throw new Rift('DECRYPTION_FAILED', `encrypted payload too short: need at least ${GCM_TAG_LENGTH} bytes, got ${payload.length}`, { operation: 'messageSecretCrypto' });
     }
 };
 const hkdf32 = (ikm, info) => new Uint8Array(hkdfSync('sha256', ikm, Buffer.alloc(32), Buffer.from(info), 32));
@@ -44,7 +44,7 @@ export const nodeMessageSecretCrypto = {
     },
     encryptAddon(plaintext, messageSecret, iv, stanzaId, { originalSender, addonSender }, useCase) {
         if (iv.length !== GCM_IV_LENGTH) {
-            throw new Rift('DECRYPTION_FAILED', `invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`);
+            throw new Rift('INVALID_ARGUMENT', `invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`, { operation: 'messageSecretCrypto.encryptAddon', field: 'iv' });
         }
         const key = this.deriveAddonKey(messageSecret, stanzaId, originalSender, addonSender, useCase);
         return gcmSeal(key, iv, addonAad(useCase, stanzaId, addonSender), plaintext);
@@ -63,7 +63,7 @@ export const nodeMessageSecretCrypto = {
                 // wrong JID pair for this payload, try the next one
             }
         }
-        throw new Rift('DECRYPTION_FAILED', 'GCM tag verification failed');
+        throw new Rift('DECRYPTION_FAILED', 'GCM tag verification failed', { operation: 'messageSecretCrypto.decryptAddon' });
     },
     deriveBotMessageKey(messageSecret, { msgId, targetSender, botJid }) {
         assertSecret(messageSecret);
@@ -71,7 +71,7 @@ export const nodeMessageSecretCrypto = {
     },
     encryptBotMessage(plaintext, messageSecret, iv, candidate) {
         if (iv.length !== GCM_IV_LENGTH) {
-            throw new Rift('DECRYPTION_FAILED', `invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`);
+            throw new Rift('INVALID_ARGUMENT', `invalid IV size: expected ${GCM_IV_LENGTH}, got ${iv.length}`, { operation: 'messageSecretCrypto.encryptBotMessage', field: 'iv' });
         }
         const key = this.deriveBotMessageKey(messageSecret, candidate);
         return gcmSeal(key, iv, `${candidate.msgId}\u0000${candidate.botJid}`, plaintext);
@@ -90,7 +90,7 @@ export const nodeMessageSecretCrypto = {
                 // wrong id or JID for this payload, try the next one
             }
         }
-        throw new Rift('DECRYPTION_FAILED', 'GCM tag verification failed');
+        throw new Rift('DECRYPTION_FAILED', 'GCM tag verification failed', { operation: 'messageSecretCrypto.decryptBotMessage' });
     }
 };
 const takeResult = (result) => {

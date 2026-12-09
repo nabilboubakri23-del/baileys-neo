@@ -35,7 +35,7 @@ const enumValue = (enumObject, value, field, fallback) => {
     }
     const named = typeof value === 'string' ? enumObject[value.toUpperCase()] : undefined;
     if (named === undefined) {
-        throw new Rift('INVALID_ARGUMENT', `${field} must be one of ${Object.keys(enumObject).join(', ')}`, { field });
+        throw new Rift('INVALID_ARGUMENT', `${field} must be one of ${Object.keys(enumObject).join(', ')}`, { field, operation: field.startsWith('paymentInvite.') ? 'buildPaymentInviteMessage' : field.startsWith('invoice.') ? 'buildInvoiceMessage' : 'getPaymentSupport' });
     }
     return named;
 };

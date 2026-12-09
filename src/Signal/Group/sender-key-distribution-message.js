@@ -23,7 +23,7 @@ export class SenderKeyDistributionMessage extends CiphertextMessage {
                         : distributionMessage.signingKey;
             }
             catch (e) {
-                throw new Rift('SIGNAL_INVALID_MESSAGE', String(e));
+                throw new Rift('SIGNAL_INVALID_MESSAGE', String(e), { operation: 'signalRepository.processSenderKeyDistributionMessage' });
             }
         }
         else {

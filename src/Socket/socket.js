@@ -50,7 +50,7 @@ export const makeSocket = (config) => {
     }
     const url = typeof waWebSocketUrl === 'string' ? new URL(waWebSocketUrl) : waWebSocketUrl;
     if (config.mobile || url.protocol === 'tcp:') {
-        throw new Rift('NOT_SUPPORTED', 'Mobile API is not supported anymore');
+        throw new Rift('NOT_SUPPORTED', 'Mobile API is not supported anymore', { operation: 'makeWASocket' });
     }
     if (url.protocol === 'wss' && authState?.creds?.routingInfo) {
         url.searchParams.append('ED', authState.creds.routingInfo.toString('base64url'));
@@ -87,7 +87,7 @@ export const makeSocket = (config) => {
     /** send a raw buffer */
     const sendRawMessage = async (data) => {
         if (!ws.isOpen) {
-            throw new Rift('CONNECTION_CLOSED', 'Connection Closed');
+            throw new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'sendRawMessage' });
         }
         const bytes = noise.encodeFrame(data);
         await promiseTimeout(connectTimeoutMs, async (resolve, reject) => {
@@ -133,7 +133,7 @@ export const makeSocket = (config) => {
             // learns immediately and can choose a different tag; callers
             // can branch on `err.is('CONFLICT')`.
             throw new Rift('CONFLICT', 'duplicate in-flight query tag', {
-                data: { msgId }
+                data: { msgId }, operation: 'waitForMessage'
             });
         }
         inFlightQueryTags.add(msgId);
@@ -155,12 +155,12 @@ export const makeSocket = (config) => {
                 };
                 onErr = err => {
                     reject(err ||
-                        new Rift('CONNECTION_CLOSED', 'Connection Closed'));
+                        new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'waitForMessage' }));
                 };
                 ws.on(`TAG:${msgId}`, onRecv);
                 ws.on('close', onErr);
                 ws.on('error', onErr);
-                return () => reject(new Rift('CANCELLED', 'Query Cancelled'));
+                return () => reject(new Rift('CANCELLED', 'Query Cancelled', { operation: 'waitForMessage' }));
             });
             return result;
         }
@@ -168,7 +168,7 @@ export const makeSocket = (config) => {
             if (error instanceof Rift && error.is('TIMED_OUT')) {
                 logger?.warn?.({ msgId }, 'timed out waiting for message');
                 throw new Rift('TIMED_OUT', `Timed out waiting for response to query ${msgId}`, {
-                    data: { msgId, timeoutMs }
+                    data: { msgId, timeoutMs }, operation: 'waitForMessage'
                 });
             }
             throw error;
@@ -283,7 +283,7 @@ export const makeSocket = (config) => {
         const digestNode = getBinaryNodeChild(res, 'digest');
         if (!digestNode) {
             await uploadPreKeys();
-            throw new Rift('UNEXPECTED_RESPONSE', 'encrypt/get digest returned no digest node');
+            throw new Rift('UNEXPECTED_RESPONSE', 'encrypt/get digest returned no digest node', { operation: 'digestKeyBundle' });
         }
     };
     // Rotate our signed pre-key on server; on failure, run digest as fallback and rethrow
@@ -453,7 +453,7 @@ export const makeSocket = (config) => {
     /** await the next incoming message */
     const awaitNextMessage = async (sendMsg) => {
         if (!ws.isOpen) {
-            throw new Rift('CONNECTION_CLOSED', 'Connection Closed');
+            throw new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'connect' });
         }
         let onOpen;
         let onClose;
@@ -554,7 +554,7 @@ export const makeSocket = (config) => {
             // next reconnect will run uploadPreKeysToServerIfRequired and
             // retry naturally.
             if (!ws.isOpen) {
-                throw new Rift('CONNECTION_CLOSED', 'socket closed mid-upload, deferring to reconnect');
+                throw new Rift('CONNECTION_CLOSED', 'socket closed mid-upload, deferring to reconnect', { operation: 'uploadPreKeys' });
             }
             try {
                 await query(pendingNode);
@@ -585,7 +585,7 @@ export const makeSocket = (config) => {
         // Add timeout protection
         uploadPreKeysPromise = Promise.race([
             uploadLogic(0),
-            new Promise((_, reject) => setTimeout(() => reject(new Rift('TIMED_OUT', 'Pre-key upload timeout')), UPLOAD_TIMEOUT))
+            new Promise((_, reject) => setTimeout(() => reject(new Rift('TIMED_OUT', 'Pre-key upload timeout', { operation: 'uploadPreKeys' })), UPLOAD_TIMEOUT))
         ]);
         try {
             await uploadPreKeysPromise;
@@ -826,7 +826,7 @@ export const makeSocket = (config) => {
         }
         if (delay === false || status === 'destroyed') {
             reconnectAttempt = 0;
-            settleConnect(error ?? new Rift('CONNECTION_CLOSED', 'Connection Closed'));
+            settleConnect(error ?? new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'end' }));
             return;
         }
         reconnectAttempt += 1;
@@ -869,7 +869,7 @@ export const makeSocket = (config) => {
      */
     const connect = async () => {
         if (destroying) {
-            throw new Rift('SOCKET_DESTROYED', 'The socket was destroyed');
+            throw new Rift('SOCKET_DESTROYED', 'The socket was destroyed', { operation: 'connect' });
         }
         stopReconnecting = false;
         if (status === 'open') {
@@ -908,7 +908,7 @@ export const makeSocket = (config) => {
         if (destroying) {
             return;
         }
-        const reason = error ?? new Rift('CONNECTION_CLOSED', 'Disconnected');
+        const reason = error ?? new Rift('CONNECTION_CLOSED', 'Disconnected', { operation: 'disconnect' });
         if (!(await closeConnection(reason, 'local'))) {
             if (closingPromise)
                 await closingPromise;
@@ -922,7 +922,7 @@ export const makeSocket = (config) => {
         }
         destroying = true;
         cancelReconnect();
-        const reason = error ?? new Rift('SOCKET_DESTROYED', 'Socket destroyed');
+        const reason = error ?? new Rift('SOCKET_DESTROYED', 'Socket destroyed', { operation: 'destroy' });
         if (!(await closeConnection(reason, 'local')) && closingPromise) {
             await closingPromise;
         }
@@ -973,7 +973,7 @@ export const makeSocket = (config) => {
         }
         await runHandlers(socketEndHandlers, error);
         status = 'destroyed';
-        settleConnect(error ?? new Rift('CONNECTION_CLOSED', 'Connection Closed'));
+        settleConnect(error ?? new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'end' }));
         if (hadConnection) {
             ev.emit('connection.update', {
                 connection: 'close',
@@ -992,7 +992,7 @@ export const makeSocket = (config) => {
             return;
         }
         if (ws.isClosed || ws.isClosing) {
-            throw new Rift('CONNECTION_CLOSED', 'Connection Closed');
+            throw new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'waitForSocketOpen' });
         }
         let onOpen;
         let onClose;
@@ -1018,7 +1018,7 @@ export const makeSocket = (config) => {
             it could be that the network is down
         */
         if (diff > keepAliveIntervalMs + 5000) {
-            void onConnectionEnd(new Rift('CONNECTION_LOST', 'Connection was lost'), 'transport');
+            void onConnectionEnd(new Rift('CONNECTION_LOST', 'Connection was lost', { operation: 'connect' }), 'transport');
         }
         else if (ws.isOpen) {
             // if its all good, send a keep alive request
@@ -1075,7 +1075,7 @@ export const makeSocket = (config) => {
                 ]
             });
         }
-        void onConnectionEnd(new Rift('LOGGED_OUT', msg || 'Intentional Logout'), 'local');
+        void onConnectionEnd(new Rift('LOGGED_OUT', msg || 'Intentional Logout', { operation: 'logout' }), 'local');
     };
     /**
      * Asks WhatsApp for a pairing code to link this socket to `phoneNumber`.
@@ -1092,7 +1092,7 @@ export const makeSocket = (config) => {
             throw new Rift('INVALID_ARGUMENT', 'Custom pairing code must be exactly 8 chars', { operation: 'requestPairingCode' });
         }
         if (authState.creds.registered) {
-            throw new Rift('ALREADY_PAIRED', 'This session is already paired; log out or use a new auth state to pair again');
+            throw new Rift('ALREADY_PAIRED', 'This session is already paired; log out or use a new auth state to pair again', { operation: 'requestPairingCode' });
         }
         const pairingCode = customPairingCode ?? bytesToCrockford(randomBytes(5));
         authState.creds.pairingCode = pairingCode;
@@ -1184,9 +1184,9 @@ export const makeSocket = (config) => {
         }
     });
     ws.on('error', mapWebSocketError(err => void onConnectionEnd(err, 'transport')));
-    ws.on('close', () => void onConnectionEnd(new Rift('CONNECTION_CLOSED', 'Connection Terminated'), 'transport'));
+    ws.on('close', () => void onConnectionEnd(new Rift('CONNECTION_CLOSED', 'Connection Terminated', { operation: 'connect' }), 'transport'));
     // the server terminated the connection
-    ws.on('CB:xmlstreamend', () => void onConnectionEnd(new Rift('CONNECTION_CLOSED', 'Connection Terminated by Server'), 'server'));
+    ws.on('CB:xmlstreamend', () => void onConnectionEnd(new Rift('CONNECTION_CLOSED', 'Connection Terminated by Server', { operation: 'connect' }), 'server'));
     // QR gen
     ws.on('CB:iq,type:set,pair-device', async (stanza) => {
         const iq = {
@@ -1210,7 +1210,7 @@ export const makeSocket = (config) => {
             }
             const refNode = refNodes.shift();
             if (!refNode) {
-                void onConnectionEnd(new Rift('QR_EXPIRED', 'QR refs attempts ended'), 'local');
+                void onConnectionEnd(new Rift('QR_EXPIRED', 'QR refs attempts ended', { operation: 'connect' }), 'local');
                 return;
             }
             const ref = refNode.content.toString('utf-8');
@@ -1321,7 +1321,7 @@ export const makeSocket = (config) => {
         void onConnectionEnd(Rift.disconnect(reason, 'Connection Failure', { data: node.attrs }), 'server');
     });
     ws.on('CB:ib,,downgrade_webclient', () => {
-        void onConnectionEnd(new Rift('MULTIDEVICE_MISMATCH', 'Multi-device beta not joined'), 'server');
+        void onConnectionEnd(new Rift('MULTIDEVICE_MISMATCH', 'Multi-device beta not joined', { operation: 'connect' }), 'server');
     });
     ws.on('CB:ib,,offline_preview', async (node) => {
         logger.info('offline preview received', JSON.stringify(node));

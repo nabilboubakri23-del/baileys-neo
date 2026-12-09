@@ -320,8 +320,9 @@ const eventsOf = async (sock, names, call) => {
 	assert.equal(getChatId({ remoteJid: ALICE, fromMe: false }), ALICE)
 	assert.equal(getChatId({ remoteJid: '1700000000@broadcast', participant: ALICE, fromMe: false }), ALICE, 'a broadcast message belongs to its sender')
 	assert.equal(getChatId({ remoteJid: 'status@broadcast', participant: ALICE }), 'status@broadcast')
-	throwsWith(() => getChatId({}), 400, /missing remoteJid/)
-	throwsWith(() => getChatId({ remoteJid: '1700000000@broadcast', fromMe: false }), 400, /missing participant/)
+	// Baileys-Neo (NABIL): getChatId reads keys of received messages, so a broken key is INVALID_STANZA (422)
+	throwsWith(() => getChatId({}), 422, /missing remoteJid/)
+	throwsWith(() => getChatId({ remoteJid: '1700000000@broadcast', fromMe: false }), 422, /missing participant/)
 
 	const message = {}
 	assert.deepEqual(getMessageLabelNodes(ALICE, { ai: true }, message), [{ tag: 'bot', attrs: { biz_bot: '1' } }])

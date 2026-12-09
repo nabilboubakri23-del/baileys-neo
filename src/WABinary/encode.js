@@ -96,7 +96,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
     };
     const writePackedBytes = (str, type) => {
         if (str.length > TAGS.PACKED_MAX) {
-            throw new Rift('INVALID_ARGUMENT', 'Too many bytes to pack', { operation: 'writePackedBytes' });
+            throw new Rift('INVALID_ARGUMENT', 'Too many bytes to pack', { operation: 'encodeBinaryNode', field: 'content' });
         }
         pushByte(type === 'nibble' ? TAGS.NIBBLE_8 : TAGS.HEX_8);
         let roundedLength = Math.ceil(str.length / 2.0);
@@ -186,7 +186,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         }
     };
     if (!tag) {
-        throw new Rift('INVALID_ARGUMENT', 'Invalid node: tag cannot be undefined', { operation: 'encodeBinaryNodeInner' });
+        throw new Rift('INVALID_ARGUMENT', 'Invalid node: tag cannot be undefined', { operation: 'encodeBinaryNode', field: 'node' });
     }
     const validAttributes = Object.keys(attrs || {}).filter(k => typeof attrs[k] !== 'undefined' && attrs[k] !== null);
     writeListStart(2 * validAttributes.length + 1 + (typeof content !== 'undefined' ? 1 : 0));
@@ -215,7 +215,7 @@ const encodeBinaryNodeInner = ({ tag, attrs, content }, opts, buffer) => {
         // do nothing
     }
     else {
-        throw new Rift('INVALID_ARGUMENT', `invalid children for header "${tag}": ${content} (${typeof content})`, { operation: 'encodeBinaryNodeInner' });
+        throw new Rift('INVALID_ARGUMENT', `invalid children for header "${tag}": ${content} (${typeof content})`, { operation: 'encodeBinaryNode', field: 'node' });
     }
     return buffer;
 };

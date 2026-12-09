@@ -98,7 +98,7 @@ const resolveSourceSize = async info => {
             return (await fs.stat(info.path)).size;
         }
         catch (error) {
-            throw new Rift('NOT_FOUND', `Media file not found: ${info.path}`, { data: { path: info.path, code: error.code } });
+            throw new Rift('NOT_FOUND', `Media file not found: ${info.path}`, { data: { path: info.path, code: error.code }, operation: 'mediaEngine.prepare' });
         }
     }
     return undefined;
@@ -165,7 +165,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
         if (limit) {
             const size = await resolveSourceSize(source);
             if (size !== undefined && size > limit) {
-                throw new Rift('MEDIA_TOO_LARGE', `${type} is ${size} bytes, above the ${limit} byte limit`, { data: { type, size, limit } });
+                throw new Rift('MEDIA_TOO_LARGE', `${type} is ${size} bytes, above the ${limit} byte limit`, { data: { type, size, limit }, operation: 'createMediaEngine' });
             }
         }
         else if (source.kind === 'file') {
@@ -227,7 +227,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     };
 
     const requireSend = () => {
-        if (typeof send !== 'function') throw new Rift('NOT_CONFIGURED', 'No send function was configured; use createMediaEngineFromSocket(sock)');
+        if (typeof send !== 'function') throw new Rift('NOT_CONFIGURED', 'No send function was configured; use createMediaEngineFromSocket(sock)', { operation: 'createMediaEngine' });
     };
 
     const download = async (message, { as = 'buffer', reuploadOnExpired = true, ...downloadOptions } = {}) => {
@@ -253,7 +253,7 @@ export const createMediaEngine = ({ upload, reupload, send, defaults = {}, limit
     const reuploadMessage = async (message, ...args) => {
         const type = detectMessageMediaType(message?.message ?? message);
         if (!type) throw new Rift('INVALID_ARGUMENT', 'Message does not contain supported media', { operation: 'mediaEngine.reuploadMessage', field: 'message' });
-        if (typeof reupload !== 'function') throw new Rift('NOT_CONFIGURED', 'No reupload handler was configured');
+        if (typeof reupload !== 'function') throw new Rift('NOT_CONFIGURED', 'No reupload handler was configured', { operation: 'createMediaEngine' });
         emit({ stage: 'reupload:start', type });
         const result = await reupload(message, ...args);
         emit({ stage: 'reupload:done', type });

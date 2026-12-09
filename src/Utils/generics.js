@@ -44,11 +44,11 @@ export const writeRandomPadMax16 = (msg) => {
 export const unpadRandomMax16 = (e) => {
     const t = new Uint8Array(e);
     if (0 === t.length) {
-        throw new Rift('DECRYPTION_FAILED', 'unpadPkcs7 given empty bytes');
+        throw new Rift('DECRYPTION_FAILED', 'unpadPkcs7 given empty bytes', { operation: 'unpadRandomMax16' });
     }
     var r = t[t.length - 1];
     if (r > t.length) {
-        throw new Rift('DECRYPTION_FAILED', `unpad given ${t.length} bytes, but pad is ${r}`);
+        throw new Rift('DECRYPTION_FAILED', `unpad given ${t.length} bytes, but pad is ${r}`, { operation: 'unpadRandomMax16' });
     }
     return new Uint8Array(t.buffer, t.byteOffset, t.length - r);
 };
@@ -105,7 +105,7 @@ export const delayCancellable = (ms) => {
         reject(new Rift('CANCELLED', 'Cancelled', {
             data: {
                 stack
-            }
+            }, operation: 'delayCancellable'
         }));
     };
     return { delay, cancel };
@@ -122,7 +122,7 @@ export async function promiseTimeout(ms, promise) {
             .then(() => reject(new Rift('TIMED_OUT', 'Timed Out', {
             data: {
                 stack
-            }
+            }, operation: 'promiseTimeout'
         })))
             .catch(err => reject(err));
         promise(resolve, reject);
@@ -155,7 +155,7 @@ export function bindWaitForEvent(ev, event) {
         await promiseTimeout(timeoutMs, (resolve, reject) => {
             closeListener = ({ connection, lastDisconnect }) => {
                 if (connection === 'close') {
-                    reject(lastDisconnect?.error || new Rift('CONNECTION_CLOSED', 'Connection Closed'));
+                    reject(lastDisconnect?.error || new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'bindWaitForEvent' }));
                 }
             };
             ev.on('connection.update', closeListener);
@@ -185,7 +185,7 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
             headers: options.headers
         });
         if (!response.ok) {
-            throw new Rift('HTTP_ERROR', `Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status });
+            throw new Rift('HTTP_ERROR', `Failed to fetch latest Baileys version: ${response.statusText}`, { statusCode: response.status, operation: 'fetchLatestBaileysVersion' });
         }
         const text = await response.text();
         // Baileys-Neo (NABIL): search the whole file; a fixed line number breaks on any upstream edit
@@ -198,7 +198,7 @@ export const fetchLatestBaileysVersion = async (options = {}) => {
             };
         }
         else {
-            throw new Rift('UNEXPECTED_RESPONSE', 'Could not parse version from Defaults/index.ts');
+            throw new Rift('UNEXPECTED_RESPONSE', 'Could not parse version from Defaults/index.ts', { operation: 'fetchLatestBaileysVersion' });
         }
     }
     catch (error) {
@@ -217,13 +217,13 @@ export const fetchLatestWaWebVersion = async (options = {}) => {
     try {
         const { response, version } = await requestWaWebVersion(options);
         if (!response.ok) {
-            throw new Rift('HTTP_ERROR', `Failed to fetch sw.js: ${response.statusText}`, { statusCode: response.status });
+            throw new Rift('HTTP_ERROR', `Failed to fetch sw.js: ${response.statusText}`, { statusCode: response.status, operation: 'fetchLatestWaWebVersion' });
         }
         if (!version) {
             return {
                 version: baileysVersion,
                 isLatest: false,
-                error: new Rift('UNEXPECTED_RESPONSE', 'Could not find client revision in the fetched content')
+                error: new Rift('UNEXPECTED_RESPONSE', 'Could not find client revision in the fetched content', { operation: 'fetchLatestWaWebVersion' })
             };
         }
         return {

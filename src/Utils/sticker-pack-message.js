@@ -47,7 +47,7 @@ const toWebP = async (buffer) => {
     if (lib.image) {
         return new lib.image.Transformer(buffer).resize(512, 512, lib.image.ResizeFilterType.Lanczos3, lib.image.ResizeFit.Inside).webp(80);
     }
-    throw new Rift('DEPENDENCY_MISSING', 'Converting stickers to WebP needs sharp or @napi-rs/image (or pass WebP stickers)');
+    throw new Rift('DEPENDENCY_MISSING', 'Converting stickers to WebP needs sharp or @napi-rs/image (or pass WebP stickers)', { operation: 'makeStickerPack' });
 };
 
 const toThumbnail = async (buffer) => {

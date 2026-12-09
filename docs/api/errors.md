@@ -40,7 +40,7 @@ sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
 | `retryAfter` | number? | How long to wait first, in ms, when known (`RESTART_REQUIRED`: 0, `RATE_LIMITED`: 60000). |
 | `handledBy` | `'library'`? | Set when Baileys-Neo already recovers on its own, so the caller has nothing to do (`SIGNAL_SESSION_MISSING`, `APP_STATE_*`). |
 | `hint` | string? | What to do: `pair again`, `fix the argument named by error.field`, `reconnect with backoff` ... |
-| `operation` | string? | The call that failed: `sendMessage`, `groupParticipantsUpdate`, `poll`, `definePlugin` ... Always set by the thrower; every validation error in the library names it (tested). Rift never guesses it from the message. |
+| `operation` | string? | The call that failed: `sendMessage`, `groupParticipantsUpdate`, `poll`, `definePlugin` ... Always set by the thrower, and every error the library raises names one (tested): the public function, a socket member, or `receive:<what>` (`receive:call`, `receive:offline`, `receive:frame`) for problems in what WhatsApp sent. Rift never guesses it from the message. |
 | `field` | string? | The argument that was wrong, on validation errors: `options`, `jid`, `buttons` ... |
 | `jid` | string? | The account it happened to (the socket's own number, without the device, on connection errors). |
 | `sessionId` | string? | The socket's `sessionId` option, for processes running several sessions. |

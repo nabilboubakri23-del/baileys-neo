@@ -25,7 +25,7 @@ export class GroupSessionBuilder {
         }
         const state = senderKeyRecord.getSenderKeyState();
         if (!state) {
-            throw new Rift('SIGNAL_SESSION_MISSING', 'No session state available');
+            throw new Rift('SIGNAL_SESSION_MISSING', 'No session state available', { operation: 'signalRepository.encryptGroupMessage' });
         }
         return new SenderKeyDistributionMessage(state.getKeyId(), state.getSenderChainKey().getIteration(), state.getSenderChainKey().getSeed(), state.getSigningKeyPublic());
     }

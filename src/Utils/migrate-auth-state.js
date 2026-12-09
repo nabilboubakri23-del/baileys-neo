@@ -45,7 +45,7 @@ export async function migrateAuthState({ from, to, batchSize = 100, skipExisting
         throw new Rift('INVALID_ARGUMENT', `migrateAuthState: batchSize must be a positive whole number, got ${String(batchSize)}`, { operation: 'migrateAuthState', field: 'batchSize' });
     }
     if (!from.keys.list) {
-        throw new Rift('NOT_SUPPORTED', 'migrateAuthState: source store does not implement `list(type)`. Upgrade the source adapter or supply the records manually.');
+        throw new Rift('NOT_SUPPORTED', 'migrateAuthState: source store does not implement `list(type)`. Upgrade the source adapter or supply the records manually.', { operation: 'migrateAuthState' });
     }
     const result = {
         creds: { copied: false },

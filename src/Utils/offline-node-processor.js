@@ -21,7 +21,7 @@ export function makeOfflineNodeProcessor(nodeProcessorMap, deps, batchSize = 10)
                 const { type, node } = nodes.shift();
                 const nodeProcessor = nodeProcessorMap.get(type);
                 if (!nodeProcessor) {
-                    deps.onUnexpectedError(new Rift('INVALID_STANZA', `unknown offline node type: ${type}`), 'processing offline node');
+                    deps.onUnexpectedError(new Rift('INVALID_STANZA', `unknown offline node type: ${type}`, { operation: 'receive:offline' }), 'processing offline node');
                     continue;
                 }
                 await nodeProcessor(node).catch(err => deps.onUnexpectedError(err, `processing offline ${type}`));

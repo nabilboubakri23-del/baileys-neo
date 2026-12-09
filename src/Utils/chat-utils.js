@@ -130,7 +130,7 @@ export const isAppStateSyncIrrecoverable = (error, attempts) => {
 export const encodeSyncdPatch = async ({ type, index, syncAction, apiVersion, operation }, myAppStateKeyId, state, getAppStateSyncKey) => {
     const key = !!myAppStateKeyId ? await getAppStateSyncKey(myAppStateKeyId) : undefined;
     if (!key) {
-        throw new Rift('APP_STATE_KEY_MISSING', `myAppStateKey ("${myAppStateKeyId}") not present`, { data: { isMissingKey: true } });
+        throw new Rift('APP_STATE_KEY_MISSING', `myAppStateKey ("${myAppStateKeyId}") not present`, { data: { isMissingKey: true }, operation: 'encodeSyncdPatch' });
     }
     const encKeyId = Buffer.from(myAppStateKeyId, 'base64');
     state = { ...state, indexValueMap: { ...state.indexValueMap } };
@@ -219,7 +219,7 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
         if (validateMacs) {
             const hmac = hmacSign(syncAction.index, key.indexKey);
             if (Buffer.compare(hmac, record.index.blob) !== 0) {
-                throw new Rift('APP_STATE_MISMATCH', 'HMAC index verification failed');
+                throw new Rift('APP_STATE_MISMATCH', 'HMAC index verification failed', { operation: 'decodeSyncdMutations' });
             }
         }
         const indexStr = Buffer.from(syncAction.index).toString();
@@ -240,7 +240,7 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
         const keyEnc = await getAppStateSyncKey(base64Key);
         if (!keyEnc) {
             throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode mutation`, {
-                data: { isMissingKey: true, msgMutations }
+                data: { isMissingKey: true, msgMutations }, operation: 'decodeSyncdMutations'
             });
         }
         const keys = mutationKeys(keyEnc.keyData);
@@ -253,13 +253,13 @@ export const decodeSyncdPatch = async (msg, name, initialState, getAppStateSyncK
         const base64Key = Buffer.from(msg.keyId.id).toString('base64');
         const mainKeyObj = await getAppStateSyncKey(base64Key);
         if (!mainKeyObj) {
-            throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode patch`, { data: { isMissingKey: true, msg } });
+            throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode patch`, { data: { isMissingKey: true, msg }, operation: 'decodeSyncdPatch' });
         }
         const mainKey = mutationKeys(mainKeyObj.keyData);
         const mutationmacs = msg.mutations.map(mutation => mutation.record.value.blob.slice(-32));
         const patchMac = generatePatchMac(msg.snapshotMac, mutationmacs, toNumber(msg.version.version), name, mainKey.patchMacKey);
         if (Buffer.compare(patchMac, msg.patchMac) !== 0) {
-            throw new Rift('APP_STATE_MISMATCH', 'Invalid patch mac');
+            throw new Rift('APP_STATE_MISMATCH', 'Invalid patch mac', { operation: 'decodeSyncdPatch' });
         }
     }
     const result = await decodeSyncdMutations(msg.mutations, initialState, getAppStateSyncKey, onMutation, validateMacs);
@@ -347,7 +347,7 @@ export const decodeSyncdSnapshot = async (name, snapshot, getAppStateSyncKey, mi
         const base64Key = Buffer.from(snapshot.keyId.id).toString('base64');
         const keyEnc = await getAppStateSyncKey(base64Key);
         if (!keyEnc) {
-            throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode mutation`, { data: { isMissingKey: true } });
+            throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode mutation`, { data: { isMissingKey: true }, operation: 'decodeSyncdSnapshot' });
         }
         const result = mutationKeys(keyEnc.keyData);
         const computedSnapshotMac = generateSnapshotMac(newState.hash, newState.version, name, result.snapshotMacKey);
@@ -403,7 +403,7 @@ export const decodePatches = async (name, syncds, initial, getAppStateSyncKey, o
             const base64Key = Buffer.from(keyId.id).toString('base64');
             const keyEnc = await getAppStateSyncKey(base64Key);
             if (!keyEnc) {
-                throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode mutation`, { data: { isMissingKey: true } });
+                throw new Rift('APP_STATE_KEY_MISSING', `failed to find key "${base64Key}" to decode mutation`, { data: { isMissingKey: true }, operation: 'decodePatches' });
             }
             const result = mutationKeys(keyEnc.keyData);
             const computedSnapshotMac = generateSnapshotMac(newState.hash, newState.version, name, result.snapshotMacKey);

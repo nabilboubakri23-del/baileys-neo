@@ -32,7 +32,7 @@ export const runFFmpeg = (args, options = {}) => {
     const { ffmpegPath = process.env.FFMPEG_PATH || 'ffmpeg', timeoutMs = FFMPEG_TIMEOUT_MS, signal, input } = options;
     return new Promise((resolve, reject) => {
         if (signal?.aborted) {
-            reject(new Rift('CANCELLED', 'FFmpeg run aborted'));
+            reject(new Rift('CANCELLED', 'FFmpeg run aborted', { operation: 'runFFmpeg' }));
             return;
         }
         const child = spawn(ffmpegPath, ['-hide_banner', '-nostdin', ...args], {
@@ -47,9 +47,9 @@ export const runFFmpeg = (args, options = {}) => {
             failure ??= error;
             child.kill('SIGKILL');
         };
-        const onAbort = () => stop(new Rift('CANCELLED', 'FFmpeg run aborted'));
+        const onAbort = () => stop(new Rift('CANCELLED', 'FFmpeg run aborted', { operation: 'runFFmpeg' }));
         if (timeoutMs > 0) {
-            timer = setTimeout(() => stop(new Rift('TIMED_OUT', `FFmpeg timed out after ${timeoutMs} ms`)), timeoutMs);
+            timer = setTimeout(() => stop(new Rift('TIMED_OUT', `FFmpeg timed out after ${timeoutMs} ms`, { operation: 'runFFmpeg' })), timeoutMs);
         }
         signal?.addEventListener('abort', onAbort, { once: true });
         child.stdout.on('data', (chunk) => stdout.push(chunk));
@@ -62,7 +62,7 @@ export const runFFmpeg = (args, options = {}) => {
         child.once('error', (error) => {
             failure ??=
                 error.code === 'ENOENT'
-                    ? new Rift('DEPENDENCY_MISSING', `FFmpeg not found ("${ffmpegPath}"). Install ffmpeg or set FFMPEG_PATH`)
+                    ? new Rift('DEPENDENCY_MISSING', `FFmpeg not found ("${ffmpegPath}"). Install ffmpeg or set FFMPEG_PATH`, { operation: 'runFFmpeg' })
                     : error;
         });
         child.once('close', (code, killedBy) => {
@@ -73,7 +73,7 @@ export const runFFmpeg = (args, options = {}) => {
             }
             else if (code !== 0) {
                 const detail = stderr.toString('utf8').trim();
-                reject(new Rift('MEDIA_PROCESSING_FAILED', `FFmpeg failed (${killedBy || `code ${code}`})${detail ? `: ${detail}` : ''}`));
+                reject(new Rift('MEDIA_PROCESSING_FAILED', `FFmpeg failed (${killedBy || `code ${code}`})${detail ? `: ${detail}` : ''}`, { operation: 'runFFmpeg' }));
             }
             else {
                 resolve(Buffer.concat(stdout));
@@ -114,7 +114,7 @@ export const extractVideoThumb = async (path, time = '00:00:00', size = { width:
         'pipe:1'
     ], options);
     if (!buffer.length) {
-        throw new Rift('MEDIA_PROCESSING_FAILED', 'FFmpeg returned no frame');
+        throw new Rift('MEDIA_PROCESSING_FAILED', 'FFmpeg returned no frame', { operation: 'extractVideoThumb' });
     }
     return buffer;
 };

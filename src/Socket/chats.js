@@ -129,7 +129,7 @@ export const makeChatsSocket = (config) => {
             });
             const privacy = getBinaryNodeChild(reply, 'privacy');
             if (!privacy)
-                throw new Rift('UNEXPECTED_RESPONSE', 'missing privacy settings in query response');
+                throw new Rift('UNEXPECTED_RESPONSE', 'missing privacy settings in query response', { operation: 'fetchPrivacySettings' });
             privacySettings = reduceBinaryNodeToDictionary(privacy, 'category');
         }
         return privacySettings;
@@ -275,7 +275,7 @@ export const makeChatsSocket = (config) => {
         }
         assertJid('profile picture', jid);
         if (!authState.creds.me?.id) {
-            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'updateProfilePicture' });
         }
         if (jidNormalizedUser(jid) !== jidNormalizedUser(authState.creds.me.id)) {
             targetJid = jidNormalizedUser(jid); // in case it is someone other than us
@@ -309,7 +309,7 @@ export const makeChatsSocket = (config) => {
         }
         assertJid('profile picture', jid);
         if (!authState.creds.me?.id) {
-            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'removeProfilePicture' });
         }
         if (jidNormalizedUser(jid) !== jidNormalizedUser(authState.creds.me.id)) {
             targetJid = jidNormalizedUser(jid); // in case it is someone other than us
@@ -525,7 +525,7 @@ export const makeChatsSocket = (config) => {
         const response = getBinaryNodeChild(getBinaryNodeChild(reply, 'sync'), 'collection');
         if (response?.attrs.type === 'error') {
             assertNodeErrorFree(response);
-            throw new Rift('APP_STATE_SYNC_FAILED', 'app-state collection request failed');
+            throw new Rift('APP_STATE_SYNC_FAILED', 'app-state collection request failed', { operation: 'resyncAppState' });
         }
         return reply;
     };
@@ -556,12 +556,12 @@ export const makeChatsSocket = (config) => {
                     });
                     const { [name]: page } = await extractSyncdPatches(reply, config.options, getMediaHost());
                     if (!page)
-                        throw new Rift('APP_STATE_SYNC_FAILED', 'missing app-state collection in query response');
+                        throw new Rift('APP_STATE_SYNC_FAILED', 'missing app-state collection in query response', { operation: 'resyncAppState' });
                     const next = await applyAppStatePage(name, page, state, ids => Promise.resolve(authState.keys.get('app-state-sync-key', ids)), config.options, getMediaHost(), appStateMacVerification, initialVersion);
                     if (!isAppStateConnectionActive(connection))
                         return undefined;
                     if (page.hasMorePatches && next.state.version <= state.version) {
-                        throw new Rift('APP_STATE_SYNC_FAILED', 'app-state pagination did not advance');
+                        throw new Rift('APP_STATE_SYNC_FAILED', 'app-state pagination did not advance', { operation: 'resyncAppState' });
                     }
                     if (page.snapshot || page.patches.length) {
                         await saveAppState(name, next.state);
@@ -676,7 +676,7 @@ export const makeChatsSocket = (config) => {
             throw new Rift('INVALID_ARGUMENT', `Unknown presence type: ${type}`, { operation: 'sendPresenceUpdate' });
         }
         if (!me?.id) {
-            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'sendPresenceUpdate' });
         }
         if (type !== 'available' && type !== 'unavailable' && !jidDecode(toJid)) {
             throw new Rift('INVALID_ARGUMENT', `sendPresenceUpdate('${type}') needs the chat jid`, { operation: 'sendPresenceUpdate' });
@@ -777,19 +777,19 @@ export const makeChatsSocket = (config) => {
         const { type: name, index, syncAction, apiVersion } = patchCreate;
         const myAppStateKeyId = authState.creds.myAppStateKeyId;
         if (!myAppStateKeyId) {
-            throw new Rift('APP_STATE_KEY_MISSING', 'App state key not present!');
+            throw new Rift('APP_STATE_KEY_MISSING', 'App state key not present!', { operation: 'appPatch' });
         }
         const connection = appStateConnection;
         const assertConnection = () => {
             if (!isAppStateConnectionActive(connection)) {
-                throw new Rift('CONNECTION_CLOSED', 'Connection Closed');
+                throw new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'appPatch' });
             }
         };
         await appStatePatchMutex.mutex(name, async () => {
             const initial = await syncAppStateCollection(name, false, connection);
             assertConnection();
             if (!initial)
-                throw new Rift('CONFLICT', 'app-state collection is not synchronized');
+                throw new Rift('CONFLICT', 'app-state collection is not synchronized', { operation: 'appPatch' });
             const { patch, state } = await encodeSyncdPatch(patchCreate, myAppStateKeyId, initial, getAppStateSyncKey);
             assertConnection();
             await appStateQuery({

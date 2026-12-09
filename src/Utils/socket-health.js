@@ -249,8 +249,8 @@ export const createSocketHealthMonitor = (sock, options = {}) => {
 
     /** Send one ping to the server and record its round trip. Resolves with the latency in ms. */
     const ping = async () => {
-        if (typeof sock.query !== 'function') throw new Rift('NOT_SUPPORTED', 'This socket does not support queries');
-        if (state.connection !== 'open') throw new Rift('CONNECTION_CLOSED', 'Socket is not open');
+        if (typeof sock.query !== 'function') throw new Rift('NOT_SUPPORTED', 'This socket does not support queries', { operation: 'createSocketHealthMonitor' });
+        if (state.connection !== 'open') throw new Rift('CONNECTION_CLOSED', 'Socket is not open', { operation: 'createSocketHealthMonitor' });
         const started = now();
         try {
             await sock.query({

@@ -447,7 +447,7 @@ export const extractCommunityMetadata = (result) => {
         if (errorNode) {
             throw Rift.server(errorNode, { operation: 'communityMetadata' });
         }
-        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid community metadata response: missing <community> or <group> node', { data: result });
+        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid community metadata response: missing <community> or <group> node', { data: result, operation: 'communityMetadata' });
     }
     const descChild = getBinaryNodeChild(community, 'description');
     let desc;

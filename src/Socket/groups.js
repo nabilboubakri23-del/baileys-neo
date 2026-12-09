@@ -335,10 +335,10 @@ export const extractGroupMetadata = (result) => {
         if (errorNode) {
             throw Rift.server(errorNode, { operation: 'groupMetadata' });
         }
-        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid group metadata response: missing <group> node', { data: result });
+        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid group metadata response: missing <group> node', { data: result, operation: 'groupMetadata' });
     }
     if (!group.attrs.id) {
-        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid group metadata response: missing group id', { data: group });
+        throw new Rift('UNEXPECTED_RESPONSE', 'Invalid group metadata response: missing group id', { data: group, operation: 'groupMetadata' });
     }
     const descChild = getBinaryNodeChild(group, 'description');
     let desc;

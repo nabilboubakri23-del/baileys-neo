@@ -77,7 +77,7 @@ const runNoise = (operation) => {
         return operation();
     }
     catch (error) {
-        throw error instanceof Error ? error : new Rift('DECRYPTION_FAILED', String(error));
+        throw error instanceof Error ? error : new Rift('DECRYPTION_FAILED', String(error), { operation: 'receive:frame' });
     }
 };
 export const makeNoiseHandler = ({ keyPair: { private: privateKey, public: publicKey }, NOISE_HEADER, logger, routingInfo, certificateRoot }) => {

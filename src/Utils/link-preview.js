@@ -59,7 +59,7 @@ const isPublicAddress = (address) => {
     // BlockList matches IPv4-mapped IPv6 addresses (::ffff:a.b.c.d) against the IPv4 rules
     return !NON_PUBLIC_ADDRESSES.check(address, family === 6 ? 'ipv6' : 'ipv4');
 };
-const nonPublicAddressError = () => new Rift('LINK_PREVIEW_BLOCKED', 'Link preview URL does not resolve to a public address');
+const nonPublicAddressError = () => new Rift('LINK_PREVIEW_BLOCKED', 'Link preview URL does not resolve to a public address', { operation: 'getUrlInfo' });
 const resolvePublicAddresses = async (hostname) => {
     const addresses = await dns.lookup(hostname, { all: true, verbatim: true });
     if (!addresses.length || addresses.some(({ address }) => !isPublicAddress(address))) {
@@ -122,7 +122,7 @@ const limitBytes = (body, maxBytes) => {
         transform(chunk, _encoding, callback) {
             seen += chunk.length;
             if (seen > maxBytes) {
-                callback(new Rift('MEDIA_TOO_LARGE', 'Link preview image exceeds maxContentLength'));
+                callback(new Rift('MEDIA_TOO_LARGE', 'Link preview image exceeds maxContentLength', { operation: 'getUrlInfo' }));
             }
             else {
                 callback(null, chunk);
@@ -169,7 +169,7 @@ const createDecoder = (coding) => {
         case 'br':
             return zlib.createBrotliDecompress();
         default:
-            throw new Rift('LINK_PREVIEW_FAILED', `Unsupported content encoding for link preview: ${coding}`);
+            throw new Rift('LINK_PREVIEW_FAILED', `Unsupported content encoding for link preview: ${coding}`, { operation: 'getUrlInfo' });
     }
 };
 /**
@@ -223,7 +223,7 @@ const requestDirect = (url, headers, signal) => new Promise((resolve, reject) =>
     // some responses (an upgrade, for one) close the request without a response or an error
     req.on('close', () => {
         if (!responded) {
-            reject(new Rift('LINK_PREVIEW_FAILED', 'Link preview request closed without a response'));
+            reject(new Rift('LINK_PREVIEW_FAILED', 'Link preview request closed without a response', { operation: 'getUrlInfo' }));
         }
     });
     req.end();
@@ -305,7 +305,7 @@ const fetchPreviewResource = async (url, fetchOpts, credentialOrigin) => {
         if (REDIRECT_STATUSES.has(response.status) && location) {
             response.body.destroy();
             if (redirects >= MAX_PREVIEW_REDIRECTS) {
-                throw new Rift('LINK_PREVIEW_FAILED', 'Too many redirects for link preview');
+                throw new Rift('LINK_PREVIEW_FAILED', 'Too many redirects for link preview', { operation: 'getUrlInfo' });
             }
             current = resolveRedirect(location, current, fetchOpts.proxyUrl);
             continue;
@@ -315,7 +315,7 @@ const fetchPreviewResource = async (url, fetchOpts, credentialOrigin) => {
             // an error takes error statuses only; anything else (a 304, say) is reported as a bad gateway
             throw new Rift('LINK_PREVIEW_FAILED', 'Failed to fetch link preview resource', {
                 statusCode: response.status >= 400 ? response.status : 502,
-                data: { status: response.status }
+                data: { status: response.status }, operation: 'getUrlInfo'
             });
         }
         return response;
@@ -384,7 +384,7 @@ export const getUrlInfo = async (text, opts = {
             ({ getPreviewFromContent } = await import('link-preview-js'));
         }
         catch (error) {
-            throw new Rift('LINK_PREVIEW_FAILED', 'Link previews need the optional package link-preview-js (npm install link-preview-js)', { data: error });
+            throw new Rift('LINK_PREVIEW_FAILED', 'Link previews need the optional package link-preview-js (npm install link-preview-js)', { data: error, operation: 'getUrlInfo' });
         }
         const info = await getPreviewFromContent({
             url: response.url,

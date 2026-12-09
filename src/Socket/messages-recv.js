@@ -107,7 +107,7 @@ export const makeMessagesRecvSocket = (config) => {
      */
     const fetchMessageHistory = async (count, oldestMsgKey, oldestMsgTimestamp) => {
         if (!authState.creds.me?.id) {
-            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'fetchMessageHistory' });
         }
         // Baileys-Neo (NABIL): refuse a request the phone cannot answer instead of sending it
         if (!Number.isInteger(count) || count < 1) {
@@ -135,7 +135,7 @@ export const makeMessagesRecvSocket = (config) => {
      */
     const requestPlaceholderResend = async (messageKey, msgData) => {
         if (!authState.creds.me?.id) {
-            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'requestPlaceholderResend' });
         }
         // Guard against an undefined `messageKey.id`. Without this, the lock
         // would acquire on the empty-string id (serializing every
@@ -465,7 +465,7 @@ export const makeMessagesRecvSocket = (config) => {
             throw new Rift('INVALID_ARGUMENT', 'rejectCall needs the call id and the caller jid from the call event', { operation: 'rejectCall' });
         }
         if (!authState.creds.me?.id) {
-            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated');
+            throw new Rift('NOT_AUTHENTICATED', 'Not authenticated', { operation: 'rejectCall' });
         }
         const stanza = {
             tag: 'call',
@@ -1151,7 +1151,7 @@ export const makeMessagesRecvSocket = (config) => {
     }
     function toRequiredBuffer(data) {
         if (data === undefined) {
-            throw new Rift('INVALID_ARGUMENT', 'Invalid buffer', { operation: 'makeMessagesRecvSocket' });
+            throw new Rift('INVALID_STANZA', 'Invalid buffer: a field of the pairing-code notification is missing', { operation: 'requestPairingCode' });
         }
         return data instanceof Buffer ? data : Buffer.from(data);
     }
@@ -1664,7 +1664,7 @@ export const makeMessagesRecvSocket = (config) => {
             const { attrs } = node;
             const [infoChild] = getAllBinaryNodeChildren(node);
             if (!infoChild) {
-                throw new Rift('INVALID_STANZA', 'Missing call info in call node');
+                throw new Rift('INVALID_STANZA', 'Missing call info in call node', { operation: 'receive:call' });
             }
             const status = getCallStatusFromNode(infoChild);
             const callId = infoChild.attrs['call-id'];

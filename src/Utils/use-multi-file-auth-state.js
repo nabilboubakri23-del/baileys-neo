@@ -233,7 +233,7 @@ export const useMultiFileAuthState = async (folder, options = {}) => {
     const folderInfo = await stat(folder).catch(() => { });
     if (folderInfo) {
         if (!folderInfo.isDirectory()) {
-            throw new Rift('AUTH_STATE_CONFLICT', `found something that is not a directory at ${folder}, either delete it or specify a different location`);
+            throw new Rift('AUTH_STATE_CONFLICT', `found something that is not a directory at ${folder}, either delete it or specify a different location`, { operation: 'useMultiFileAuthState' });
         }
     }
     else {

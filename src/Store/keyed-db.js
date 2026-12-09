@@ -123,7 +123,7 @@ export class KeyedDB {
     deleteById(id, assertPresent = true) {
         const value = this.#byId.get(id);
         if (!value) {
-            if (assertPresent) throw new Rift('NOT_FOUND', 'Value not found');
+            if (assertPresent) throw new Rift('NOT_FOUND', 'Value not found', { operation: 'KeyedDB.deleteById' });
             return undefined;
         }
         this.#remove(value);

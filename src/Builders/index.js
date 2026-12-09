@@ -165,13 +165,13 @@ class BaseBuilder {
                 .resize(x, y, image.ResizeFilterType.Lanczos3, mode)
                 .png();
         }
-        throw new Rift('DEPENDENCY_MISSING', 'resize needs sharp or @napi-rs/image. Install one: npm i sharp  or  npm i @napi-rs/image');
+        throw new Rift('DEPENDENCY_MISSING', 'resize needs sharp or @napi-rs/image. Install one: npm i sharp  or  npm i @napi-rs/image', { operation: 'BaseBuilder.resize' });
     }
 
     static async fetchBuffer(url, options = {}, config = {}) {
         try {
             const response = await fetch(url, options);
-            if (!response.ok) throw new Rift('HTTP_ERROR', `HTTP ${response.status}`);
+            if (!response.ok) throw new Rift('HTTP_ERROR', `HTTP ${response.status}`, { operation: 'BaseBuilder.fetchBuffer' });
             return Buffer.from(await response.arrayBuffer());
         } catch (error) {
             if (config.silent) return Buffer.alloc(0);

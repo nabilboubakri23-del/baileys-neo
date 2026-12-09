@@ -56,7 +56,7 @@ const loadDriver = async (logger) => {
     }
     catch (cause) {
         // Baileys-Neo (NABIL): name the running version and the exact fix
-        throw Object.assign(new Rift('DEPENDENCY_MISSING', `No SQLite driver found on Node ${process.versions.node}. node:sqlite needs Node >= 22.13; on older versions run "npm install better-sqlite3", or use Bun.`), { cause });
+        throw Object.assign(new Rift('DEPENDENCY_MISSING', `No SQLite driver found on Node ${process.versions.node}. node:sqlite needs Node >= 22.13; on older versions run "npm install better-sqlite3", or use Bun.`, { operation: 'useSqliteAuthState' }), { cause });
     }
 };
 

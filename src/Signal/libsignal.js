@@ -36,9 +36,9 @@ const SENDER_KEY_GROUP_ID = /^(?:\d+(?:-\d+)?@g\.us|(?:status|\d+)@broadcast)$/;
  */
 function normalizeDecryptError(error) {
     if (isSignalError(error, 'DUPLICATE_MESSAGE')) {
-        return new Rift('SIGNAL_SESSION_MISSING', MISSING_KEYS_ERROR_TEXT, { data: { cause: error.message } });
+        return new Rift('SIGNAL_SESSION_MISSING', MISSING_KEYS_ERROR_TEXT, { data: { cause: error.message }, operation: 'signalRepository.decryptMessage' });
     }
-    return error instanceof Error ? error : new Rift('DECRYPTION_FAILED', String(error));
+    return error instanceof Error ? error : new Rift('DECRYPTION_FAILED', String(error), { operation: 'signalRepository.decryptMessage' });
 }
 function toStoredSession(session) {
     return toLegacyRow(session);
@@ -111,15 +111,15 @@ export function makeLibSignalRepository(auth, logger, pnToLIDFunc) {
         async processSenderKeyDistributionMessage({ item, authorJid }) {
             const { groupId, axolotlSenderKeyDistributionMessage: distribution } = item;
             if (!groupId) {
-                throw new Rift('INVALID_ARGUMENT', 'Group ID is required for sender key distribution message', { operation: 'processSenderKeyDistributionMessage' });
+                throw new Rift('SIGNAL_INVALID_MESSAGE', 'Group ID is required for sender key distribution message', { operation: 'processSenderKeyDistributionMessage' });
             }
             // groupId comes from the sender and becomes part of a key store id (a file name in
             // useMultiFileAuthState), so only accept well-formed group and broadcast JIDs
             if (!SENDER_KEY_GROUP_ID.test(groupId)) {
-                throw new Rift('INVALID_ARGUMENT', 'Invalid group ID in sender key distribution message', { operation: 'processSenderKeyDistributionMessage' });
+                throw new Rift('SIGNAL_INVALID_MESSAGE', 'Invalid group ID in sender key distribution message', { operation: 'processSenderKeyDistributionMessage' });
             }
             if (!distribution) {
-                throw new Rift('INVALID_ARGUMENT', 'Sender key distribution message is required', { operation: 'processSenderKeyDistributionMessage' });
+                throw new Rift('SIGNAL_INVALID_MESSAGE', 'Sender key distribution message is required', { operation: 'processSenderKeyDistributionMessage' });
             }
             return processSenderKeyDistribution(store, groupId, jidToSignalProtocolAddress(authorJid), distribution, options);
         },

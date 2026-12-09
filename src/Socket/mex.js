@@ -44,5 +44,5 @@ export const executeWMexQuery = async (variables, queryId, dataPath, query, gene
     const action = (dataPath || '').startsWith('xwa2_')
         ? dataPath.substring(5).replace(/_/g, ' ')
         : dataPath?.replace(/_/g, ' ');
-    throw new Rift('UNEXPECTED_RESPONSE', `Failed to ${action}, unexpected response structure.`, { data: result });
+    throw new Rift('UNEXPECTED_RESPONSE', `Failed to ${action}, unexpected response structure.`, { data: result, operation: 'query' });
 };

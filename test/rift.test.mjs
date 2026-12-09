@@ -237,7 +237,31 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 		})
 	}
 	assert.deepEqual(unnamed, [], 'validation errors name their operation or field')
-	ok('validation: operation and field come from the thrower; every library check names them')
+
+	// every Rift the library raises names its operation, a public name (not an internal helper)
+	const { default: ts } = await import('typescript')
+	const INTERNAL = /^(?:append|on|listen|expose|register|validate|download|packHex|packNibble|writeByteLength|writePackedBytes|encodeBinaryNodeInner|invalidMediaUrl|invalidCertificate|make(?!WASocket)\w+Socket)$/
+	const silent = []
+	for (const file of files) {
+		if (/[\\/]Rift[\\/]/.test(file)) continue
+		const text = readFileSync(file, 'utf8')
+		if (!text.includes('new Rift(')) continue
+		const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+		const visit = (node) => {
+			if (ts.isNewExpression(node) && node.expression.getText(sf) === 'Rift') {
+				const opts = node.arguments?.find((arg, i) => i > 0 && ts.isObjectLiteralExpression(arg))
+				const op = opts?.properties.find((p) => p.name?.getText(sf) === 'operation')
+				const spread = opts?.properties.some((p) => ts.isSpreadAssignment(p))
+				const where = `${file}:${sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1}`
+				if (!op && !spread) silent.push(where)
+				else if (op && ts.isPropertyAssignment(op) && ts.isStringLiteral(op.initializer) && INTERNAL.test(op.initializer.text)) silent.push(`${where} (internal name ${op.initializer.text})`)
+			}
+			ts.forEachChild(node, visit)
+		}
+		visit(sf)
+	}
+	assert.deepEqual(silent, [], 'every library error names a public operation')
+	ok('operation and field come from the thrower; every library error names a public operation')
 }
 
 // 10b wrong-category codes fixed: media integrity, rejected media addresses, the Noise handshake
@@ -257,6 +281,13 @@ const boomLike = (message, statusCode, data) => Object.assign(new Error(message)
 	}
 	const noise = readFileSync(new URL('../src/Utils/noise-handler.js', import.meta.url), 'utf8')
 	assert.ok(!/INVALID_ARGUMENT/.test(noise), 'the Noise handshake raises HANDSHAKE_FAILED, not INVALID_ARGUMENT')
+	const { getChatId } = await import('../src/Utils/process-message.js')
+	const chat = (() => { try { getChatId({}) } catch (error) { return error } })()
+	assert.deepEqual([chat.code, chat.operation], ['INVALID_STANZA', 'getChatId'], 'a broken received key is a stanza problem')
+	const signal = readFileSync(new URL('../src/Signal/libsignal.js', import.meta.url), 'utf8')
+	assert.ok(!/INVALID_ARGUMENT/.test(signal), 'received sender key messages raise SIGNAL_INVALID_MESSAGE')
+	const secret = readFileSync(new URL('../src/Utils/message-secret-crypto.js', import.meta.url), 'utf8')
+	assert.ok(!/DECRYPTION_FAILED[^\n]*encrypt(?:Addon|BotMessage)/.test(secret), 'encrypting never raises DECRYPTION_FAILED')
 	ok('categories: media integrity, rejected media addresses and the handshake have their own codes')
 }
 
