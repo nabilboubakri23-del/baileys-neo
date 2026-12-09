@@ -6,7 +6,7 @@ import {
     prepareWAMessageMedia
 } from '../Utils/index.js';
 import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
-import { buildRichContextInfoCore, quotedContext, tableRowsFromMetadata } from '../Utils/rich-message-core.js';
+import { buildRichContextInfoCore, buildRichResponseEnvelope, quotedContext, tableRowsFromMetadata } from '../Utils/rich-message-core.js';
 
 const BUILDER_VERSION = '4.5';
 
@@ -922,7 +922,7 @@ class AIRich extends BaseBuilder {
             ]
             : [...this._sections];
 
-        return {
+        return buildRichResponseEnvelope({
             messageContextInfo: {
                 deviceListMetadata: {},
                 deviceListMetadataVersion: 2,
@@ -931,22 +931,15 @@ class AIRich extends BaseBuilder {
                     richResponseSourcesMetadata: { sources: this._richResponseSources }
                 }
             },
-            ...this._extraPayload,
-            botForwardedMessage: {
-                message: {
-                    richResponseMessage: {
-                        messageType: 1,
-                        submessages: includesSubmessages ? this._submessages : [],
-                        unifiedResponse: {
-                            data: includesUnifiedResponse
-                                ? Buffer.from(JSON.stringify({ response_id: crypto.randomUUID(), sections })).toString('base64')
-                                : ''
-                        },
-                        contextInfo: { ...contextInfo, ...this._contextInfo }
-                    }
-                }
-            }
-        };
+            extraPayload: this._extraPayload,
+            submessages: includesSubmessages ? this._submessages : [],
+            unifiedResponse: {
+                data: includesUnifiedResponse
+                    ? Buffer.from(JSON.stringify({ response_id: crypto.randomUUID(), sections })).toString('base64')
+                    : ''
+            },
+            contextInfo: { ...contextInfo, ...this._contextInfo }
+        });
     }
 
     async send(jid, { forwarded, includesUnifiedResponse, includesSubmessages, ...options } = {}) {

@@ -50,4 +50,30 @@ const tableRowsFromMetadata = (rows) => rows.map((row) => ({
     ...(row.is_header ? { isHeading: true } : {})
 }));
 
-export { RICH_CONTEXT_PROFILES, buildRichContextInfoCore, quotedContext, tableRowsFromMetadata };
+/**
+ * Build the stable rich-response envelope shared by legacy, V2 and AIRich paths.
+ * The helper only owns the envelope; callers continue to own their payload values.
+ */
+const buildRichResponseEnvelope = ({
+    submessages = [],
+    contextInfo,
+    unifiedResponse,
+    messageType = 1,
+    messageContextInfo,
+    extraPayload = {}
+} = {}) => ({
+    ...extraPayload,
+    ...(messageContextInfo ? { messageContextInfo } : {}),
+    botForwardedMessage: {
+        message: {
+            richResponseMessage: {
+                messageType,
+                submessages,
+                ...(unifiedResponse ? { unifiedResponse } : {}),
+                contextInfo
+            }
+        }
+    }
+});
+
+export { RICH_CONTEXT_PROFILES, buildRichContextInfoCore, buildRichResponseEnvelope, quotedContext, tableRowsFromMetadata };

@@ -2,7 +2,7 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import { generateMessageIDV2 } from './generics.js';
-import { buildRichContextInfoCore, tableRowsFromMetadata } from './rich-message-core.js';
+import { buildRichContextInfoCore, buildRichResponseEnvelope, tableRowsFromMetadata } from './rich-message-core.js';
 import { randomBytes, randomUUID } from 'crypto';
 
 const JS_KEYWORDS = new Set([
@@ -192,9 +192,7 @@ const tokenizeCodeV2 = (code, language = 'javascript') => {
 const buildRichContextInfo = (quoted) => buildRichContextInfoCore(quoted, { profile: 'legacy' });
 
 const buildBotForwardedMessage = (submessages, contextInfo, unifiedResponse) => {
-    const richResponse = { messageType: 1, submessages, contextInfo };
-    if (unifiedResponse) richResponse.unifiedResponse = unifiedResponse;
-    return { botForwardedMessage: { message: { richResponseMessage: richResponse } } };
+    return buildRichResponseEnvelope({ submessages, contextInfo, unifiedResponse });
 };
 
 const generateTableContent = (title, headers, rows, quoted, options = {}) => {
@@ -382,10 +380,12 @@ const generateTableContentV2 = (table, quoted, options = {}) => {
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     const base64Data = Buffer.from(JSON.stringify({ response_id: randomUUID(), sections })).toString('base64');
     const ctxInfo = buildRichContextInfoCore(quoted, { profile: 'v2', includeBotMessageSharingInfo: true });
-    const content = {
+    const content = buildRichResponseEnvelope({
         messageContextInfo: { threadId: [], deviceListMetadata: { senderKeyIndexes: [], recipientKeyIndexes: [], recipientKeyHash: '', recipientTimestamp: Math.floor(Date.now() / 1000) }, deviceListMetadataVersion: 2, messageSecret: randomBytes(32) },
-        botForwardedMessage: { message: { richResponseMessage: { submessages: [], messageType: 1, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo } } }
-    };
+        submessages: [],
+        unifiedResponse: { data: base64Data },
+        contextInfo: ctxInfo
+    });
     return { message: content, messageId: generateMessageIDV2() };
 };
 
@@ -405,10 +405,12 @@ const generateCodeBlockContentV2 = (code, quoted, options = {}) => {
         includeBotMessageSharingInfo: true,
         extra: { mentionedJid: [], groupMentions: [], statusAttributions: [] }
     });
-    const content = {
+    const content = buildRichResponseEnvelope({
         messageContextInfo: { threadId: [], deviceListMetadata: { senderKeyIndexes: [], recipientKeyIndexes: [], recipientKeyHash: '', recipientTimestamp: Math.floor(Date.now() / 1000) }, deviceListMetadataVersion: 2, messageSecret: randomBytes(32) },
-        botForwardedMessage: { message: { richResponseMessage: { submessages: [], messageType: 1, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo } } }
-    };
+        submessages: [],
+        unifiedResponse: { data: base64Data },
+        contextInfo: ctxInfo
+    });
     return { message: content, messageId: generateMessageIDV2() };
 };
 
@@ -444,7 +446,7 @@ const generateLinkContent = (text, links, quoted, options = {}) => {
         if (proofs.length > 0) botMetadata.verificationMetadata = { proofs: proofs.map(p => ({ version: p.version || 1, useCase: p.useCase || 1, signature: p.signature || '', certificateChain: p.certificateChain || [] })) };
         messageContextInfo.botMetadata = botMetadata;
     }
-    const content = { messageContextInfo, botForwardedMessage: { message: { richResponseMessage: { messageType: 1, submessages, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo } } } };
+    const content = buildRichResponseEnvelope({ messageContextInfo, submessages, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo });
     return { message: content, messageId: generateMessageIDV2() };
 };
 
@@ -478,7 +480,7 @@ const generateLinkContentV2 = (text, links, quoted, options = {}) => {
         includeForwardMetadata: false,
         extra: { isForwarded: true, forwardOrigin: 4 }
     });
-    const content = { messageContextInfo: { threadId: [], messageSecret: randomBytes(32) }, botForwardedMessage: { message: { richResponseMessage: { messageType: 1, submessages, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo } } } };
+    const content = buildRichResponseEnvelope({ messageContextInfo: { threadId: [], messageSecret: randomBytes(32) }, submessages, unifiedResponse: { data: base64Data }, contextInfo: ctxInfo });
     return { message: content, messageId: generateMessageIDV2() };
 };
 
