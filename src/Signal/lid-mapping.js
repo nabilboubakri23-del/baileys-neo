@@ -1,7 +1,10 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { LRUCache } from 'lru-cache';
-import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, isValidMappingJid, jidDecode, jidNormalizedUser, WAJIDDomains } from '../WABinary/index.js';
+import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, isValidMappingJid, jidDecode, jidEncode, jidNormalizedUser, WAJIDDomains } from '../WABinary/index.js';
 const LID_CACHE_TTL = 3 * 24 * 60 * 60 * 1000; // 3 days
+const PRIMARY_DEVICE = 0;
+const HOSTED_DEVICE = 99;
+const encodeMappingJid = (user, server, device) => jidEncode(user, server, device > PRIMARY_DEVICE ? device : undefined);
 export class LIDMappingStore {
     constructor(keys, logger, pnToLIDFunc) {
         this.mappingCache = new LRUCache({
@@ -118,7 +121,7 @@ export class LIDMappingStore {
             }
             // Push the PN device ID to the LID to maintain device separation
             const pnDevice = decoded.device !== undefined ? decoded.device : 0;
-            const deviceSpecificLid = `${normalizedLidUser}${!!pnDevice ? `:${pnDevice}` : ``}@${decoded.server === 'hosted' ? 'hosted.lid' : 'lid'}`;
+            const deviceSpecificLid = encodeMappingJid(normalizedLidUser, decoded.server === 'hosted' ? 'hosted.lid' : 'lid', pnDevice);
             this.logger.trace(`getLIDForPN: ${pn} → ${deviceSpecificLid} (user mapping with device ${pnDevice})`);
             successfulPairs[pn] = { lid: deviceSpecificLid, pn };
             return true;
@@ -187,9 +190,9 @@ export class LIDMappingStore {
                     if (!lidUser)
                         continue;
                     for (const device of usyncFetch[pair.pn]) {
-                        const deviceSpecificLid = `${lidUser}${!!device ? `:${device}` : ``}@${device === 99 ? 'hosted.lid' : 'lid'}`;
+                        const deviceSpecificLid = encodeMappingJid(lidUser, device === HOSTED_DEVICE ? 'hosted.lid' : 'lid', device);
                         this.logger.trace(`getLIDForPN: USYNC success for ${pair.pn} → ${deviceSpecificLid} (user mapping with device ${device})`);
-                        const deviceSpecificPn = `${pnUser}${!!device ? `:${device}` : ``}@${device === 99 ? 'hosted' : 's.whatsapp.net'}`;
+                        const deviceSpecificPn = encodeMappingJid(pnUser, device === HOSTED_DEVICE ? 'hosted' : 's.whatsapp.net', device);
                         successfulPairs[deviceSpecificPn] = { lid: deviceSpecificLid, pn: deviceSpecificPn };
                     }
                 }
@@ -230,7 +233,7 @@ export class LIDMappingStore {
                 return false;
             }
             const lidDevice = decoded.device !== undefined ? decoded.device : 0;
-            const pnJid = `${pnUser}:${lidDevice}@${decoded.domainType === WAJIDDomains.HOSTED_LID ? 'hosted' : 's.whatsapp.net'}`;
+            const pnJid = encodeMappingJid(pnUser, decoded.domainType === WAJIDDomains.HOSTED_LID ? 'hosted' : 's.whatsapp.net', lidDevice);
             this.logger.trace(`Found reverse mapping: ${lid} → ${pnJid}`);
             successfulPairs[lid] = { lid, pn: pnJid };
             return true;
