@@ -4,6 +4,19 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 2.19.2
+
+Released by NABIL (NEO) as a rich-message regression and consistency patch.
+
+### Fixed
+
+- Preserved carousel card `header.subtitle` in the `sendMessage` path so it matches the public `Carousel` builder.
+
+### Added
+
+- Added value-level regression coverage for interactive buttons, raw interactive messages, carousels, AIRich V1/V2, quoted messages, forwarding metadata and `viewOnce` wrappers.
+- Updated the protocol payload catalog for the intentional carousel subtitle field.
+
 ## 2.19.1
 
 Released by NABIL (NEO) as a security patch.
