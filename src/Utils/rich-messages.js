@@ -1,8 +1,7 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Boom } from '@hapi/boom';
-import { proto } from 'protococktail';
-import { generateMessageIDV2 } from './generics.js';
-import { buildRichContextInfoCore, buildRichResponseEnvelope, encodeUnifiedResponse, tableRowsFromMetadata } from './rich-message-core.js';
+import { buildRichContextInfoCore, buildRichResponseEnvelope, tableRowsFromMetadata } from './rich-message-core.js';
+import { buildRich } from './rich-builder.js';
 import { tokenizeCodeCore, CodeHighlightType, JS_KEYWORDS, PYTHON_KEYWORDS, GO_KEYWORDS, LUA_KEYWORDS, BASH_KEYWORDS, LANGUAGE_KEYWORDS } from './code-tokenizer.js';
 import { randomBytes } from 'crypto';
 
@@ -58,8 +57,7 @@ const generateTableContent = (title, headers, rows, quoted, options = {}) => {
     if (headerText) submessages.push({ messageType: 2, messageText: headerText });
     submessages.push({ messageType: 4, tableMetadata: { title, rows: tableRows } });
     if (footer) submessages.push({ messageType: 2, messageText: footer });
-    const ctxInfo = buildRichContextInfo(quoted);
-    return { message: buildBotForwardedMessage(submessages, ctxInfo), messageId: generateMessageIDV2() };
+    return buildRich({ profile: 'v1', quoted, submessages });
 };
 
 const generateListContent = (title, items, quoted, options = {}) => {
@@ -71,8 +69,7 @@ const generateListContent = (title, items, quoted, options = {}) => {
     if (headerText) submessages.push({ messageType: 2, messageText: headerText });
     submessages.push({ messageType: 4, tableMetadata: { title, rows: tableRows } });
     if (footer) submessages.push({ messageType: 2, messageText: footer });
-    const ctxInfo = buildRichContextInfo(quoted);
-    return { message: buildBotForwardedMessage(submessages, ctxInfo), messageId: generateMessageIDV2() };
+    return buildRich({ profile: 'v1', quoted, submessages });
 };
 
 const generateCodeBlockContent = (code, quoted, options = {}) => {
@@ -82,14 +79,12 @@ const generateCodeBlockContent = (code, quoted, options = {}) => {
     if (title) submessages.push({ messageType: 2, messageText: title });
     submessages.push({ messageType: 5, codeMetadata: { codeLanguage: language, codeBlocks: tokenizeCode(code, language) } });
     if (footer) submessages.push({ messageType: 2, messageText: footer });
-    const ctxInfo = buildRichContextInfo(quoted);
-    return { message: buildBotForwardedMessage(submessages, ctxInfo), messageId: generateMessageIDV2() };
+    return buildRich({ profile: 'v1', quoted, submessages });
 };
 
 const generateRichMessageContent = (submessages, quoted) => {
     assertArray('generateRichMessageContent', 'submessages', submessages);
-    const ctxInfo = buildRichContextInfo(quoted);
-    return { message: buildBotForwardedMessage(submessages, ctxInfo), messageId: generateMessageIDV2() };
+    return buildRich({ profile: 'v1', quoted, submessages });
 };
 
 const generateLatexContent = (quoted, options) => {
@@ -123,11 +118,7 @@ const generateLatexContent = (quoted, options) => {
     if (footer) {
         submessages.push({ messageType: 2, messageText: footer });
     }
-    const ctxInfo = buildRichContextInfo(quoted);
-    return {
-        message: buildBotForwardedMessage(submessages, ctxInfo),
-        messageId: generateMessageIDV2(),
-    };
+    return buildRich({ profile: 'v1', quoted, submessages });
 };
 
 const generateLatexImageContent = async (quoted, options, uploadFn, renderLatexToPng) => {
@@ -162,11 +153,7 @@ const generateLatexImageContent = async (quoted, options, uploadFn, renderLatexT
     if (footer) {
         submessages.push({ messageType: 2, messageText: footer });
     }
-    const ctxInfo = buildRichContextInfo(quoted);
-    return {
-        message: buildBotForwardedMessage(submessages, ctxInfo),
-        messageId: generateMessageIDV2(),
-    };
+    return buildRich({ profile: 'v1', quoted, submessages });
 };
 
 const generateLatexInlineImageContent = async (quoted, options, uploadFn, renderLatexToPng) => {
@@ -200,11 +187,7 @@ const generateLatexInlineImageContent = async (quoted, options, uploadFn, render
     if (footer) {
         submessages.push({ messageType: 2, messageText: footer });
     }
-    const ctxInfo = buildRichContextInfo(quoted);
-    return {
-        message: buildBotForwardedMessage(submessages, ctxInfo),
-        messageId: generateMessageIDV2(),
-    };
+    return buildRich({ profile: 'v1', quoted, submessages });
 };
 
 const toTableMetadataV2 = (arr) => {
@@ -231,15 +214,13 @@ const generateTableContentV2 = (table, quoted, options = {}) => {
     if (text) sections.push({ view_model: { primitive: { text, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     sections.push({ view_model: { primitive: { rows: unified_rows, __typename: 'GenATableUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
-    const unifiedResponse = encodeUnifiedResponse(sections);
-    const ctxInfo = buildRichContextInfoCore(quoted, { profile: 'v2', includeBotMessageSharingInfo: true });
-    const content = buildRichResponseEnvelope({
+    return buildRich({
+        profile: 'v2',
+        quoted,
+        sections,
         messageContextInfo: { threadId: [], deviceListMetadata: { senderKeyIndexes: [], recipientKeyIndexes: [], recipientKeyHash: '', recipientTimestamp: Math.floor(Date.now() / 1000) }, deviceListMetadataVersion: 2, messageSecret: randomBytes(32) },
-        submessages: [],
-        unifiedResponse,
-        contextInfo: ctxInfo
+        submessages: []
     });
-    return { message: content, messageId: generateMessageIDV2() };
 };
 
 const generateCodeBlockContentV2 = (code, quoted, options = {}) => {
@@ -252,25 +233,20 @@ const generateCodeBlockContentV2 = (code, quoted, options = {}) => {
     if (text) sections.push({ view_model: { primitive: { text, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     sections.push({ view_model: { primitive: { language, code_blocks: unified_codeBlock, __typename: 'GenAICodeUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
-    const unifiedResponse = encodeUnifiedResponse(sections);
-    const ctxInfo = buildRichContextInfoCore(quoted, {
+    return buildRich({
         profile: 'v2',
-        includeBotMessageSharingInfo: true,
-        extra: { mentionedJid: [], groupMentions: [], statusAttributions: [] }
-    });
-    const content = buildRichResponseEnvelope({
+        quoted,
+        sections,
+        contextOptions: { extra: { mentionedJid: [], groupMentions: [], statusAttributions: [] } },
         messageContextInfo: { threadId: [], deviceListMetadata: { senderKeyIndexes: [], recipientKeyIndexes: [], recipientKeyHash: '', recipientTimestamp: Math.floor(Date.now() / 1000) }, deviceListMetadataVersion: 2, messageSecret: randomBytes(32) },
-        submessages: [],
-        unifiedResponse,
-        contextInfo: ctxInfo
+        submessages: []
     });
-    return { message: content, messageId: generateMessageIDV2() };
 };
 
 const generateLinkContent = (text, links, quoted, options = {}) => {
     assertText('generateLinkContent', 'text', text);
     assertLinks('generateLinkContent', links);
-    const { footer, botJid = '867051314767696@bot', forwardingScore = 3, citations = [], proofs = [] } = options;
+    const { footer, botJid = '867051314767696@bot', forwardingScore = 1, citations = [], proofs = [] } = options;
     const submessages = [];
     const fullText = footer ? `${text}${footer}` : text;
     submessages.push({ messageType: 2, messageText: fullText });
@@ -282,16 +258,14 @@ const generateLinkContent = (text, links, quoted, options = {}) => {
     });
     sections.push({ view_model: { primitive: { text, inline_entities: inlineEntities, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
-    const unifiedResponse = encodeUnifiedResponse(sections);
-    const ctxInfo = buildRichContextInfoCore(quoted, {
-        profile: 'legacy',
+    const contextOptions = {
         includeBotMessageSharingInfo: true,
         extra: {
             forwardingScore,
             forwardedAiBotMessageInfo: { botJid },
             botMessageSharingInfo: { forwardScore: forwardingScore }
         }
-    });
+    };
     const messageContextInfo = { messageSecret: randomBytes(32) };
     if (citations.length > 0 || proofs.length > 0) {
         const botMetadata = {};
@@ -299,8 +273,7 @@ const generateLinkContent = (text, links, quoted, options = {}) => {
         if (proofs.length > 0) botMetadata.verificationMetadata = { proofs: proofs.map(p => ({ version: p.version || 1, useCase: p.useCase || 1, signature: p.signature || '', certificateChain: p.certificateChain || [] })) };
         messageContextInfo.botMetadata = botMetadata;
     }
-    const content = buildRichResponseEnvelope({ messageContextInfo, submessages, unifiedResponse, contextInfo: ctxInfo });
-    return { message: content, messageId: generateMessageIDV2() };
+    return buildRich({ profile: 'v1', quoted, sections, submessages, messageContextInfo, contextOptions });
 };
 
 const generateLinkContentV2 = (text, links, quoted, options = {}) => {
@@ -327,20 +300,20 @@ const generateLinkContentV2 = (text, links, quoted, options = {}) => {
     });
     sections.push({ view_model: { primitive: { sources: searchSources, search_engine: searchEngine, __typename: 'GenAISearchResultPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
     if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
-    const unifiedResponse = encodeUnifiedResponse(sections);
     // Baileys-Neo (NABIL): stanzaId too, without it the quote does not point at its message
-    const ctxInfo = buildRichContextInfoCore(quoted, {
-        includeForwardMetadata: false,
-        extra: { isForwarded: true, forwardOrigin: 4 }
+    return buildRich({
+        profile: 'v2',
+        quoted,
+        sections,
+        submessages,
+        messageContextInfo: { threadId: [], messageSecret: randomBytes(32) },
+        contextOptions: { extra: { isForwarded: true, forwardOrigin: 4 } }
     });
-    const content = buildRichResponseEnvelope({ messageContextInfo: { threadId: [], messageSecret: randomBytes(32) }, submessages, unifiedResponse, contextInfo: ctxInfo });
-    return { message: content, messageId: generateMessageIDV2() };
 };
 
 const generateUnifiedResponseContent = (quoted, captured) => {
     if (!captured?.unifiedResponse?.data) fail('generateUnifiedResponseContent', 'captured must come from captureUnifiedResponse (it returned null: the message was not a unified response)');
-    const ctxInfo = buildRichContextInfo(quoted);
-    return { message: buildBotForwardedMessage(captured.submessages, ctxInfo, captured.unifiedResponse), messageId: generateMessageIDV2() };
+    return buildRich({ profile: 'v1', quoted, submessages: captured.submessages, unifiedResponse: captured.unifiedResponse });
 };
 
 const captureUnifiedResponse = (msg) => {
