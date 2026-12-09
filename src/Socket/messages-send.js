@@ -1457,16 +1457,16 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                         processedContent = await messageBuilders.handlePayment(content, quoted);
                         break;
                     case 'PRODUCT':
-                        processedContent = await messageBuilders.handleProduct(content, jid, quoted);
+                        processedContent = await messageBuilders.handleProduct(content, jid);
                         break;
                     case 'INTERACTIVE_BUTTONS':
-                        processedContent = await messageBuilders.handleInteractiveButtons(content, jid, quoted);
+                        processedContent = await messageBuilders.handleInteractiveButtons(content, jid);
                         break;
                     case 'CAROUSEL':
-                        processedContent = await messageBuilders.handleCarousel(content, jid, quoted);
+                        processedContent = await messageBuilders.handleCarousel(content, jid);
                         break;
                     case 'INTERACTIVE':
-                        processedContent = await messageBuilders.handleInteractive(content, jid, quoted);
+                        processedContent = await messageBuilders.handleInteractive(content, jid);
                         break;
                     case 'ALBUM':
                         return await messageBuilders.handleAlbum(content, jid, quoted);
