@@ -4,6 +4,15 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## Unreleased
+
+### Changed
+
+- Collapsed the three code tokenizers (`tokenizeCode`, `tokenizeCodeV2` and `AIRich.tokenizer`) into one implementation, `src/Utils/code-tokenizer.js`, chosen by a version flag. The keyword tables, highlight values, token merge rule and argument checks now live in one place instead of three.
+- The `legacy` line scanner stays a strategy inside that module: its output differs from the stream scanner by design and it is public API, so forcing it through the stream scanner would have changed `tokenizeCode` results.
+- `AIRich.tokenizer` still scans a non-string argument as empty instead of throwing, exactly as before. No public name, return shape or payload changed.
+- Added `test/code-tokenizer-parity.test.mjs`, which pins all three tokenizers against a baseline captured before the unification: 144 cases across 8 language settings.
+
 ## 2.19.5
 
 Released by NABIL (NEO) as the project identity and versioning consistency patch.

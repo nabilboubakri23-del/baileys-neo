@@ -3,52 +3,9 @@ import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import { generateMessageIDV2 } from './generics.js';
 import { buildRichContextInfoCore, buildRichResponseEnvelope, tableRowsFromMetadata } from './rich-message-core.js';
+import { tokenizeCodeCore, CodeHighlightType, JS_KEYWORDS, PYTHON_KEYWORDS, GO_KEYWORDS, LUA_KEYWORDS, BASH_KEYWORDS, LANGUAGE_KEYWORDS } from './code-tokenizer.js';
 import { randomBytes, randomUUID } from 'crypto';
 
-const JS_KEYWORDS = new Set([
-    'import', 'export', 'from', 'default', 'as', 'const', 'let', 'var',
-    'function', 'class', 'extends', 'new', 'return', 'if', 'else', 'for',
-    'while', 'do', 'switch', 'case', 'break', 'continue', 'try', 'catch',
-    'finally', 'throw', 'async', 'await', 'yield', 'typeof', 'instanceof',
-    'in', 'of', 'delete', 'void', 'true', 'false', 'null', 'undefined',
-    'NaN', 'Infinity', 'this', 'super', 'static', 'get', 'set', 'debugger', 'with'
-]);
-
-const PYTHON_KEYWORDS = new Set([
-    'import', 'from', 'as', 'def', 'class', 'return', 'if', 'elif', 'else',
-    'for', 'while', 'break', 'continue', 'try', 'except', 'finally', 'raise',
-    'with', 'yield', 'lambda', 'pass', 'del', 'global', 'nonlocal', 'assert',
-    'True', 'False', 'None', 'and', 'or', 'not', 'in', 'is', 'async', 'await', 'self', 'print'
-]);
-
-const GO_KEYWORDS = new Set([
-    'func', 'package', 'import', 'return', 'if', 'else', 'for', 'switch',
-    'case', 'break', 'continue', 'type', 'struct', 'interface', 'map', 'chan',
-    'go', 'defer', 'const', 'var', 'range', 'true', 'false', 'nil', 'select',
-    'default', 'fallthrough'
-]);
-
-const LUA_KEYWORDS = new Set([
-    'and', 'break', 'do', 'else', 'elseif', 'end', 'false', 'for', 'function',
-    'goto', 'if', 'in', 'local', 'nil', 'not', 'or', 'repeat', 'return',
-    'then', 'true', 'until', 'while'
-]);
-
-const BASH_KEYWORDS = new Set([
-    'if', 'then', 'else', 'elif', 'fi', 'for', 'while', 'do', 'done',
-    'case', 'esac', 'function', 'return', 'exit', 'source', '.', 'export',
-    'local', 'readonly', 'unset', 'declare', 'typeset', 'alias', 'unalias',
-    'trap', 'break', 'continue', 'shift', 'wait', 'eval', 'exec', 'let',
-    'select', 'in', 'until', 'time', '[[', ']]'
-]);
-
-const LANGUAGE_KEYWORDS = {
-    javascript: JS_KEYWORDS, typescript: JS_KEYWORDS, js: JS_KEYWORDS, ts: JS_KEYWORDS,
-    python: PYTHON_KEYWORDS, py: PYTHON_KEYWORDS,
-    go: GO_KEYWORDS, golang: GO_KEYWORDS,
-    lua: LUA_KEYWORDS,
-    bash: BASH_KEYWORDS, sh: BASH_KEYWORDS, shell: BASH_KEYWORDS
-};
 
 // Baileys-Neo (NABIL): argument checks, so a wrong call fails with a 400 naming the argument
 // instead of a TypeError inside a generator
@@ -79,115 +36,11 @@ const assertLinks = (fn, links) => {
     });
 };
 
-const CodeHighlightType = { DEFAULT: 0, KEYWORD: 1, METHOD: 2, STRING: 3, NUMBER: 4, COMMENT: 5 };
 const RichSubMessageType = { UNKNOWN: 0, GRID_IMAGE: 1, TEXT: 2, INLINE_IMAGE: 3, TABLE: 4, CODE: 5, DYNAMIC: 6, MAP: 7, LATEX: 8, CONTENT_ITEMS: 9 };
-const HIGHLIGHT_TYPE_MAP = { 0: 'DEFAULT', 1: 'KEYWORD', 2: 'METHOD', 3: 'STR', 4: 'NUMBER', 5: 'COMMENT' };
 
-const tokenizeCode = (codeStr, language = 'javascript') => {
-    assertText('tokenizeCode', 'code', codeStr);
-    const keywords = LANGUAGE_KEYWORDS[language] || JS_KEYWORDS;
-    const blocks = [];
-    const lines = codeStr.split('\n');
-    for (let li = 0; li < lines.length; li++) {
-        const line = lines[li];
-        const isLast = li === lines.length - 1;
-        const nl = isLast ? '' : '\n';
-        if (!line.trim()) {
-            blocks.push({ highlightType: CodeHighlightType.DEFAULT, codeContent: line + nl });
-            continue;
-        }
-        if (line.trim().startsWith('//') || line.trim().startsWith('#')) {
-            blocks.push({ highlightType: CodeHighlightType.COMMENT, codeContent: line + nl });
-            continue;
-        }
-        const regex = /(\/\/.*$|#.*$)|(["'`](?:[^"'`\\]|\\.)*["'`])|(\b\d+(?:\.\d+)?\b)|(\b[a-zA-Z_$][\w$]*\b)|([^\s\w$"'`]+)|(\s+)/g;
-        let match;
-        const tokens = [];
-        while ((match = regex.exec(line)) !== null) {
-            const val = match[0];
-            if (match[1]) tokens.push({ highlightType: CodeHighlightType.COMMENT, codeContent: val });
-            else if (match[2]) tokens.push({ highlightType: CodeHighlightType.STRING, codeContent: val });
-            else if (match[3]) tokens.push({ highlightType: CodeHighlightType.NUMBER, codeContent: val });
-            else if (match[4]) {
-                if (keywords.has(val)) tokens.push({ highlightType: CodeHighlightType.KEYWORD, codeContent: val });
-                else {
-                    const after = line.slice(regex.lastIndex).trimStart();
-                    if (after.startsWith('(')) tokens.push({ highlightType: CodeHighlightType.METHOD, codeContent: val });
-                    else tokens.push({ highlightType: CodeHighlightType.DEFAULT, codeContent: val });
-                }
-            } else tokens.push({ highlightType: CodeHighlightType.DEFAULT, codeContent: val });
-        }
-        if (tokens.length === 0) { blocks.push({ highlightType: CodeHighlightType.DEFAULT, codeContent: line + nl }); continue; }
-        const merged = [];
-        for (const t of tokens) {
-            const prev = merged.length > 0 ? merged[merged.length - 1] : undefined;
-            if (prev && prev.highlightType === t.highlightType) { prev.codeContent += t.codeContent; }
-            else merged.push({ ...t });
-        }
-        if (merged.length > 0) merged[merged.length - 1].codeContent += nl;
-        blocks.push(...merged);
-    }
-    return blocks;
-};
-
-const tokenizeCodeV2 = (code, language = 'javascript') => {
-    assertText('tokenizeCodeV2', 'code', code);
-    const keywords = LANGUAGE_KEYWORDS[language] || JS_KEYWORDS;
-    const tokens = [];
-    let i = 0;
-    const n = code.length;
-    const push = (codeContent, highlightType) => {
-        if (!codeContent) return;
-        const last = tokens[tokens.length - 1];
-        if (last && last.highlightType === highlightType) last.codeContent += codeContent;
-        else tokens.push({ codeContent, highlightType });
-    };
-    const isWordStart = (c) => /[a-zA-Z_$]/.test(c);
-    const isWord = (c) => /[a-zA-Z0-9_$]/.test(c);
-    const isNum = (c) => /[0-9]/.test(c);
-    while (i < n) {
-        const c = code[i];
-        if (c === '\n' || c === '\t' || c === ' ' || /\s/.test(c)) {
-            let s = i; while (i < n && /\s/.test(code[i])) i++;
-            push(code.slice(s, i), 0); continue;
-        }
-        if (c === '/' && code[i + 1] === '/') {
-            let s = i; i += 2; while (i < n && code[i] !== '\n') i++;
-            push(code.slice(s, i), 5); continue;
-        }
-        if (c === '/' && code[i + 1] === '*') {
-            let s = i; i += 2;
-            while (i < n - 1 && !(code[i] === '*' && code[i + 1] === '/')) i++;
-            i += 2; push(code.slice(s, i), 5); continue;
-        }
-        if ((c === '#') && (language === 'python' || language === 'py' || language === 'bash' || language === 'sh' || language === 'shell')) {
-            let s = i; i++; while (i < n && code[i] !== '\n') i++;
-            push(code.slice(s, i), 5); continue;
-        }
-        if (c === '"' || c === "'" || c === '`') {
-            let s = i; const q = c; i++;
-            while (i < n) { if (code[i] === '\\' && i + 1 < n) i += 2; else if (code[i] === q) { i++; break; } else i++; }
-            push(code.slice(s, i), 3); continue;
-        }
-        if (isNum(c)) {
-            let s = i; while (i < n && /[0-9.xXa-fA-FeEbBoO_]/.test(code[i])) i++;
-            push(code.slice(s, i), 4); continue;
-        }
-        if (isWordStart(c)) {
-            let s = i; while (i < n && isWord(code[i])) i++;
-            const word = code.slice(s, i);
-            let type = 0;
-            if (keywords.has(word)) type = 1;
-            else { let j = i; while (j < n && /\s/.test(code[j])) j++; if (code[j] === '(') type = 2; }
-            push(word, type); continue;
-        }
-        push(c, 0); i++;
-    }
-    return {
-        codeBlock: tokens,
-        unified_codeBlock: tokens.map(t => ({ content: t.codeContent, type: HIGHLIGHT_TYPE_MAP[t.highlightType] || 'DEFAULT' }))
-    };
-};
+// Baileys-Neo (NABIL): the two public tokenizers are profiles of Utils/code-tokenizer.js
+const tokenizeCode = (codeStr, language = 'javascript') => tokenizeCodeCore(codeStr, language, 'legacy');
+const tokenizeCodeV2 = (code, language = 'javascript') => tokenizeCodeCore(code, language, 'v2');
 
 const buildRichContextInfo = (quoted) => buildRichContextInfoCore(quoted, { profile: 'legacy' });
 

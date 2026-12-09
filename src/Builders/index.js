@@ -7,6 +7,7 @@ import {
 } from '../Utils/index.js';
 import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
 import { buildRichContextInfoCore, buildRichResponseEnvelope, quotedContext, tableRowsFromMetadata } from '../Utils/rich-message-core.js';
+import { tokenizeCodeCore } from '../Utils/code-tokenizer.js';
 
 const BUILDER_VERSION = '4.5';
 
@@ -953,80 +954,8 @@ class AIRich extends BaseBuilder {
     }
 
     static tokenizer(code, lang = 'javascript') {
-        const keywordsMap = {
-            javascript: new Set([
-                'break', 'case', 'catch', 'continue', 'debugger', 'delete', 'do', 'else',
-                'finally', 'for', 'function', 'if', 'in', 'instanceof', 'new', 'return',
-                'switch', 'this', 'throw', 'try', 'typeof', 'var', 'void', 'while', 'with',
-                'true', 'false', 'null', 'undefined', 'class', 'const', 'let', 'super',
-                'extends', 'export', 'import', 'yield', 'static', 'constructor', 'async',
-                'await', 'get', 'set'
-            ])
-        };
-        const TYPE_MAP = { 0: 'DEFAULT', 1: 'KEYWORD', 2: 'METHOD', 3: 'STR', 4: 'NUMBER', 5: 'COMMENT' };
-        const keywords = keywordsMap[lang] || new Set();
-        const tokens = [];
-        let i = 0;
-        const push = (content, type) => {
-            if (!content) return;
-            const last = tokens[tokens.length - 1];
-            if (last && last.highlightType === type) last.codeContent += content;
-            else tokens.push({ codeContent: content, highlightType: type });
-        };
-        while (i < code.length) {
-            const c = code[i];
-            if (/\s/.test(c)) {
-                let s = i;
-                while (i < code.length && /\s/.test(code[i])) i++;
-                push(code.slice(s, i), 0);
-                continue;
-            }
-            if (c === '/' && code[i + 1] === '/') {
-                let s = i;
-                i += 2;
-                while (i < code.length && code[i] !== '\n') i++;
-                push(code.slice(s, i), 5);
-                continue;
-            }
-            if (c === '"' || c === "'" || c === '`') {
-                let s = i;
-                const q = c;
-                i++;
-                while (i < code.length) {
-                    if (code[i] === '\\' && i + 1 < code.length) i += 2;
-                    else if (code[i] === q) { i++; break; }
-                    else i++;
-                }
-                push(code.slice(s, i), 3);
-                continue;
-            }
-            if (/[0-9]/.test(c)) {
-                let s = i;
-                while (i < code.length && /[0-9.]/.test(code[i])) i++;
-                push(code.slice(s, i), 4);
-                continue;
-            }
-            if (/[a-zA-Z_$]/.test(c)) {
-                let s = i;
-                while (i < code.length && /[a-zA-Z0-9_$]/.test(code[i])) i++;
-                const word = code.slice(s, i);
-                let type = 0;
-                if (keywords.has(word)) type = 1;
-                else {
-                    let j = i;
-                    while (j < code.length && /\s/.test(code[j])) j++;
-                    if (code[j] === '(') type = 2;
-                }
-                push(word, type);
-                continue;
-            }
-            push(c, 0);
-            i++;
-        }
-        return {
-            codeBlock: tokens,
-            unified_codeBlock: tokens.map((t) => ({ content: t.codeContent, type: TYPE_MAP[t.highlightType] }))
-        };
+        // Baileys-Neo (NABIL): the shared tokenizer in Utils/code-tokenizer.js, builder profile
+        return tokenizeCodeCore(code, lang, 'builder');
     }
 
     static toTableMetadata(arr) {
