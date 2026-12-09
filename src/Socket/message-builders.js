@@ -111,7 +111,9 @@ export class MessageBuilders {
         };
     }
 
-    async handleProduct(content, _jid, _quoted) {
+    // Baileys-Neo (NABIL): these builders take no `quoted` argument. sendPreparedMessage injects the
+    // quoted contextInfo into the content they return, so a quoted parameter was never read.
+    async handleProduct(content, _jid) {
         const {
             title, description, thumbnail, productId, retailerId, url,
             body = '', footer = '', buttons = [],
@@ -162,7 +164,7 @@ export class MessageBuilders {
         };
     }
 
-    async handleInteractive(content, jid, _quoted) {
+    async handleInteractive(content, jid) {
         const {
             title, footer, thumbnail, image, video, document,
             mimetype, fileName, jpegThumbnail,
@@ -260,7 +262,7 @@ export class MessageBuilders {
         return { interactiveMessage };
     }
 
-    async handleInteractiveButtons(content, _jid, _quoted) {
+    async handleInteractiveButtons(content, _jid) {
         const {
             text, caption, title, subtitle, footer,
             interactiveButtons, hasMediaAttachment,
@@ -371,7 +373,7 @@ export class MessageBuilders {
         };
     }
 
-    async handleCarousel(content, _jid, _quoted) {
+    async handleCarousel(content, _jid) {
         const { interactiveMessage } = content;
         const { body, footer, header, carouselMessage, contextInfo } = interactiveMessage;
 

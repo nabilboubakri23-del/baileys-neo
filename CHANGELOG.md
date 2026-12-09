@@ -13,6 +13,10 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 - `AIRich.tokenizer` still scans a non-string argument as empty instead of throwing, exactly as before. No public name, return shape or payload changed.
 - Added `test/code-tokenizer-parity.test.mjs`, which pins all three tokenizers against a baseline captured before the unification: 144 cases across 8 language settings.
 
+### Removed
+
+- Dropped the unused `quoted` parameter from the product, interactive, interactive-buttons and carousel builders. The quoted message is applied by `sendPreparedMessage`, which injects the quoted `contextInfo` into the content those builders return, so the argument was never read. Runtime behaviour and the declared signatures are unchanged.
+
 ## 2.19.5
 
 Released by NABIL (NEO) as the project identity and versioning consistency patch.
