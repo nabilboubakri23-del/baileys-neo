@@ -23,7 +23,7 @@
 | --- | --- |
 | **Interactive messages** | Native flow buttons, lists, carousels, albums, events, polls, payments and products through `sendMessage`. |
 | **Rich** | `Rich.text()`, `Rich.image()`, `Rich.buttons()`, `Rich.carousel()`, `Rich.ai.table()` ...: one validated builder for every message type, sent with `sock.sendMessage`. See the [Rich reference](docs/api/rich.md). |
-| **Rift errors** | Every error has a stable `code`, `retryable` and `retryAfter`, the `jid` and `sessionId` it happened to and the exact `disconnectReason`, with `toString()` and `toJSON()`. Boom-compatible. See [Errors](docs/api/errors.md). |
+| **Rift errors** | Every error has a stable `code`, `retryable` and `retryAfter`, the `jid` and `sessionId` it happened to and the exact `disconnectReason`, with `toString()` and `toJSON()`. Boom-compatible. See [Errors](docs/api/errors.md) and the [Boom adapter](docs/api/errors.md#boom-adapter). |
 | **Plugin Architecture** | `registerPlugin()` adds modules without touching the library, with a clear lifecycle, dependencies, isolation and automatic cleanup. |
 | **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses with `Rich.ai`. |
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
@@ -452,7 +452,7 @@ await sock.sendMessage(jid, Rich.carousel([{ title: 'Card', body: 'One', image: 
 await sock.sendMessage(jid, Rich.ai.table('Plans', ['Plan', 'Price'], [['Pro', '9']]), { quoted: msg })
 ```
 
-`MessageBuilders` (`sock.messageBuilders`), the `Button`, `ButtonV2`, `Carousel` and `AIRich` builders and `sendAdvancedMessage` are deprecated: they keep working in 2.x, warn once, and are removed in v3. See [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
+`MessageBuilders` (`sock.messageBuilders`), the `Button`, `ButtonV2`, `Carousel` and `AIRich` builders and `sendAdvancedMessage` are deprecated: they keep working in 2.x, warn once, and are planned for removal in v4. See [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
 
 ### Message Compatibility Layer (deprecated)
 
@@ -1288,7 +1288,7 @@ Users can be phone-number or LID JIDs; groups get a group mention. Group members
 
 ## Message Builders (Chainable API)
 
-> Deprecated: build these messages with [`Rich`](#rich) (`Rich.buttons`, `Rich.list`, `Rich.carousel`, `Rich.ai`) and send them with `sendMessage`. The builders keep working in 2.x, warn once (`NEO_DEP_BUILDERS`) and are removed in v3; see [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
+> Deprecated: build these messages with [`Rich`](#rich) (`Rich.buttons`, `Rich.list`, `Rich.carousel`, `Rich.ai`) and send them with `sendMessage`. The builders keep working in 2.x, warn once (`NEO_DEP_BUILDERS`) and are planned for removal in v4; see [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
 
 Class-based builder system for interactive messages (Button, ButtonV2, Carousel) and AI Rich Response (AIRich). Available as top-level exports.
 
@@ -1888,7 +1888,7 @@ sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
 | `BAD_GATEWAY` | 502 | Media server failure |
 | `RESTART_REQUIRED` | 515 | Reconnect now (after pairing) |
 
-Code written for Boom keeps working: `error.isBoom`, `error.output.statusCode`, `instanceof Boom` and `Boom.isBoom()`. An error the WhatsApp server returns keeps the server's own code as its status when it is an HTTP code, and `error.data` holds the raw code. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` extend Rift and are still recognised with `instanceof`. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown.
+Code written for Boom keeps working: `error.isBoom`, `error.output.statusCode`, `instanceof Boom` and `Boom.isBoom()`. For ecosystem checks, use `Rift.isBoomError(err)`; see the [Boom adapter](docs/api/errors.md#boom-adapter). An error the WhatsApp server returns keeps the server's own code as its status when it is an HTTP code, and `error.data` holds the raw code. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` extend Rift and are still recognised with `instanceof`. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown.
 
 ---
 

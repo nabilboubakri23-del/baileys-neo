@@ -7,8 +7,8 @@
  * it happened to (`jid`, `sessionId`), why WhatsApp dropped the connection (`disconnectReason`),
  * and a `hint`. It replaces Boom inside the library and stays readable by code written for Boom:
  * `isBoom`, `output.statusCode` and `output.payload` keep working, so `instanceof Boom` and
- * `lastDisconnect.error.output.statusCode` behave as before. Boom's HTTP leftovers (`output.headers`,
- * `reformat`, `typeof`) are gone.
+ * `lastDisconnect.error.output.statusCode` behave as before. Boom's HTTP helpers other than the
+ * response shape (`reformat`, `typeof`) are gone.
  *
  *   throw new Rift('LOGGED_OUT', { jid })
  *   throw new Rift('message: "text" must be a string', { statusCode: 400 })   // Boom-style
@@ -78,7 +78,8 @@ export class Rift extends Error {
         this.isOperational = typeof opts.isOperational === 'boolean' ? opts.isOperational : code !== 'INTERNAL' && code !== 'UNKNOWN';
         /** When it happened (ms since the epoch). */
         this.timestamp = Date.now();
-        Object.defineProperty(this, 'isBoom', { value: true, enumerable: false });
+        /** A plain Boom-compatible marker for code that cannot use instanceof across packages. */
+        this.isBoom = true;
         this.#generic = !named && !(typeof opts.code === 'string' && opts.code);
         for (const field of ['retryable', 'retryAfter', 'hint', 'disconnectReason']) {
             if (opts[field] !== undefined) this.#explicit.add(field);
@@ -98,9 +99,27 @@ export class Rift extends Error {
         this.#generic = false;
     }
 
-    /** Boom compatibility: `{ statusCode, payload }`, without HTTP headers. */
+    /** Response data shared by `toResponse()` and the Boom-compatible `output` getter. */
+    toResponse() {
+        const data = isObject(this.data) ? this.data : {};
+        return {
+            statusCode: this.statusCode,
+            headers: {},
+            payload: {
+                statusCode: this.statusCode,
+                error: this.code,
+                code: this.code,
+                message: this.message,
+                retryable: this.retryable,
+                field: typeof data.field === 'string' ? data.field : undefined,
+                operation: typeof data.operation === 'string' ? data.operation : undefined
+            }
+        };
+    }
+
+    /** Boom compatibility: `{ statusCode, headers, payload }`. */
     get output() {
-        return { statusCode: this.statusCode, payload: { statusCode: this.statusCode, error: this.code, message: this.message } };
+        return this.toResponse();
     }
 
     /** Boom compatibility: a server-side (5xx) error. */
@@ -153,6 +172,11 @@ export class Rift extends Error {
     /** Whether a value is a Rift. */
     static isRift(value) {
         return value instanceof Rift;
+    }
+
+    /** Ecosystem adapter: recognizes Rift errors where a Boom-shaped predicate is expected. */
+    static isBoomError(value) {
+        return Rift.isRift(value);
     }
 
     /**

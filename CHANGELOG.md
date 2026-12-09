@@ -10,6 +10,8 @@ Rift, the library's error. By NABIL (NEO). Designed with Nabil: built on what Bo
 
 ### Added
 - `Rift` (`src/Rift/`): every error has a stable `code` from one catalog (`RIFT_CODES`, 28 codes such as `LOGGED_OUT`, `SESSION_CLOSED`, `CONNECTION_REPLACED`, `RESTART_REQUIRED`, `RATE_LIMITED`, `BAD_REQUEST`), a `statusCode`, a `category`, `retryable` and `retryAfter`, a `hint`, the `jid` and `sessionId` it happened to, the `disconnectReason` when WhatsApp ended the connection, `data`, `cause`, `isOperational` and a `timestamp`.
+- Boom compatibility follow-up: plain `isBoom`, `toResponse()` and the matching `output` shape, plus `Rift.isBoomError()` for adapters that need a Rift predicate.
+- Plugin errors are normalized with `Rift.from()` at the plugin boundary; a foreign error remains available as the Rift `cause`.
 - `error.toString()` (`Rift [LOGGED_OUT 401] ... (jid=..., session=..., reason=..., retryable=false)`), `error.toJSON()` (no stack unless asked, cause summarized), `error.is(...codes)`, `error.withContext()`.
 - `Rift.from(anything)` reads any thrown value (Boom, Node.js network errors, bugs, strings) and never throws; `Rift.shouldReconnect(error)`; `Rift.isRift()`.
 - Socket option `sessionId`: carried by every connection error of that socket.
@@ -19,11 +21,11 @@ Rift, the library's error. By NABIL (NEO). Designed with Nabil: built on what Bo
 
 ### Changed
 - All 394 errors the library created with `new Boom(...)` are now Rifts; `AuthDecryptError` (`DECRYPTION_FAILED`), `AuthFileCorruptError` (`AUTH_STATE_CORRUPT`) and `LTHashMismatchError` (`APP_STATE_MISMATCH`) extend Rift. `library-hardening` now enforces: no `new Boom`, every Rift has a code or a status code.
-- Boom compatibility kept: `instanceof Boom`, `Boom.isBoom(error, status)`, `isBoom`, `output.statusCode` and `output.payload`. `output.payload.error` is now the code instead of an HTTP phrase.
+- Boom compatibility kept: `instanceof Boom`, `Boom.isBoom(error, status)`, plain `isBoom`, `output` / `toResponse()` with stable code and retry fields, and `Rift.isBoomError()` for ecosystem adapters.
 - Types: `lastDisconnect.error` is `Rift | Boom`; the three error classes are declared as Rift subclasses.
 
 ### Removed
-- Boom's HTTP leftovers on library errors: `output.headers`, `reformat()` and `typeof`.
+- Boom's HTTP helpers on library errors: `reformat()` and `typeof`.
 
 ## 2.20.0
 
@@ -49,7 +51,7 @@ Phase 3.8, `Rich`: one way to build a message, built on the unified rich-message
 - `AIRich.tokenizer` still scans a non-string argument as empty instead of throwing, exactly as before. No public name, return shape or payload changed.
 - Added `test/code-tokenizer-parity.test.mjs`, which pins all three tokenizers against a baseline captured before the unification: 144 cases across 8 language settings.
 
-### Deprecated (removed in v3)
+### Deprecated (planned removal in v4)
 - `Button`, `ButtonV2`, `Carousel`, `AIRich`: one `DeprecationWarning` per process, code `NEO_DEP_BUILDERS`.
 - `sock.sendAdvancedMessage`, `sock.messageCompat`: code `NEO_DEP_COMPAT`.
 - `sock.messageBuilders`: marked `@deprecated` in the declarations.

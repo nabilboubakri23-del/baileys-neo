@@ -402,6 +402,8 @@ import { Rift } from '../../src/index.js';
 import type { RiftCode, RiftJSON } from '../../src/index.js';
 const decryptError: Rift = new AuthDecryptError('wrong key');
 void decryptError.output.statusCode;
+const isRiftBoomError: boolean = Rift.isBoomError(decryptError);
+void isRiftBoomError;
 const decryptCode: RiftCode | string = decryptError.code;
 void decryptCode;
 const closed = Rift.from(new Error('x'), { jid: '1@s.whatsapp.net', sessionId: 'bot-1', disconnect: true });

@@ -25,7 +25,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 13 | 0 | 0 |
 | Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat, message types | 50 | 50 | 0 | 0 |
 | Rich | Building every message type | 1 | 1 | 0 | 0 |
-| Errors | Rift: codes, retry advice, account and disconnect reason | 2 | 2 | 0 | 0 |
+| Errors | Rift: codes, retry advice, account and disconnect reason, Boom adapter | 2 | 2 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
 | Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 43 | 0 | 0 |
 | Groups | Groups and communities, LID / phone number pairs | 45 | 45 | 0 | 0 |

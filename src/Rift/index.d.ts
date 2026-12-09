@@ -64,9 +64,23 @@ export declare class Rift<Data = unknown> extends Error {
     isOperational: boolean;
     timestamp: number;
     /** Boom compatibility. */
-    readonly isBoom: true;
-    /** Boom compatibility, without HTTP headers. */
-    readonly output: { statusCode: number; payload: { statusCode: number; error: string; message: string } };
+    isBoom: true;
+    /** Response data shared by `toResponse()` and `output`. */
+    toResponse(): {
+        statusCode: number;
+        headers: Record<string, string>;
+        payload: {
+            statusCode: number;
+            error: string;
+            code: string;
+            message: string;
+            retryable: boolean;
+            field?: string;
+            operation?: string;
+        };
+    };
+    /** Boom compatibility. */
+    readonly output: ReturnType<Rift<Data>['toResponse']>;
     /** Boom compatibility: a 5xx error. */
     readonly isServer: boolean;
     is(...codes: Array<RiftCode | (string & {})>): boolean;
@@ -75,6 +89,7 @@ export declare class Rift<Data = unknown> extends Error {
     toString(): string;
     static readonly CODES: Readonly<Record<RiftCode, RiftCodeEntry>>;
     static isRift(value: unknown): value is Rift;
+    static isBoomError(value: unknown): value is Rift;
     static from(value: unknown, context?: RiftContext): Rift;
     static shouldReconnect(value: unknown): boolean;
 }

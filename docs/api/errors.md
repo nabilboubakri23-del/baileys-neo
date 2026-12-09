@@ -31,10 +31,11 @@ sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
 | `jid` | string? | The account it happened to (the socket's own number, without the device, on connection errors). |
 | `sessionId` | string? | The socket's `sessionId` config option, for processes running several sessions. |
 | `disconnectReason` | string? | Why WhatsApp ended the connection, as a `DisconnectReason` name (`loggedOut`, `connectionReplaced`, `restartRequired` ...). |
-| `data` | any | Extra details: the server node, the field, the server's own code. `null` when there are none. |
+| `data` | unknown | Extra details: the server node, the field, the server's own code. `null` when there are none. |
 | `cause` | any | The error that led to it. |
 | `isOperational` | boolean | `true` for expected conditions (network, account, input); `false` for `INTERNAL` and `UNKNOWN`, which point at a bug. |
 | `timestamp` | number | When it happened (ms since the epoch). |
+| `isBoom` | true | Plain compatibility marker; use `Rift.isBoomError(err)` for the ecosystem adapter. |
 
 ## Methods
 
@@ -46,8 +47,10 @@ sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
 | `error.withContext({ jid, sessionId, disconnect })` | `this` | Adds what is missing; `disconnect: true` names the `DisconnectReason` and turns a generic code into the precise one (a 500 that ends a connection is `BAD_SESSION`). |
 | `error.toJSON({ stack? })` | object | Plain data for logs and APIs: no stack unless asked, the cause summarized as `{ name, message, code }`. `JSON.stringify(error)` uses it. |
 | `error.toString()` | string | `Rift [CODE status] message (jid=..., session=..., reason=..., retryable=...)`. |
+| `error.toResponse()` | object | `{ statusCode, headers, payload }` for HTTP or RPC adapters; the payload includes `code`, `retryable`, and optional `field` / `operation`. |
 | `Rift.from(value, context?)` | `Rift` | Any thrown value as a Rift: a Rift is kept (context added), a Boom or an error with a status code keeps it, Node.js network errors (`ECONNRESET`, `ETIMEDOUT` ...) become `CONNECTION_LOST`, anything else `INTERNAL` with it as the cause. Never throws. |
 | `Rift.isRift(value)` | boolean | Type guard. |
+| `Rift.isBoomError(value)` | boolean | Ecosystem adapter; true for Rift errors. |
 | `Rift.shouldReconnect(value)` | boolean | Whether reconnecting after this error can help. |
 | `Rift.CODES`, `RIFT_CODES` | object | The frozen catalog. |
 
@@ -90,6 +93,20 @@ The socket config option `sessionId` (a string) is carried by every connection e
 
 ## Compatibility with Boom
 
-A Rift keeps what code written for Boom reads: `instanceof Boom`, `Boom.isBoom(error, status)`, `error.isBoom`, `error.output.statusCode` and `error.output.payload` (`{ statusCode, error: code, message }`). `lastDisconnect.error.output.statusCode === DisconnectReason.loggedOut` works as before.
+A Rift keeps what code written for Boom reads: `instanceof Boom`, `Boom.isBoom(error, status)`, `error.isBoom`, `error.output.statusCode` and `error.output.payload`. `lastDisconnect.error.output.statusCode === DisconnectReason.loggedOut` works as before. `error.output` and `error.toResponse()` share `{ statusCode, headers, payload }`, with the stable Rift `code`, retry advice, and optional `field` / `operation` in the payload.
 
-Boom's HTTP leftovers are gone: `output.headers`, `reformat()` and `typeof`. `output.payload.error` is now the code (`LOGGED_OUT`) instead of an HTTP phrase. In TypeScript, `lastDisconnect.error` is `Rift | Boom`; a variable annotated `: Boom` that receives a library error class needs `: Rift` instead.
+Boom's HTTP helpers remain outside the Rift contract. In TypeScript, `lastDisconnect.error` is `Rift | Boom`; a variable annotated `: Boom` that receives a library error class needs `: Rift` instead.
+
+### Boom adapter
+
+`Boom.isBoom(err)` still returns `false` for a Rift because `@hapi/boom` implements that predicate with `instanceof`. Use this one-line replacement:
+
+```js
+const isBoomError = Rift.isBoomError(err)
+```
+
+| Value | `Rift.isRift(value)` | `Rift.isBoomError(value)` |
+| --- | ---: | ---: |
+| Rift | true | true |
+| Boom | false | false |
+| Other error | false | false |
