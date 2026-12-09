@@ -1,10 +1,14 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { LRUCache } from 'lru-cache';
-import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, isValidMappingJid, jidDecode, jidEncode, jidNormalizedUser, WAJIDDomains } from '../WABinary/index.js';
+import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser, WAJIDDomains } from '../WABinary/index.js';
+import { isValidMappingJid } from '../WABinary/jid-utils.js';
 const LID_CACHE_TTL = 3 * 24 * 60 * 60 * 1000; // 3 days
 const PRIMARY_DEVICE = 0;
-const HOSTED_DEVICE = 99;
 const encodeMappingJid = (user, server, device) => jidEncode(user, server, device > PRIMARY_DEVICE ? device : undefined);
+const pnMappingKey = (pnUser, hosted) => hosted ? `${pnUser}@hosted` : pnUser;
+const lidReverseMappingKey = (lidUser, hosted) => hosted ? `${lidUser}@hosted.lid_reverse` : `${lidUser}_reverse`;
+const pnCacheKey = (pnUser, hosted) => `pn:${hosted ? 'hosted:' : ''}${pnUser}`;
+const lidCacheKey = (lidUser, hosted) => `lid:${hosted ? 'hosted:' : ''}${lidUser}`;
 export class LIDMappingStore {
     constructor(keys, logger, pnToLIDFunc) {
         this.mappingCache = new LRUCache({
@@ -23,9 +27,10 @@ export class LIDMappingStore {
             return;
         const validatedPairs = [];
         for (const { lid, pn } of pairs) {
-            const lidIsLid = isLidUser(lid) || isHostedLidUser(lid);
-            const pnIsLid = isLidUser(pn) || isHostedLidUser(pn);
-            if (!isValidMappingJid(lid) || !isValidMappingJid(pn) || lidIsLid === pnIsLid) {
+            const validJids = isValidMappingJid(lid) && isValidMappingJid(pn);
+            const validNormalPair = (isLidUser(lid) && isPnUser(pn)) || (isPnUser(lid) && isLidUser(pn));
+            const validHostedPair = (isHostedLidUser(lid) && isHostedPnUser(pn)) || (isHostedPnUser(lid) && isHostedLidUser(pn));
+            if (!validJids || !(validNormalPair || validHostedPair)) {
                 this.logger.warn(`Invalid LID-PN mapping: ${lid}, ${pn}`);
                 continue;
             }
@@ -33,58 +38,62 @@ export class LIDMappingStore {
             const pnDecoded = jidDecode(pn);
             if (!lidDecoded || !pnDecoded)
                 continue;
-            validatedPairs.push({ pnUser: pnDecoded.user, lidUser: lidDecoded.user });
+            const hosted = isHostedPnUser(pn) === true;
+            validatedPairs.push({ pnUser: pnDecoded.user, lidUser: lidDecoded.user, hosted });
         }
         if (validatedPairs.length === 0)
             return;
         const cacheMissSet = new Set();
         const existingMappings = new Map();
-        for (const { pnUser } of validatedPairs) {
-            const cached = this.mappingCache.get(`pn:${pnUser}`);
+        for (const { pnUser, hosted } of validatedPairs) {
+            const mappingKey = pnMappingKey(pnUser, hosted);
+            const cached = this.mappingCache.get(pnCacheKey(pnUser, hosted));
             if (cached) {
-                existingMappings.set(pnUser, cached);
+                existingMappings.set(mappingKey, cached);
             }
             else {
-                cacheMissSet.add(pnUser);
+                cacheMissSet.add(mappingKey);
             }
         }
         if (cacheMissSet.size > 0) {
             const cacheMisses = [...cacheMissSet];
             this.logger.trace(`Batch fetching ${cacheMisses.length} LID mappings from database`);
             const stored = await this.keys.get('lid-mapping', cacheMisses);
-            for (const pnUser of cacheMisses) {
-                const existingLidUser = stored[pnUser];
+            for (const mappingKey of cacheMisses) {
+                const existingLidUser = stored[mappingKey];
                 if (existingLidUser) {
-                    existingMappings.set(pnUser, existingLidUser);
-                    this.mappingCache.set(`pn:${pnUser}`, existingLidUser);
-                    this.mappingCache.set(`lid:${existingLidUser}`, pnUser);
+                    existingMappings.set(mappingKey, existingLidUser);
+                    const pair = validatedPairs.find(({ pnUser, hosted }) => pnMappingKey(pnUser, hosted) === mappingKey);
+                    this.mappingCache.set(pnCacheKey(pair.pnUser, pair.hosted), existingLidUser);
+                    this.mappingCache.set(lidCacheKey(existingLidUser, pair.hosted), pair.pnUser);
                 }
             }
         }
         const pairMap = {};
-        for (const { pnUser, lidUser } of validatedPairs) {
-            const existingLidUser = existingMappings.get(pnUser);
+        for (const { pnUser, lidUser, hosted } of validatedPairs) {
+            const mappingKey = pnMappingKey(pnUser, hosted);
+            const existingLidUser = existingMappings.get(mappingKey);
             if (existingLidUser === lidUser) {
                 this.logger.debug({ pnUser, lidUser }, 'LID mapping already exists, skipping');
                 continue;
             }
-            pairMap[pnUser] = lidUser;
+            pairMap[mappingKey] = { pnUser, lidUser, hosted };
         }
         if (Object.keys(pairMap).length === 0)
             return;
         this.logger.trace({ pairMap }, `Storing ${Object.keys(pairMap).length} pn mappings`);
         const batchData = {};
-        for (const [pnUser, lidUser] of Object.entries(pairMap)) {
-            batchData[pnUser] = lidUser;
-            batchData[`${lidUser}_reverse`] = pnUser;
+        for (const { pnUser, lidUser, hosted } of Object.values(pairMap)) {
+            batchData[pnMappingKey(pnUser, hosted)] = lidUser;
+            batchData[lidReverseMappingKey(lidUser, hosted)] = pnUser;
         }
         await this.keys.transaction(async () => {
             await this.keys.set({ 'lid-mapping': batchData });
         }, 'lid-mapping');
         // Update cache after successful DB write
-        for (const [pnUser, lidUser] of Object.entries(pairMap)) {
-            this.mappingCache.set(`pn:${pnUser}`, lidUser);
-            this.mappingCache.set(`lid:${lidUser}`, pnUser);
+        for (const { pnUser, lidUser, hosted } of Object.values(pairMap)) {
+            this.mappingCache.set(pnCacheKey(pnUser, hosted), lidUser);
+            this.mappingCache.set(lidCacheKey(lidUser, hosted), pnUser);
         }
     }
     async getLIDForPN(pn) {
@@ -127,13 +136,14 @@ export class LIDMappingStore {
             return true;
         };
         for (const pn of pns) {
-            if (!isValidMappingJid(pn) || isLidUser(pn) || isHostedLidUser(pn))
+            if (!isValidMappingJid(pn) || (!isPnUser(pn) && !isHostedPnUser(pn)))
                 continue;
             const decoded = jidDecode(pn);
             if (!decoded)
                 continue;
             const pnUser = decoded.user;
-            const cached = this.mappingCache.get(`pn:${pnUser}`);
+            const hosted = decoded.server === 'hosted';
+            const cached = this.mappingCache.get(pnCacheKey(pnUser, hosted));
             if (cached && typeof cached === 'string') {
                 if (!addResolvedPair(pn, decoded, cached)) {
                     this.logger.warn(`Invalid entry for ${pn} (pair not resolved)`);
@@ -141,20 +151,20 @@ export class LIDMappingStore {
                 }
                 continue;
             }
-            pending.push({ pn, pnUser, decoded });
+            pending.push({ pn, pnUser, decoded, hosted });
         }
         if (pending.length) {
-            const pnUsers = [...new Set(pending.map(item => item.pnUser))];
+            const pnUsers = [...new Set(pending.map(item => pnMappingKey(item.pnUser, item.hosted)))];
             const stored = await this.keys.get('lid-mapping', pnUsers);
-            for (const pnUser of pnUsers) {
-                const lidUser = stored[pnUser];
+            for (const { pnUser, hosted } of pending) {
+                const lidUser = stored[pnMappingKey(pnUser, hosted)];
                 if (lidUser && typeof lidUser === 'string') {
-                    this.mappingCache.set(`pn:${pnUser}`, lidUser);
-                    this.mappingCache.set(`lid:${lidUser}`, pnUser);
+                    this.mappingCache.set(pnCacheKey(pnUser, hosted), lidUser);
+                    this.mappingCache.set(lidCacheKey(lidUser, hosted), pnUser);
                 }
             }
-            for (const { pn, pnUser, decoded } of pending) {
-                const cached = this.mappingCache.get(`pn:${pnUser}`);
+            for (const { pn, pnUser, decoded, hosted } of pending) {
+                const cached = this.mappingCache.get(pnCacheKey(pnUser, hosted));
                 if (cached && typeof cached === 'string') {
                     if (!addResolvedPair(pn, decoded, cached)) {
                         this.logger.warn(`Invalid entry for ${pn} (pair not resolved)`);
@@ -168,11 +178,12 @@ export class LIDMappingStore {
                     if (isHostedPnUser(normalizedPn)) {
                         normalizedPn = `${pnUser}@s.whatsapp.net`;
                     }
+                    const fetchEntry = { device, server: decoded.server };
                     if (!usyncFetch[normalizedPn]) {
-                        usyncFetch[normalizedPn] = [device];
+                        usyncFetch[normalizedPn] = [fetchEntry];
                     }
                     else {
-                        usyncFetch[normalizedPn]?.push(device);
+                        usyncFetch[normalizedPn]?.push(fetchEntry);
                     }
                 }
             }
@@ -181,6 +192,7 @@ export class LIDMappingStore {
             const result = await this.pnToLIDFunc?.(Object.keys(usyncFetch)); // this function already adds LIDs to mapping
             if (result && result.length > 0) {
                 await this.storeLIDPNMappings(result);
+                const hostedPairs = [];
                 for (const pair of result) {
                     const pnDecoded = jidDecode(pair.pn);
                     const pnUser = pnDecoded?.user;
@@ -189,12 +201,20 @@ export class LIDMappingStore {
                     const lidUser = jidDecode(pair.lid)?.user;
                     if (!lidUser)
                         continue;
-                    for (const device of usyncFetch[pair.pn]) {
-                        const deviceSpecificLid = encodeMappingJid(lidUser, device === HOSTED_DEVICE ? 'hosted.lid' : 'lid', device);
+                    const fetchEntries = usyncFetch[jidNormalizedUser(pair.pn)] || usyncFetch[pair.pn] || [];
+                    for (const { device, server } of fetchEntries) {
+                        const hosted = server === 'hosted';
+                        const deviceSpecificLid = encodeMappingJid(lidUser, hosted ? 'hosted.lid' : 'lid', device);
                         this.logger.trace(`getLIDForPN: USYNC success for ${pair.pn} → ${deviceSpecificLid} (user mapping with device ${device})`);
-                        const deviceSpecificPn = encodeMappingJid(pnUser, device === HOSTED_DEVICE ? 'hosted' : 's.whatsapp.net', device);
+                        const deviceSpecificPn = encodeMappingJid(pnUser, hosted ? 'hosted' : 's.whatsapp.net', device);
                         successfulPairs[deviceSpecificPn] = { lid: deviceSpecificLid, pn: deviceSpecificPn };
+                        if (hosted) {
+                            hostedPairs.push({ pn: `${pnUser}@hosted`, lid: `${lidUser}@hosted.lid` });
+                        }
                     }
+                }
+                if (hostedPairs.length > 0) {
+                    await this.storeLIDPNMappings(hostedPairs);
                 }
             }
             else {
@@ -233,35 +253,37 @@ export class LIDMappingStore {
                 return false;
             }
             const lidDevice = decoded.device !== undefined ? decoded.device : 0;
-            const pnJid = encodeMappingJid(pnUser, decoded.domainType === WAJIDDomains.HOSTED_LID ? 'hosted' : 's.whatsapp.net', lidDevice);
+            const hosted = decoded.domainType === WAJIDDomains.HOSTED_LID;
+            const pnJid = encodeMappingJid(pnUser, hosted ? 'hosted' : 's.whatsapp.net', lidDevice);
             this.logger.trace(`Found reverse mapping: ${lid} → ${pnJid}`);
             successfulPairs[lid] = { lid, pn: pnJid };
             return true;
         };
         for (const lid of lids) {
-            if (!isValidMappingJid(lid) || isPnUser(lid) || isHostedPnUser(lid))
+            if (!isValidMappingJid(lid) || (!isLidUser(lid) && !isHostedLidUser(lid)))
                 continue;
             const decoded = jidDecode(lid);
             if (!decoded)
                 continue;
             const lidUser = decoded.user;
-            const cached = this.mappingCache.get(`lid:${lidUser}`);
+            const hosted = decoded.domainType === WAJIDDomains.HOSTED_LID;
+            const cached = this.mappingCache.get(lidCacheKey(lidUser, hosted));
             if (cached && typeof cached === 'string') {
                 addResolvedPair(lid, decoded, cached);
                 continue;
             }
-            pending.push({ lid, lidUser, decoded });
+            pending.push({ lid, lidUser, decoded, hosted });
         }
         if (pending.length) {
-            const reverseKeys = [...new Set(pending.map(item => `${item.lidUser}_reverse`))];
+            const reverseKeys = [...new Set(pending.map(item => lidReverseMappingKey(item.lidUser, item.hosted)))];
             const stored = await this.keys.get('lid-mapping', reverseKeys);
-            for (const { lid, lidUser, decoded } of pending) {
-                let pnUser = this.mappingCache.get(`lid:${lidUser}`);
+            for (const { lid, lidUser, decoded, hosted } of pending) {
+                let pnUser = this.mappingCache.get(lidCacheKey(lidUser, hosted));
                 if (!pnUser || typeof pnUser !== 'string') {
-                    pnUser = stored[`${lidUser}_reverse`];
+                    pnUser = stored[lidReverseMappingKey(lidUser, hosted)];
                     if (pnUser && typeof pnUser === 'string') {
-                        this.mappingCache.set(`lid:${lidUser}`, pnUser);
-                        this.mappingCache.set(`pn:${pnUser}`, lidUser);
+                        this.mappingCache.set(lidCacheKey(lidUser, hosted), pnUser);
+                        this.mappingCache.set(pnCacheKey(pnUser, hosted), lidUser);
                     }
                 }
                 if (pnUser && typeof pnUser === 'string') {

@@ -32,6 +32,7 @@ export const SUITES = [
 	'rich-message-values',
 	'code-tokenizer-parity',
 	'lid-pn',
+	'lid-mapping-hosted',
 	'packaging',
 	'in-memory-store',
 	'lid-pn-stability',
