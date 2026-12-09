@@ -62,6 +62,7 @@ export interface NeoMessagesSendExtensions {
      */
     sendPreparedMessage: (jid: string, message: proto.IMessage | WAMessage, options?: SendPreparedMessageOptions) => Promise<WAMessage>;
     /** Message builders used by `sendMessage` (also `sendStatusWhatsApp`). */
+    /** @deprecated Internal; removed from the socket in v3. Send `Rich` content with `sendMessage`. */
     messageBuilders: MessageBuilders;
     /** Post a status that mentions users (PN or LID) and groups. */
     sendStatusMentions: (content: StatusMentionContent, jids: string[], options?: StatusMentionOptions) => Promise<WAMessage>;
@@ -82,8 +83,10 @@ export interface NeoMessagesSendExtensions {
     sendUnifiedResponse: (jid: string, quoted: RichQuotedMessage | undefined, captured: CapturedUnifiedResponse) => Promise<RichSendResult>;
     captureUnifiedResponse: typeof captureUnifiedResponse;
     /** Send any message from one spec: { type: 'interactive' | 'list' | 'carousel' | 'poll' | 'image' | ... }. */
+    /** @deprecated Build the content with `Rich` and send it with `sendMessage`; removed in v3. */
     sendAdvancedMessage: MessageCompat['send'];
     /** The compatibility layer behind sendAdvancedMessage: build without sending, register custom types. */
+    /** @deprecated Build the content with `Rich` and send it with `sendMessage`; removed in v3. */
     messageCompat: MessageCompat;
 }
 export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAcks?: Map<string, PendingNewsletterAck>, newsletterServerIds?: LRUCache<string, string>) => Omit<ReturnType<typeof makeNewsletterSocket>, 'refreshMediaConn' | 'getMediaHost' | 'fetchPrivacySettings'> & {

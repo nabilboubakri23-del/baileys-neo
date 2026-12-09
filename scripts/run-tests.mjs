@@ -33,6 +33,7 @@ export const SUITES = [
 	'code-tokenizer-parity',
 	'lid-pn',
 	'packaging',
+	'rich',
 	'in-memory-store',
 	'lid-pn-stability',
 	'newsletter-media',

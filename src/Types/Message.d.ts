@@ -3,6 +3,7 @@ import type { StickerPackContent } from '../Utils/sticker-pack.js';
 import type { InvoiceContent, PaymentInviteContent } from '../Utils/payment-messages.js';
 import type { FlowReplySpec } from '../Utils/flow-replies.js';
 import type { MessageAliasContent } from '../Utils/message-aliases.js';
+import type { AiRichContent } from '../Rich/rich-response.js';
 import { proto } from 'protococktail';
 import type { Readable } from 'stream';
 import type { URL } from 'url';
@@ -609,7 +610,7 @@ export type NeoMessageContent = InteractiveButtonsMessageContent | {
     eventMessage: NeoEventMessage;
 } | {
     pollResultMessage: NeoPollResultMessage;
-} | NeoGroupStatusContent | StickerPackContent | NeoCommerceAndReplyContent;
+} | NeoGroupStatusContent | StickerPackContent | NeoCommerceAndReplyContent | AiRichContent;
 /**
  * Baileys-Neo (NABIL): keep in chat, payment invitation, invoice and interactive replies.
  */

@@ -34,20 +34,21 @@ export const renderMessageDocs = () => {
 		'| --- | --- | --- |',
 		'| `sendMessage` core content | `generateWAMessageContent` | its own relay (stanza attributes) → `relayMessage` |',
 		'| `sendMessage` Neo content | the Neo handler | `sendPreparedMessage` → `relayMessage` |',
-		'| `sendAdvancedMessage` | the spec builder | `sendMessage`, or `sendPreparedMessage` for AI rich |',
+		'| `Rich.*` content | the spec builder (validated types) | `sendMessage` |',
+		'| `sendAdvancedMessage` (deprecated) | the same spec builder | `sendMessage` |',
 		'| AI rich helpers (`sendTable`, `sendList`, ...) | `generate*Content` | `sendPreparedMessage` → `relayMessage` |',
-		'| `Button`, `ButtonV2`, `Carousel`, `AIRich` | the builder | `sendPreparedMessage` → `relayMessage` |',
+		'| `Button`, `ButtonV2`, `Carousel`, `AIRich` (deprecated) | the builder | `sendPreparedMessage` → `relayMessage` |',
 		'| status (`sendMessage([jids])`, `sendStatusMentions`) | `generateWAMessage` | `sendPreparedMessage` → `relayMessage` |',
 		'',
 		'## Message types',
 		'',
 		'`sendMessage` checks these in order and sends the first one the content names. Content that names two types logs a warning (Neo handlers read the other fields themselves, so they do not).',
 		'',
-		'| # | Type | Content key | Kind | Becomes | Also reached by |',
-		'| --- | --- | --- | --- | --- | --- |'
+		'| # | Type | Content key | Kind | Rich | Becomes | Also reached by |',
+		'| --- | --- | --- | --- | --- | --- | --- |'
 	]
 	MESSAGE_TYPES.forEach((entry, index) => {
-		lines.push(`| ${index + 1} | ${entry.type} | ${code(entry.key)} | ${GROUPS[entry.group]} | ${cell(entry.builds)} | ${entry.also.length ? cell(entry.also.join('; ')) : ''} |`)
+		lines.push(`| ${index + 1} | ${entry.type} | ${code(entry.key)} | ${GROUPS[entry.group]} | ${entry.rich ? code(entry.rich) : ''} | ${cell(entry.builds)} | ${entry.also.length ? cell(entry.also.join('; ')) : ''} |`)
 	})
 	lines.push('', '## Modifiers', '', 'Fields that change how any type is sent.', '', '| Modifier | Content key | Effect |', '| --- | --- | --- |')
 	for (const entry of MESSAGE_MODIFIERS) lines.push(`| ${entry.type} | ${code(entry.key)} | ${cell(entry.builds)} |`)

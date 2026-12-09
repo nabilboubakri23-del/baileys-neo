@@ -6,7 +6,25 @@ All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the 
 
 ## Unreleased
 
+Phase 3.8, `Rich`: one way to build a message. By NABIL (NEO). Designed with Nabil: `Rich` builds, `sendMessage` sends, `sendPreparedMessage` sends a message built elsewhere, `relayMessage` stays the protocol layer. Nothing sent to WhatsApp changes.
+
+### Added
+- `Rich`: one synchronous function per message type returning plain `sendMessage` content (`Rich.text`, `Rich.image`, `Rich.document`, `Rich.buttons`, `Rich.list`, `Rich.carousel`, `Rich.poll`, `Rich.location`, ... 41 functions covering the 39 registry types) and `Rich.ai.*` for AI rich responses (table, list, code, link, LaTeX, mixed responses). Mistakes fail with a 400 Boom naming the builder and the field. Reference: `docs/api/rich.md`.
+- `sendMessage` accepts `{ aiRich: { <kind>: fields } }` (what `Rich.ai` returns): the response is built with the quoted message from the send options and sent in one step. New registry type `aiRich`.
+- Each registry entry names its Rich function; `docs/MESSAGES.md` has a Rich column.
+- `test/rich.test.mjs`: every registry type is built by its Rich function; 30 Rich messages send exactly the payloads recorded in `send-paths.json`; validation; deprecation notices.
+- `docs/MIGRATING-TO-RICH.md`: before and after for every deprecated API.
+
 ### Changed
+- One implementation per type: the spec builders moved from `Utils/message-compat.js` to `src/Rich/` (`shared`, `text`, `media`, `interactive`, `cards`, `rich-response`, `specs`); `Rich` and `sendAdvancedMessage` both use them. `buildAdvancedMessage`, `ADVANCED_MESSAGE_TYPES` and `toMediaSource` keep their exports and behaviour.
+- README: Quick Start, TypeScript and the core modules use `Rich`.
+
+### Deprecated (removed in v3)
+- `Button`, `ButtonV2`, `Carousel`, `AIRich`: one `DeprecationWarning` per process, code `NEO_DEP_BUILDERS`.
+- `sock.sendAdvancedMessage`, `sock.messageCompat`: code `NEO_DEP_COMPAT`.
+- `sock.messageBuilders`: marked `@deprecated` in the declarations.
+
+### Changed (rich message core)
 
 - Unified AIRich, V1 and V2 rich-message construction through one internal profile-based builder while preserving v2.x public wrappers and payload behavior.
 - Routed the `unifiedResponse` payload of every rich-response generator through one encoder, `encodeUnifiedResponse` in `src/Utils/rich-message-core.js`, instead of five copies of the base64 JSON document with a fresh response id. Output is byte-identical.

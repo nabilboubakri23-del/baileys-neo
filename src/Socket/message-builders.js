@@ -13,6 +13,7 @@ import {
 import { getUrlInfo } from '../Utils/link-preview.js';
 import { toNativeFlowButtons } from '../Utils/native-flow-buttons.js';
 import { getCarouselCardsWithoutMedia } from '../Utils/interactive-biz.js';
+import { buildAiRichMessage } from '../Rich/rich-response.js';
 import {
     isJidGroup,
     isLidUser,
@@ -63,7 +64,15 @@ export class MessageBuilders {
         if (content.eventMessage) return 'EVENT';
         if (content.pollResultMessage) return 'POLL_RESULT';
         if (content.groupStatusMessage) return 'GROUP_STORY';
+        // Baileys-Neo (NABIL): AI rich responses built by Rich.ai
+        if (content.aiRich) return 'AI_RICH';
         return null;
+    }
+
+    /** Baileys-Neo (NABIL): `Rich.ai` content, built with the quoted message and sent as one step. */
+    async handleAiRich(content, jid, quoted) {
+        const { message, messageId } = buildAiRichMessage(content.aiRich, quoted);
+        return this.sendPreparedMessage(jid, message, { messageId });
     }
 
     async handlePayment(content, quoted) {

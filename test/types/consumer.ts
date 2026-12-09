@@ -2,6 +2,7 @@
 // Baileys-Neo type definitions: compile-only consumer check (`npm run test:types`).
 // Nothing here runs; it proves the public types accept the documented usage.
 import makeWASocket, {
+    Rich,
     AIRich,
     getCarouselCardsWithoutMedia,
     getInteractiveBizType,
@@ -429,3 +430,18 @@ async function preciseTypes(sock: WASocket, msg: WAMessage) {
     void base
 }
 void preciseTypes
+
+// Baileys-Neo (NABIL): Rich builds, sendMessage sends (Phase 3.8)
+async function richTypes(sock: WASocket, jid: string, quoted: WAMessage) {
+    await sock.sendMessage(jid, Rich.text('Salam', { mentions: [jid] }))
+    await sock.sendMessage(jid, Rich.image(Buffer.from(''), { caption: 'Image', viewOnce: true }))
+    await sock.sendMessage(jid, Rich.document('./file.pdf', { fileName: 'file.pdf', mimetype: 'application/pdf' }))
+    await sock.sendMessage(jid, Rich.buttons('Choose', [{ id: 'yes', text: 'Yes' }, { text: 'Site', url: 'https://example.com' }], { footer: 'Neo' }))
+    await sock.sendMessage(jid, Rich.list('Pick', 'Open', [{ title: 'S', rows: [{ id: '.a', title: 'A' }] }]))
+    await sock.sendMessage(jid, Rich.carousel([{ title: 'Card', body: 'One', buttons: [{ text: 'Pick', id: '.pick' }] }]))
+    await sock.sendMessage(jid, Rich.ai.table('Plans', ['Plan', 'Price'], [['Pro', '9']]), { quoted })
+    await sock.sendMessage(jid, Rich.pin(quoted.key, { time: 604800 }))
+    // @ts-expect-error the table rows are arrays
+    Rich.ai.table('Plans', ['Plan'], 'rows')
+}
+void richTypes

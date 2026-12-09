@@ -22,9 +22,9 @@
 | | |
 | --- | --- |
 | **Interactive messages** | Native flow buttons, lists, carousels, albums, events, polls, payments and products through `sendMessage`. |
-| **Message Compatibility Layer** | `sock.sendAdvancedMessage(jid, { type, ... })`: one validated shape for every message type, read back with `parseAdvancedMessage`. |
+| **Rich** | `Rich.text()`, `Rich.image()`, `Rich.buttons()`, `Rich.carousel()`, `Rich.ai.table()` ...: one validated builder for every message type, sent with `sock.sendMessage`. See the [Rich reference](docs/api/rich.md). |
 | **Plugin Architecture** | `registerPlugin()` adds modules without touching the library, with a clear lifecycle, dependencies, isolation and automatic cleanup. |
-| **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses, plus the chainable `AIRich` builder. |
+| **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses with `Rich.ai`. |
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
 | **Socket Health Monitor** | Stalls, latency, ping failures and reconnect storms as one health status with events and snapshots. |
 | **Security** | Encrypted auth states (AES-256-GCM), permission-gated plugins with an allow-list policy, and a documented [security policy](SECURITY.md). |
@@ -39,7 +39,7 @@
 - **Authentication:** [Single File Auth State](#single-file-auth-state) · [Encrypted Auth State](#encrypted-auth-state) · [SQLite Auth State](#sqlite-auth-state)
 - **Media:** [Image Processing](#image-processing) · [FFmpeg](#ffmpeg)
 - **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp) · [Keep in Chat](#keep-in-chat) · [Payment Invitation](#payment-invitation) · [Invoice](#invoice) · [Flow Reply Helpers](#flow-reply-helpers)
-- **Core Modules:** [Message Compatibility Layer](#message-compatibility-layer) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
+- **Core Modules:** [Rich](#rich) · [Message Compatibility Layer](#message-compatibility-layer-deprecated) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
 - **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md) · [Channels](docs/api/channels.md) · [Media](docs/api/media.md) · [Authentication](docs/api/auth.md) · [Database](docs/api/database.md) · [Interactive](docs/api/interactive.md) · [Plugins](docs/api/plugins.md) · [Monitoring](docs/api/monitoring.md) · [Advanced](docs/api/advanced.md) · [Compatibility](docs/api/compatibility.md)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
@@ -85,7 +85,7 @@ npm test
 ## Quick Start
 
 ```js
-import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers } from 'baileys-neo'
+import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers, Rich } from 'baileys-neo'
 import pino from 'pino'
 
 async function start() {
@@ -114,15 +114,10 @@ async function start() {
 
     const text = msg.message.conversation || msg.message.extendedTextMessage?.text || ''
     if (text === '.menu') {
-      await sock.sendAdvancedMessage(msg.key.remoteJid, {
-        type: 'interactive',
-        title: 'Menu',
-        body: 'Choose an option',
-        buttons: [
-          { text: 'Ping', id: '.ping' },
-          { text: 'Website', url: 'https://example.com' }
-        ]
-      }, { quoted: msg })
+      await sock.sendMessage(msg.key.remoteJid, Rich.buttons('Choose an option', [
+        { text: 'Ping', id: '.ping' },
+        { text: 'Website', url: 'https://example.com' }
+      ], { title: 'Menu' }), { quoted: msg })
     }
   })
 }
@@ -137,7 +132,7 @@ start()
 Type definitions ship with the package (`"types": "src/index.d.ts"`); there is nothing extra to install. They cover the whole API: `sendMessage` content and options, the `send*` rich message methods, the builders, the core modules, the store and the auth states.
 
 ```ts
-import makeWASocket, { Button, makeInMemoryStore, useSqliteAuthState, type WAMessage } from 'baileys-neo'
+import makeWASocket, { makeInMemoryStore, Rich, useSqliteAuthState, type WAMessage } from 'baileys-neo'
 
 const { state, saveCreds } = await useSqliteAuthState('./session.db')
 const store = makeInMemoryStore({ maxMessagesPerChat: 500 })
@@ -146,7 +141,7 @@ sock.ev.on('creds.update', saveCreds)
 store.bind(sock.ev)
 
 const sent: WAMessage | undefined = await sock.sendMessage(jid, { text: 'Pick one', spoiler: true })
-await new Button(sock).setBody('Menu').addReply('Ping', '.ping', { icon: 'document' }).send(jid)
+await sock.sendMessage(jid, Rich.buttons('Menu', [{ text: 'Ping', id: '.ping', icon: 'document' }]))
 ```
 
 Use `"module": "nodenext"` (or `"bundler"`) in your `tsconfig.json`.
@@ -440,7 +435,25 @@ sock.ev.on('messages.update', updates => {
 
 Five self-contained modules that sit on top of the socket. Each one is optional, tested on its own, and fully typed.
 
-### Message Compatibility Layer
+### Rich
+
+`Rich` builds every message type; `sock.sendMessage` sends it. Each function is synchronous and returns plain content, validated with a 400 Boom that names the field. The full list is in [docs/api/rich.md](docs/api/rich.md) and [docs/MESSAGES.md](docs/MESSAGES.md).
+
+```js
+import { Rich } from 'baileys-neo'
+
+await sock.sendMessage(jid, Rich.text('Salam'))
+await sock.sendMessage(jid, Rich.image(buffer, { caption: 'Image' }))
+await sock.sendMessage(jid, Rich.document(pdf, { fileName: 'file.pdf', mimetype: 'application/pdf' }))
+await sock.sendMessage(jid, Rich.buttons('Choose an option', [{ id: 'yes', text: 'Yes' }, { id: 'no', text: 'No' }]))
+await sock.sendMessage(jid, Rich.list('Pick one', 'Open', [{ title: 'Plans', rows: [{ id: '.pro', title: 'Pro' }] }]))
+await sock.sendMessage(jid, Rich.carousel([{ title: 'Card', body: 'One', image: buffer, buttons: [{ text: 'Pick', id: '.pick' }] }]))
+await sock.sendMessage(jid, Rich.ai.table('Plans', ['Plan', 'Price'], [['Pro', '9']]), { quoted: msg })
+```
+
+`MessageBuilders` (`sock.messageBuilders`), the `Button`, `ButtonV2`, `Carousel` and `AIRich` builders and `sendAdvancedMessage` are deprecated: they keep working in 2.x, warn once, and are removed in v3. See [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
+
+### Message Compatibility Layer (deprecated)
 
 `sock.sendAdvancedMessage(jid, spec, options)` sends any message from one simple shape. The library validates the spec, builds the right payload (native flow, carousel, poll, vCard, AI rich response, ...) and always resolves to a `WAMessage`.
 
@@ -546,7 +559,7 @@ Status moves `pending` → `initializing` → `ready` → `destroyed`, or to `fa
 - Listeners added with `ctx.on` / `sock.ev.on`, timers from `ctx.setTimeout` / `ctx.setInterval`, and message types from `ctx.registerMessageType` are released when the plugin is destroyed; `ctx.signal` is aborted.
 - An error in any hook or handler, sync or async, is caught, logged with the plugin name and kept in its `errors` (last 20).
 
-**Context**: `ctx.name`, `ctx.logger` (tagged with the plugin name), `ctx.storage` (private `Map`), `ctx.signal`, `ctx.on/off`, timers, `ctx.expose(api)`, `ctx.use(dependency)`, `ctx.registerMessageType(type, build)` for [`sendAdvancedMessage`](#message-compatibility-layer).
+**Context**: `ctx.name`, `ctx.logger` (tagged with the plugin name), `ctx.storage` (private `Map`), `ctx.signal`, `ctx.on/off`, timers, `ctx.expose(api)`, `ctx.use(dependency)`, `ctx.registerMessageType(type, build)` for [`sendAdvancedMessage`](#message-compatibility-layer-deprecated).
 
 **Dependencies**
 
@@ -1274,6 +1287,8 @@ Users can be phone-number or LID JIDs; groups get a group mention. Group members
 
 ## Message Builders (Chainable API)
 
+> Deprecated: build these messages with [`Rich`](#rich) (`Rich.buttons`, `Rich.list`, `Rich.carousel`, `Rich.ai`) and send them with `sendMessage`. The builders keep working in 2.x, warn once (`NEO_DEP_BUILDERS`) and are removed in v3; see [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
+
 Class-based builder system for interactive messages (Button, ButtonV2, Carousel) and AI Rich Response (AIRich). Available as top-level exports.
 
 ```js
@@ -1479,7 +1494,7 @@ await new AIRich(conn)
 
 ## AI Rich Response Messages
 
-Send messages styled like Meta AI -- tables, code blocks, rich text, and links.
+Send messages styled like Meta AI -- tables, code blocks, rich text, and links. With Rich: `sock.sendMessage(jid, Rich.ai.table(title, headers, rows), { quoted })`; the `send*` helpers below send the same responses.
 
 ### Table V1
 

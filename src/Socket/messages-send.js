@@ -1476,6 +1476,8 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                         return await messageBuilders.handlePollResult(content, jid, quoted);
                     case 'GROUP_STORY':
                         return await messageBuilders.handleGroupStory(content, jid, quoted, options);
+                    case 'AI_RICH':
+                        return await messageBuilders.handleAiRich(content, jid, quoted);
                 }
                 processedContent = applyMessageFlags(processedContent, content);
                 return sendPreparedMessage(jid, processedContent, { quoted, content });

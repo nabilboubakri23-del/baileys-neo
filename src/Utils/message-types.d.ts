@@ -12,6 +12,8 @@ export type MessageTypeEntry = {
     readonly builds: string;
     /** Other entry points and aliases that reach it */
     readonly also: readonly string[];
+    /** The `Rich` function that builds this type (message types only). */
+    readonly rich?: string;
 };
 export type MessageTypeDefinition = MessageTypeEntry & {
     readonly group: MessageTypeGroup;

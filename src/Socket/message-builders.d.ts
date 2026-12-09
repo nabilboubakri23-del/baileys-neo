@@ -3,7 +3,7 @@
 import { proto } from 'protococktail';
 import type { AnyMessageContent, GroupMetadata, InteractiveButtonsMessageContent, MessageRelayOptions, NeoCarouselInteractiveMessage, NeoMessageContent, NeoNativeFlowInteractiveMessage, SocketConfig, StatusMentionContent, StatusMentionOptions, WAMediaUploadFunction, WAMessage } from '../Types/index.js';
 /** Content types `sendMessage` hands to the message builders. */
-export type MessageBuilderType = 'PAYMENT' | 'PRODUCT' | 'INTERACTIVE_BUTTONS' | 'CAROUSEL' | 'INTERACTIVE' | 'ALBUM' | 'EVENT' | 'POLL_RESULT' | 'GROUP_STORY';
+export type MessageBuilderType = 'PAYMENT' | 'PRODUCT' | 'INTERACTIVE_BUTTONS' | 'CAROUSEL' | 'INTERACTIVE' | 'ALBUM' | 'EVENT' | 'POLL_RESULT' | 'GROUP_STORY' | 'AI_RICH';
 /** The socket members the builders call. */
 export type MessageBuildersSocket = {
     authState: {
@@ -49,6 +49,8 @@ export declare class MessageBuilders {
     handlePollResult(content: ContentOf<'pollResultMessage'>, jid: string, quoted?: Quoted): Promise<WAMessage>;
     /** Posts a group status; resolves to the relayed message id. */
     /** Resolves to the message id (a WAMessage in v3). */
+    /** `Rich.ai` content, built with the quoted message and sent in one step. */
+    handleAiRich(content: ContentOf<'aiRich'>, jid: string, quoted?: Quoted): Promise<WAMessage>;
     handleGroupStory(content: ContentOf<'groupStatusMessage'>, jid: string, quoted?: Quoted, options?: Record<string, unknown>): Promise<string>;
     /**
      * Post a status and mention users (PN or LID) and groups in it.
