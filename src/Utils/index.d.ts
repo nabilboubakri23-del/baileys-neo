@@ -37,6 +37,7 @@ export * from './reconnect.js';
 export * from './rich-messages.js';
 export * from './sticker-pack.js';
 export * from './sticker-pack-message.js';
+export * from './sticker-helpers.js';
 export * from './media-engine.js';
 export * from './socket-health.js';
 export * from './message-inspector.js';
