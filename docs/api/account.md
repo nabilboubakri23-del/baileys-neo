@@ -56,6 +56,42 @@ The timer new chats start with: `86400`, `604800`, `7776000`, or `0` for off. Th
 
 Both fetch methods return `[]` when called without jids or when the server sends nothing.
 
+## Linked Identity
+
+Resolve a phone number, PN/LID JID, contact object, WhatsApp mention, quoted sender, or message author through one socket method:
+
+```js
+const identity = await sock.resolveIdentity(message) // message author
+
+// A command that replies to a message resolves the quoted sender:
+const quoted = await sock.resolveIdentity(commandMessage)
+
+// Resolve an explicit @mention from the command message:
+const mentioned = await sock.resolveIdentity('@212600000000', commandMessage)
+
+// Resolve a WhatsApp username, or fetch usernames for known JIDs:
+const byUsername = await sock.resolveIdentity('@some_handle')
+const usernameMatches = await sock.findUserByUsername('some_handle')
+const usernames = await sock.fetchContactUsernames(identity.jid)
+
+console.log(identity.id)          // primary JID used by the message (PN or LID)
+console.log(identity.phoneNumber) // e.g. 212600000000@s.whatsapp.net, when known
+console.log(identity.lid)          // e.g. 100000000000@lid
+console.log(identity.username)    // only when WhatsApp attached it to the target
+console.log(identity.mention)     // @212600000000, only when a phone number is known
+console.log(identity.mentionJid)  // JID for sendMessage({ mentions: [...] })
+console.log(identity.name)        // contact name or matching message pushName, when available
+
+await sock.sendMessage(groupJid, {
+  text: 'Hello',
+  mentions: identity.mentionJid ? [identity.mentionJid] : []
+})
+```
+
+The result also includes `jid` (an alias of `id`), `notify`, `verifiedName`, `imgUrl`, `status`, `isContact` (when a username lookup provides it), `source`, and `resolved`. Missing fields remain `undefined`. `findUserId(input, context)` remains available as a backward-compatible helper that returns only `{ phoneNumber, lid }`.
+
+Identity resolution uses WhatsApp-provided identifiers, contact/message metadata, alternate JIDs, and the socket's persistent LID/PN mapping store. The mapping store provides a three-day LRU cache, persistent bidirectional records, batched lookups, in-flight request coalescing, device-ID preservation, Hosted PN/LID support, and PN-to-LID USync lookup. `resolveIdentity('@username')` can resolve a WhatsApp username through the USync contact protocol when WhatsApp returns a match; `findUserByUsername(username, pin?)` exposes that lookup directly, while `fetchContactUsernames(...jids)` retrieves usernames for known JIDs in one request. The result includes `isContact` when the username lookup provides that signal. A LID is opaque: its digits are not a phone number, and WhatsApp does not provide a general reverse network lookup for an unknown LID. If the mapping has not been learned from WhatsApp traffic, history, group metadata, or another supported mapping source, `phoneNumber` remains unavailable. Display names and profile fields are returned only when supplied by message/contact metadata; the resolver never fabricates identity data.
+
 ## Blocklist and business
 
 | Method | Returns | Errors |
