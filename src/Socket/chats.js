@@ -460,11 +460,10 @@ export const makeChatsSocket = (config) => {
         const candidates = [normalizedTarget];
         if (contact) {
             candidates.push(contact.lid, contact.phoneNumber, contact.jid, contact.id);
-        } else if (sourceKind === 'message-author' || sourceKind === 'quoted') {
-            candidates.push(
-                key?.participantAlt, key?.participant, key?.remoteJidAlt,
-                contextInfo?.participantAlt, contextInfo?.participant
-            );
+        } else if (sourceKind === 'message-author') {
+            candidates.push(key?.participantAlt, key?.participant, key?.remoteJidAlt, key?.remoteJid);
+        } else if (sourceKind === 'quoted') {
+            candidates.push(contextInfo?.participantAlt, contextInfo?.participant);
         }
         let phoneNumber;
         let lid;
