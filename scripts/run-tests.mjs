@@ -56,6 +56,7 @@ export const SUITES = [
 	'ios-compat',
 	'group-status',
 	'chat-theme',
+	'hd-poll-helpers',
 	'account-api',
 	'channels-api',
 	'media-api',

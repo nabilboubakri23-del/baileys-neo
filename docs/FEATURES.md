@@ -498,6 +498,22 @@ Reference: [Chat wallpaper and themes](api/chat-theme.md). Tests: `test/chat-the
 
 Exports: `CHAT_THEMES`, `CHAT_THEME_SET`, `toArgb`, `makeChatThemeSocket`.
 
+## HD dual upload and image polls
+
+An HD message is the same picture or video sent twice, the second copy linked to the first with the
+official HD association, so the receiver shows the sharp one. An image poll is a poll whose options
+carry pictures, linked back to the poll with the `MEDIA_POLL` association. These helpers do both in
+one call, compute the option image hashes the protocol expects, and emit an event per send.
+
+Reference: [HD dual upload and image polls](api/hd-poll.md). Tests: `test/hd-poll-helpers.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `sendHDMedia` | utils | Yes | Yes | No | Complete |
+| `sendImagePoll` | utils | Yes | Yes | No | Complete |
+| `buildImagePollContent` | utils | Yes | Yes | No | Complete |
+| `hashPollOptionImage` | utils | Yes | Yes | No | Complete |
+
 ## Channels
 
 Newsletters (channels) and status.

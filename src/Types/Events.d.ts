@@ -110,6 +110,10 @@ export type BaileysEventMap = {
         music?: { songId: string; title: string; author: string };
     };
     'group-status.deleted': { jid: string; id: string; statusId: string };
+    /** HD dual upload and image polls: one event per helper that sent media. */
+    'association.hd.sent': { jid: string; parentKey: proto.IMessageKey; hdKey: proto.IMessageKey; mediaType: 'image' | 'video' };
+    'image-poll.option.sent': { jid: string; pollKey: proto.IMessageKey; optionIndex: number; optionText: string; key: proto.IMessageKey };
+    'image-poll.sent': { jid: string; pollKey: proto.IMessageKey; optionCount: number };
     /** Chat wallpaper and themes: one event per call that changed a chat's theme. */
     'chat-theme.update': {
         jid: string;

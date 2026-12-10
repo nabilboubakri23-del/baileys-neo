@@ -24,10 +24,7 @@ const isObject = (v) => v !== null && typeof v === 'object';
  */
 export const hashPollOptionImage = (optionName, imageFileSha256) => {
 	if (typeof optionName !== 'string' || !optionName.length) {
-		throw new Rift('INVALID_ARGUMENT', 'optionName must be a non-empty string', {
-			operation: 'hashPollOptionImage',
-			field: 'optionName'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'optionName must be a non-empty string', { operation: 'hashPollOptionImage', field: 'optionName' });
 	}
 	const fileSha =
 		Buffer.isBuffer(imageFileSha256)
@@ -36,10 +33,7 @@ export const hashPollOptionImage = (optionName, imageFileSha256) => {
 				? Buffer.from(imageFileSha256)
 				: null;
 	if (!fileSha || fileSha.length !== 32) {
-		throw new Rift('INVALID_ARGUMENT', 'imageFileSha256 must be a 32-byte digest', {
-			operation: 'hashPollOptionImage',
-			field: 'imageFileSha256'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'imageFileSha256 must be a 32-byte digest', { operation: 'hashPollOptionImage', field: 'imageFileSha256' });
 	}
 	const nameHashHex = sha256(Buffer.from(optionName, 'utf8')).toString('hex');
 	return sha256(Buffer.from(nameHashHex + fileSha.toString('base64'), 'utf8'));
@@ -51,26 +45,17 @@ export const hashPollOptionImage = (optionName, imageFileSha256) => {
  */
 export const buildImagePollContent = (spec) => {
 	if (!isObject(spec) || typeof spec.name !== 'string' || !spec.name.trim()) {
-		throw new Rift('INVALID_ARGUMENT', 'buildImagePollContent: name is required', {
-			operation: 'buildImagePollContent',
-			field: 'name'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'buildImagePollContent: name is required', { operation: 'buildImagePollContent', field: 'name' });
 	}
 	if (!Array.isArray(spec.options) || spec.options.length < 2) {
-		throw new Rift('INVALID_ARGUMENT', 'buildImagePollContent: at least 2 options required', {
-			operation: 'buildImagePollContent',
-			field: 'options'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'buildImagePollContent: at least 2 options required', { operation: 'buildImagePollContent', field: 'options' });
 	}
 	const values = [];
 	const optionImageHashes = [];
 	for (let i = 0; i < spec.options.length; i++) {
 		const opt = spec.options[i];
 		if (!isObject(opt) || typeof opt.text !== 'string' || !opt.text.trim()) {
-			throw new Rift('INVALID_ARGUMENT', `option[${i}].text must be a non-empty string`, {
-				operation: 'buildImagePollContent',
-				field: `options[${i}].text`
-			});
+			throw new Rift('INVALID_ARGUMENT', `option[${i}].text must be a non-empty string`, { operation: 'buildImagePollContent', field: `options[${i}].text` });
 		}
 		values.push(opt.text);
 		optionImageHashes.push(hashPollOptionImage(opt.text, opt.imageSha256));
@@ -78,11 +63,7 @@ export const buildImagePollContent = (spec) => {
 	const selectable =
 		typeof spec.selectableCount === 'number' ? spec.selectableCount : 1;
 	if (selectable < 0 || selectable > values.length) {
-		throw new Rift(
-			'INVALID_ARGUMENT',
-			`selectableCount must be between 0 and ${values.length}`,
-			{ operation: 'buildImagePollContent', field: 'selectableCount' }
-		);
+		throw new Rift('INVALID_ARGUMENT', `selectableCount must be between 0 and ${values.length}`, { operation: 'buildImagePollContent', field: 'selectableCount' });
 	}
 	return {
 		poll: {
@@ -104,31 +85,19 @@ export const buildImagePollContent = (spec) => {
  */
 export const sendHDMedia = async (sock, jid, content, options = {}) => {
 	if (!sock?.sendMessage) {
-		throw new Rift('INVALID_ARGUMENT', 'sendHDMedia requires a live socket', {
-			operation: 'sendHDMedia'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'sendHDMedia requires a live socket', { operation: 'sendHDMedia' });
 	}
 	if (!jid || typeof jid !== 'string') {
-		throw new Rift('INVALID_ARGUMENT', 'jid is required', {
-			operation: 'sendHDMedia',
-			field: 'jid'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'jid is required', { operation: 'sendHDMedia', field: 'jid' });
 	}
 	if (!isObject(content)) {
-		throw new Rift('INVALID_ARGUMENT', 'content is required', {
-			operation: 'sendHDMedia',
-			field: 'content'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'content is required', { operation: 'sendHDMedia', field: 'content' });
 	}
 
 	const hasImage = content.image != null;
 	const hasVideo = content.video != null;
 	if (hasImage === hasVideo) {
-		throw new Rift(
-			'INVALID_ARGUMENT',
-			'sendHDMedia: provide exactly one of image or video for the standard copy',
-			{ operation: 'sendHDMedia', field: 'content' }
-		);
+		throw new Rift('INVALID_ARGUMENT', 'sendHDMedia: provide exactly one of image or video for the standard copy', { operation: 'sendHDMedia', field: 'content' });
 	}
 
 	const mediaKey = hasImage ? 'image' : 'video';
@@ -146,10 +115,7 @@ export const sendHDMedia = async (sock, jid, content, options = {}) => {
 
 	const parentKey = parent.key || parent;
 	if (!parentKey?.id) {
-		throw new Rift('INVALID_ARGUMENT', 'parent message key is missing an id', {
-			operation: 'sendHDMedia',
-			field: 'parent'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'parent message key is missing an id', { operation: 'sendHDMedia', field: 'parent' });
 	}
 
 	const hdSource = content.hd != null ? content.hd : content[mediaKey];
@@ -180,37 +146,23 @@ export const sendHDMedia = async (sock, jid, content, options = {}) => {
  */
 export const sendImagePoll = async (sock, jid, spec, options = {}) => {
 	if (!sock?.sendMessage) {
-		throw new Rift('INVALID_ARGUMENT', 'sendImagePoll requires a live socket', {
-			operation: 'sendImagePoll'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'sendImagePoll requires a live socket', { operation: 'sendImagePoll' });
 	}
 	if (!jid || typeof jid !== 'string') {
-		throw new Rift('INVALID_ARGUMENT', 'jid is required', {
-			operation: 'sendImagePoll',
-			field: 'jid'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'jid is required', { operation: 'sendImagePoll', field: 'jid' });
 	}
 	if (!isObject(spec) || !Array.isArray(spec.options) || spec.options.length < 2) {
-		throw new Rift('INVALID_ARGUMENT', 'at least 2 options with text + image are required', {
-			operation: 'sendImagePoll',
-			field: 'options'
-		});
+		throw new Rift('INVALID_ARGUMENT', 'at least 2 options with text + image are required', { operation: 'sendImagePoll', field: 'options' });
 	}
 
 	const prepared = [];
 	for (let i = 0; i < spec.options.length; i++) {
 		const opt = spec.options[i];
 		if (!isObject(opt) || typeof opt.text !== 'string' || !opt.text.trim()) {
-			throw new Rift('INVALID_ARGUMENT', `options[${i}].text is required`, {
-				operation: 'sendImagePoll',
-				field: `options[${i}].text`
-			});
+			throw new Rift('INVALID_ARGUMENT', `options[${i}].text is required`, { operation: 'sendImagePoll', field: `options[${i}].text` });
 		}
 		if (opt.image == null) {
-			throw new Rift('INVALID_ARGUMENT', `options[${i}].image is required`, {
-				operation: 'sendImagePoll',
-				field: `options[${i}].image`
-			});
+			throw new Rift('INVALID_ARGUMENT', `options[${i}].image is required`, { operation: 'sendImagePoll', field: `options[${i}].image` });
 		}
 		let imageSha256 = opt.imageSha256;
 		if (!imageSha256) {
@@ -219,11 +171,7 @@ export const sendImagePoll = async (sock, jid, spec, options = {}) => {
 			} else if (opt.image instanceof Uint8Array) {
 				imageSha256 = createHash('sha256').update(Buffer.from(opt.image)).digest();
 			} else {
-				throw new Rift(
-					'INVALID_ARGUMENT',
-					`options[${i}].imageSha256 is required when image is not a Buffer (e.g. url/stream). Compute file SHA-256 of the raw image bytes.`,
-					{ operation: 'sendImagePoll', field: `options[${i}].imageSha256` }
-				);
+				throw new Rift('INVALID_ARGUMENT', `options[${i}].imageSha256 is required when image is not a Buffer (e.g. url/stream). Compute file SHA-256 of the raw image bytes.`, { operation: 'sendImagePoll', field: `options[${i}].imageSha256` });
 			}
 		}
 		prepared.push({ text: opt.text.trim(), image: opt.image, imageSha256 });
