@@ -491,6 +491,13 @@ export const makeChatsSocket = (config) => {
             throw new Rift('INVALID_JID', `resolveIdentity needs a phone number or LID user jid, got ${target}`, { operation: 'resolveIdentity', field: 'id' });
         }
         const phoneDigits = phoneNumber ? jidDecode(phoneNumber)?.user : undefined;
+        if (!username && key) {
+            const messageAliases = [key.participant, key.participantAlt, key.remoteJid, key.remoteJidAlt]
+                .map(normalizeCandidate).filter(Boolean);
+            if (messageAliases.includes(normalizedTarget)) {
+                username = cleanUsername(key.participantUsername || key.remoteJidUsername);
+            }
+        }
         const addressingMode = source?.key?.addressingMode || context?.key?.addressingMode;
         const mentionJid = addressingMode === 'lid'
             ? lid || normalizedTarget
@@ -504,6 +511,7 @@ export const makeChatsSocket = (config) => {
             id: normalizedTarget,
             jid: normalizedTarget,
             phoneNumber,
+            number: phoneDigits,
             lid,
             username,
             mention: phoneDigits ? `@${phoneDigits}` : undefined,
