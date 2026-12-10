@@ -7,11 +7,14 @@ import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
 import {
 	generateWAMessage,
+	ensureCrypto,
 	makeInMemoryStore,
 	makeLtHashGenerator,
 	newLTHashState,
 	proto
 } from '../src/index.js'
+
+await ensureCrypto()
 
 const baselinePath = new URL('../benchmarks/stability-baseline.json', import.meta.url)
 const rounds = 5
