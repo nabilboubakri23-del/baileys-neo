@@ -80,6 +80,7 @@ export async function main(): Promise<void> {
         auth: sqlite.state,
         getMessage: store.getMessage
     })
+    const jid = '212600000000@s.whatsapp.net'
     const identity = await sock.resolveIdentity(jid)
     const identityPhone: string | undefined = identity.phoneNumber
     const identityLid: string | undefined = identity.lid
@@ -102,7 +103,6 @@ export async function main(): Promise<void> {
     })
     store.bind(sock.ev)
 
-    const jid = '212600000000@s.whatsapp.net'
     const recent: WAMessage[] = await store.loadMessages(jid, 20)
     const older = await store.loadMessages(jid, 20, { before: recent[0]?.key })
     const content: proto.IMessage | undefined = await store.getMessage({ remoteJid: jid, id: 'ABC' })

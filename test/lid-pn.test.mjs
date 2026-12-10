@@ -36,7 +36,7 @@ const HOSTED_LID = '100000000044@hosted.lid'
 
 	const metadata = {
 		id: GROUP, subject: 'Neo', owner: ALICE_LID, ownerPn: ALICE, subjectOwner: BOB_LID, subjectOwnerPn: BOB,
-		participants: [{ id: ALICE_LID, phoneNumber: ALICE }, { id: CAROL, lid: CAROL_LID }, { id: '100000000044@lid' }]
+		participants: [{ id: ALICE_LID, phoneNumber: ALICE }, { id: CAROL, lid: CAROL_LID }, { id: '100000000044@lid' }, { id: HOSTED_LID, phoneNumber: HOSTED_PN }]
 	}
 	assert.deepEqual(getGroupMetadataLidPnPairs(metadata), [{ lid: ALICE_LID, pn: ALICE }, { lid: BOB_LID, pn: BOB }, { lid: CAROL_LID, pn: CAROL }, { lid: HOSTED_LID, pn: HOSTED_PN }], 'metadata includes hosted and standard identities')
 	assert.deepEqual(getGroupMetadataLidPnPairs({ participants: [{ id: HOSTED_LID, phoneNumber: HOSTED_PN }] }), [{ lid: HOSTED_LID, pn: HOSTED_PN }], 'hosted participant pairs are collected')

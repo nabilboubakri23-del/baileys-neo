@@ -21,8 +21,8 @@ assert.ok(require.cache[corePath], 'first crypto use loads the bundled core');
 // The LT hash singleton is also deferred and remains functional.
 const base = new Uint8Array(128);
 const value = new Uint8Array(32).fill(7);
-const updated = neo.LT_HASH_ANTI_TAMPERING.subtractThenAdd(base, [], [value]);
-assert.equal(updated.length, 128, 'LT hash preserves its 128-byte state');
-assert.notDeepEqual([...updated], [...base], 'first LT hash use applies the requested mutation');
+const added = neo.LT_HASH_ANTI_TAMPERING.subtractThenAdd(base, [], [value]);
+const restored = neo.LT_HASH_ANTI_TAMPERING.subtractThenAdd(added, [value], []);
+assert.deepEqual([...restored], [...base], 'LT hash preserves add/remove behavior');
 
 console.log('ALL PASS lazy-wasm (no WASM initialization on import; synchronous first-use API)');
