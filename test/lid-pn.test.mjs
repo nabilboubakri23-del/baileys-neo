@@ -29,6 +29,7 @@ const HOSTED_LID = '100000000044@hosted.lid'
 		null
 	]), [{ lid: ALICE_LID, pn: ALICE }], 'normalized, either order, de-duplicated, invalid dropped')
 	assert.deepEqual(collectLidPnPairs(undefined), [])
+	assert.deepEqual(collectLidPnPairs([{ lid: HOSTED_PN, pn: HOSTED_LID }]), [{ lid: HOSTED_LID, pn: HOSTED_PN }], 'a reversed hosted pair is normalized on its own')
 	assert.deepEqual(collectLidPnPairs([
 		{ lid: '100000000044@hosted.lid', pn: '212644444444@hosted' },
 		{ lid: '212644444444@hosted', pn: '100000000044@hosted.lid' }
@@ -57,6 +58,7 @@ const HOSTED_LID = '100000000044@hosted.lid'
 	assert.deepEqual(getGroupNotificationLidPnPairs({ tag: 'notification', attrs: { participant: HOSTED_LID, participant_pn: HOSTED_PN } }), [{ lid: HOSTED_LID, pn: HOSTED_PN }], 'hosted notification pairs are collected')
 	assert.deepEqual(getGroupNotificationLidPnPairs({ tag: 'notification' }), [])
 	assert.deepEqual(parseGroupParticipant({ attrs: { jid: HOSTED_LID, phone_number: HOSTED_PN, participant_username: 'hosted_user' } }), { id: HOSTED_LID, phoneNumber: HOSTED_PN, lid: undefined, username: 'hosted_user', admin: null }, 'hosted participant parser preserves identifiers and username')
+	assert.equal(parseGroupParticipant({ attrs: { jid: HOSTED_LID, phone_number: ALICE } }).phoneNumber, undefined, 'cross-domain PN/LID pairs are not trusted')
 	assert.deepEqual(parseGroupParticipant({ attrs: { jid: HOSTED_LID, phone_number: HOSTED_PN, participant_username: 'hosted_user' } }), { id: HOSTED_LID, phoneNumber: HOSTED_PN, lid: undefined, username: 'hosted_user', admin: null }, 'hosted participant parser preserves identifiers and username')
 	ok('pairs from candidates, group metadata and group notifications')
 }
