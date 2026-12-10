@@ -7,7 +7,7 @@ import { Rift } from '../Rift/index.js'
 import { proto } from '#vendor/protococktail'
 import { encryptedStream } from '../Utils/messages-media.js'
 import { isJidGroup, isLidUser, isPnUser, isJidNewsletter } from '../WABinary/index.js'
-import { makeGroupStatusSocket } from './group-status.js'
+import { makeReportSocket } from './report.js'
 
 // ---------------------------------------------------------------------------
 // Built-in WhatsApp chat theme presets (official colorSchemeId values)
@@ -82,7 +82,7 @@ const isPreuploadedWallpaper = (image) =>
  * Sits above Group/Channel Status so every WASocket gets theme APIs.
  */
 export const makeChatThemeSocket = (config) => {
-    const sock = makeGroupStatusSocket(config)
+    const sock = makeReportSocket(config)
     const { ev, relayMessage, waUploadToServer } = sock
     const logger = config.logger
 

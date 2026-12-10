@@ -3,7 +3,7 @@
 
 import type { proto } from '#vendor/protococktail'
 import type { MessageRelayOptions, SocketConfig, WAMediaUpload } from '../Types/index.js'
-import type { makeGroupStatusSocket } from './group-status.js'
+import type { makeReportSocket } from './report.js'
 
 export declare const CHAT_THEMES: readonly [
     'Default-Blue@Minimal',
@@ -60,7 +60,7 @@ export type ChatThemeBatchResult =
     | { jid: string; ok: true; id: string }
     | { jid: string; ok: false; error: unknown }
 
-export declare const makeChatThemeSocket: (config: SocketConfig) => ReturnType<typeof makeGroupStatusSocket> & {
+export declare const makeChatThemeSocket: (config: SocketConfig) => ReturnType<typeof makeReportSocket> & {
     setChatTheme: (
         jid: string,
         theme: string | proto.Message.IChatThemeSetting,
