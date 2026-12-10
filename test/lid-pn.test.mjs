@@ -139,4 +139,45 @@ const HOSTED_LID = '100000000044@hosted.lid'
 	ok('device zero normalization, nonzero device preservation, and unknown mapping behavior')
 }
 
+
+// 7 one-call identity resolution returns the complete known profile
+{
+    const server = createMockServer()
+    const { sock } = server
+    await sock.signalRepository.lidMapping.storeLIDPNMappings([{ lid: ALICE_LID, pn: ALICE }])
+
+    const contact = await sock.resolveIdentity({
+        id: ALICE_LID,
+        username: 'alice_neo',
+        name: 'Alice',
+        notify: 'Alice WA',
+        status: 'Available'
+    })
+    assert.deepEqual(
+        { id: contact.id, phoneNumber: contact.phoneNumber, lid: contact.lid, username: contact.username, name: contact.name, notify: contact.notify, status: contact.status },
+        { id: ALICE_LID, phoneNumber: ALICE, lid: ALICE_LID, username: 'alice_neo', name: 'Alice', notify: 'Alice WA', status: 'Available' }
+    )
+
+    const message = {
+        key: { remoteJid: GROUP, participant: ALICE_LID, participantAlt: ALICE, participantUsername: 'alice_neo' },
+        message: { extendedTextMessage: { text: 'hello' } }
+    }
+    const byUsername = await sock.resolveIdentity('@alice_neo', message)
+    assert.equal(byUsername.phoneNumber, ALICE)
+    assert.equal(byUsername.lid, ALICE_LID)
+    assert.equal(byUsername.username, 'alice_neo')
+    assert.equal(byUsername.source, 'username')
+
+    const byMessage = await sock.resolveIdentity(message)
+    assert.equal(byMessage.phoneNumber, ALICE)
+    assert.equal(byMessage.lid, ALICE_LID)
+    assert.deepEqual(await sock.findUserId(ALICE_LID), { phoneNumber: ALICE, lid: ALICE_LID }, 'legacy findUserId shape remains unchanged')
+
+    const unknown = await sock.resolveIdentity('100000000099@lid')
+    assert.equal(unknown.id, '100000000099@lid')
+    assert.equal(unknown.phoneNumber, undefined, 'unknown counterpart is not fabricated')
+    await server.close()
+    ok('resolveIdentity returns mapped identifiers and available profile metadata')
+}
+
 console.log('ALL PASS lid-pn')
