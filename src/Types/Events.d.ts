@@ -91,6 +91,15 @@ export type BaileysEventMap = {
     'groups.upsert': GroupMetadata[];
     'groups.update': Partial<GroupMetadata>[];
     /** apply an action to participants in a group */
+    /** AI group events: emitted alongside the core group events, and only when an AI bot is involved. */
+    'ai-groups.upsert': GroupMetadata[];
+    'ai-groups.update': Partial<GroupMetadata>[];
+    'ai-groups.participants.update': {
+        id: string;
+        author: string;
+        participants: string[];
+        action: ParticipantAction;
+    };
     'group-participants.update': {
         id: string;
         author: string;

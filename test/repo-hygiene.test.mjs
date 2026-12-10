@@ -62,7 +62,7 @@ assert.deepEqual(unattributed, [], 'every source, test and script names NABIL (N
 const declarations = walk(join(root, 'src')).filter((file) => file.endsWith('.d.ts'))
 const withAny = declarations.filter((file) => /\bany\b/.test(readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`/g, "''")))
 assert.deepEqual(withAny.map((file) => file.slice(root.length)), [], 'no `any` in src type definitions')
-const layers = [['chats', 'makeSocket'], ['groups', 'makeChatsSocket'], ['newsletter', 'makeGroupsSocket'], ['messages-send', 'makeNewsletterSocket'], ['messages-recv', 'makeMessagesSocket'], ['business', 'makeMessagesRecvSocket'], ['communities', 'makeBusinessSocket'], ['index', 'makeCommunitiesSocket']]
+const layers = [['chats', 'makeSocket'], ['groups', 'makeChatsSocket'], ['newsletter', 'makeGroupsSocket'], ['messages-send', 'makeNewsletterSocket'], ['messages-recv', 'makeMessagesSocket'], ['business', 'makeMessagesRecvSocket'], ['communities', 'makeBusinessSocket'], ['aigroups', 'makeCommunitiesSocket'], ['index', 'makeAIGroupsSocket']]
 for (const [layer, parent] of layers) {
 	assert.match(readFileSync(join(root, `src/Socket/${layer}.d.ts`), 'utf8'), new RegExp(`=> (Omit<)?ReturnType<typeof ${parent}>`), `src/Socket/${layer}.d.ts extends ${parent}`)
 }
