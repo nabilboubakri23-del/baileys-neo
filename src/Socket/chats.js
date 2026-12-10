@@ -349,6 +349,27 @@ export const makeChatsSocket = (config) => {
             ]
         });
     };
+    const findUserByUsername = async (username, pin) => {
+        if (typeof username !== 'string' || !username.trim()) {
+            throw new Rift('INVALID_ARGUMENT', 'findUserByUsername: username must be a non-empty string', { operation: 'findUserByUsername', field: 'username' });
+        }
+        const normalizedUsername = username.trim().replace(/^@/, '').toLowerCase();
+        const user = new USyncUser().withUsername(normalizedUsername);
+        if (typeof pin === 'string' && pin.length > 0) user.withUsernameKey(pin);
+        const result = await sock.executeUSyncQuery(new USyncQuery().withContactProtocol().withUser(user));
+        const entry = result?.list?.[0];
+        return entry?.id ? { jid: jidNormalizedUser(entry.id), contact: Boolean(entry.contact) } : null;
+    };
+    const fetchContactUsernames = async (...jids) => {
+        if (jids.length === 0) return [];
+        const query = new USyncQuery().withUsernameProtocol();
+        for (const jid of jids) {
+            assertJid('fetchContactUsernames', jid);
+            query.withUser(new USyncUser().withId(jidNormalizedUser(jid)));
+        }
+        const result = await sock.executeUSyncQuery(query);
+        return result?.list ?? [];
+    };
     const resolveIdentity = makeIdentityResolver({
         signalRepository,
         jidDecode,
@@ -357,6 +378,7 @@ export const makeChatsSocket = (config) => {
         isHostedPnUser,
         isLidUser,
         isHostedLidUser,
+        findUserByUsername,
         Rift
     });
     /** Backward-compatible LID/PN pair resolver. */
@@ -1258,6 +1280,8 @@ export const makeChatsSocket = (config) => {
         updateProfileName,
         resolveIdentity,
         findUserId,
+        findUserByUsername,
+        fetchContactUsernames,
         updateBlockStatus,
         updateDisableLinkPreviewsPrivacy,
         updateCallPrivacy,
