@@ -19,7 +19,7 @@ export const collectLidPnPairs = (candidates) => {
         if (!candidate)
             continue;
         let { lid, pn } = candidate;
-        if (isPnUser(lid) && isLidUser(pn))
+        if ((isPnUser(lid) && isLidUser(pn)) || (isHostedPnUser(lid) && isHostedLidUser(pn)))
             [lid, pn] = [pn, lid];
         const validPair = (isLidUser(lid) && isPnUser(pn)) || (isHostedLidUser(lid) && isHostedPnUser(pn));
         if (!validPair)
