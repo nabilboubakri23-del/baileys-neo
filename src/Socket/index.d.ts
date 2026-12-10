@@ -1,7 +1,7 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { makeGroupStatusSocket } from './group-status.js';
+import { makeChatThemeSocket } from './chat-theme.js';
 import type { SocketStatus, UserFacingSocketConfig } from '../Types/index.js';
-declare const makeWASocket: (config: UserFacingSocketConfig) => Omit<ReturnType<typeof makeGroupStatusSocket>, 'user'> & {
+declare const makeWASocket: (config: UserFacingSocketConfig) => Omit<ReturnType<typeof makeChatThemeSocket>, 'user'> & {
     user: import("../index.js").Contact | undefined;
 } & {
     /** Where the socket is in its life: see `SocketStatus`. */
