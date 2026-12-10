@@ -394,9 +394,9 @@ export const makeChatsSocket = (config) => {
                         const decoded = typeof jid === 'string' ? jidDecode(jid) : undefined;
                         return decoded?.user === digits;
                     });
-                    if (!matched && mentions.length) {
+                    if (!matched) {
                         for (const jid of mentions) {
-                            if (!jid || !isLidUser(jid) && !isHostedLidUser(jid)) continue;
+                            if (!jid || (!isLidUser(jid) && !isHostedLidUser(jid))) continue;
                             const pn = await signalRepository.lidMapping.getPNForLID(jid);
                             if (pn && jidDecode(pn)?.user === digits) {
                                 matched = jid;
@@ -413,9 +413,9 @@ export const makeChatsSocket = (config) => {
                     matched = key.remoteJidAlt || key.remoteJid;
                     username = token;
                 }
-                // A single real WhatsApp mention is unambiguous even when its visible
-                // text is a custom label rather than a phone-number token.
-                if (!matched && mentions.length === 1) matched = mentions[0];
+                // A single mention can identify a custom textual @username, but must
+                // never override an explicit numeric target that did not match it.
+                if (!matched && !digits && mentions.length === 1) matched = mentions[0];
                 if (!matched && digits) {
                     target = `${digits}@s.whatsapp.net`;
                     sourceKind = 'input';
@@ -460,11 +460,12 @@ export const makeChatsSocket = (config) => {
         const candidates = [normalizedTarget];
         if (contact) {
             candidates.push(contact.lid, contact.phoneNumber, contact.jid, contact.id);
-        } else if (sourceKind === 'message-author' || sourceKind === 'quoted') {
-            candidates.push(
-                key?.participantAlt, key?.participant, key?.remoteJidAlt,
-                contextInfo?.participantAlt, contextInfo?.participant
-            );
+        } else if (sourceKind === 'quoted') {
+            // Never combine a quoted sender's LID with the command sender's PN.
+            // Only the quoted context's own primary/alternate identifiers are aliases.
+            candidates.push(contextInfo?.participantAlt, contextInfo?.participant);
+        } else if (sourceKind === 'message-author') {
+            candidates.push(key?.participantAlt, key?.participant, key?.remoteJidAlt, key?.remoteJid);
         }
         let phoneNumber;
         let lid;
