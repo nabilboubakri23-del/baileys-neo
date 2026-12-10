@@ -22,13 +22,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22, 24]
+        # NABIL (NEO): the job name is the required ruleset context, so `node` stays the major.
+        # `pin` is the exact version that job installs, so the floor is what actually runs.
+        include:
+          - { node: '20', pin: '20.0.0' }
+          - { node: '22', pin: '22.12.0' }
+          - { node: '24', pin: '24' }
+          - { node: '26', pin: '26' }
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ matrix.pin }}
           cache: npm
 
       # Maintained by NABIL (NEO): pin the Linux x64 FFmpeg 7.0.2 binary and its SHA-256.
@@ -53,9 +59,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # node:sqlite ships with Node 22.13+; Node 20 uses the optional better-sqlite3 driver
-      - name: Install SQLite driver (Node 20)
-        if: matrix.node == 20
+      # node:sqlite ships with Node 22.13+; older versions use the optional better-sqlite3 driver
+      - name: Install SQLite driver (Node without node:sqlite)
+        if: matrix.node == '20' || matrix.node == '22'
         run: npm install --no-save better-sqlite3
 
       - name: Test suites
@@ -92,7 +98,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          # NABIL (NEO): the consumer contract runs on the floor version, not a major that resolves to the newest patch.
+          node-version: '20.0.0'
       - name: Install from GitHub and packed artifact in isolated consumer projects
         env:
           CONSUMER_GIT_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
