@@ -13,7 +13,7 @@ export interface IdentityResolverDependencies {
     isLidUser: (jid: string) => boolean;
     isHostedLidUser: (jid: string) => boolean;
     findUserByUsername?: (username: string) => Promise<{ jid: string; contact: boolean } | null>;
-    Rift: new (...args: any[]) => Error;
+    Rift: new (...args: unknown[]) => Error;
 }
 export interface ResolvedIdentity {
     id: string;
