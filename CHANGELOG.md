@@ -4,9 +4,9 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
-## Unreleased
+## 3.4.0
 
-By NABIL (NEO). Merged on `main` after 3.3.0, not yet released.
+Released by NABIL (NEO) on 2026-12-10: chat themes, HD media and image polls, reporting, sound stickers, and the project's identity and attribution terms. Every existing call keeps its shape and its results.
 
 ### Added
 - **Chat themes and wallpapers** (PR #94): `setChatTheme`, `setChatThemeColor`, `clearChatTheme`, `setChatWallpaper`, `applyChatThemeBatch` and `CHAT_THEMES`, the `chat-theme.update` event, and the new top socket layer `makeChatThemeSocket`. Reference: `docs/api/chat-theme.md`.
@@ -19,6 +19,9 @@ By NABIL (NEO). Merged on `main` after 3.3.0, not yet released.
 - README: highlights, API reference links and the socket layer chain cover every layer up to chat themes; contributing rules and the license section state the attribution terms. `docs/api/README.md` lists every reference page.
 - Deprecation notices name v4 as the removal release: the builders, `sendAdvancedMessage` and `messageCompat` were kept through 3.x.
 - `package.json` description and keywords describe the current library.
+
+### Fixed
+- Group music status accepts `sha` and `mediaKey` on the artwork (PR #98).
 
 ## 3.3.0
 
