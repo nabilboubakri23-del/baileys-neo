@@ -379,8 +379,10 @@ export const makeChatsSocket = (config) => {
             ? contact.id || contact.jid || contact.lid || contact.phoneNumber
             : supplied;
         let sourceType = contact ? 'contact' : 'jid';
+        const explicitMention = typeof target === 'string' && target.startsWith('@');
+        let resolvedMentionUsername;
 
-        if (typeof target === 'string' && target.startsWith('@')) {
+        if (explicitMention) {
             const token = target.slice(1).toLowerCase();
             const digits = token.replace(/\D/g, '');
             const mention = mentions.find(entry => {
@@ -390,6 +392,7 @@ export const makeChatsSocket = (config) => {
                 return (digits && decoded?.user === digits) || username === token;
             });
             const mentionJid = typeof mention === 'string' ? mention : mention?.jid || mention?.id;
+            resolvedMentionUsername = typeof mention === 'object' ? mention?.username || mention?.userName : undefined;
             const participantUsername = String(key?.participantUsername || '').replace(/^@/, '').toLowerCase();
             const remoteUsername = String(key?.remoteJidUsername || '').replace(/^@/, '').toLowerCase();
             const keyMatch = participantUsername === token
@@ -399,7 +402,7 @@ export const makeChatsSocket = (config) => {
             sourceType = mentionJid ? 'mention' : 'username';
         }
 
-        if (!target && source) {
+        if (!target && source && !explicitMention) {
             if (contextInfo?.quotedMessage) {
                 target = contextInfo.participantAlt || contextInfo.participant || contextInfo.remoteJidAlt || contextInfo.remoteJid;
                 sourceType = 'quoted';
@@ -465,7 +468,7 @@ export const makeChatsSocket = (config) => {
             throw new Rift('INVALID_JID', `resolveIdentity needs a phone number or LID user JID, got ${target}`, { operation: 'resolveIdentity', field: 'id' });
         }
 
-        const username = contact?.username || contextInfo?.participantUsername ||
+        const username = contact?.username || resolvedMentionUsername || contextInfo?.participantUsername ||
             (targetIsMessageAuthor ? key?.participantUsername || key?.remoteJidUsername : undefined) || undefined;
         return {
             id: jid,
