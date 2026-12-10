@@ -33,6 +33,13 @@ type ProcessMessageContext = {
     getMediaHost?: () => string;
     /** upsert type of the message being processed; decrypted comments are upserted with it */
     upsertType?: MessageUpsertType;
+    /**
+     * Baileys-Neo (NABIL): the socket's history chunk queue. When set, history-sync downloads go
+     * through it (deduped, retried, bounded, applied in chunkOrder); when absent they run inline.
+     */
+    historyChunkQueue?: import('./history-chunk-queue.js').HistoryChunkQueue;
+    /** Baileys-Neo (NABIL): return once the chunk is admitted instead of once it is applied. */
+    historyChunkBackground?: boolean;
 };
 /** Cleans a received message to further processing */
 export declare const cleanMessage: (message: WAMessage, meId: string, meLid: string) => void;
@@ -79,5 +86,5 @@ export declare function decryptPollVote({ encPayload, encIv }: proto.Message.IPo
  * @note responses are decrypted on receive now; `decryptMessageAddon` also tries every LID/PN form
  */
 export declare function decryptEventResponse({ encPayload, encIv }: proto.Message.IPollEncValue, { eventCreatorJid, eventMsgId, eventEncKey, responderJid }: EventContext): proto.Message.EventResponseMessage;
-declare const processMessage: (message: WAMessage, { shouldProcessHistoryMsg, placeholderResendCache, processedMessageCache, ev, creds, signalRepository, keyStore, logger, options, getMessage, getMediaHost, upsertType }: ProcessMessageContext) => Promise<void>;
+declare const processMessage: (message: WAMessage, { shouldProcessHistoryMsg, placeholderResendCache, processedMessageCache, ev, creds, signalRepository, keyStore, logger, options, getMessage, getMediaHost, upsertType, historyChunkQueue, historyChunkBackground }: ProcessMessageContext) => Promise<void>;
 export default processMessage;

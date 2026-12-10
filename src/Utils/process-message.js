@@ -272,7 +272,7 @@ async function processMessageAddon(message, { ev, creds, signalRepository, getMe
             logger?.debug({ key: message.key, kind: result.kind }, 'decrypted message addon has no event mapping');
     }
 }
-const processMessage = async (message, { shouldProcessHistoryMsg, placeholderResendCache, processedMessageCache, ev, creds, signalRepository, keyStore, logger, options, getMessage, getMediaHost, upsertType }) => {
+const processMessage = async (message, { shouldProcessHistoryMsg, placeholderResendCache, processedMessageCache, ev, creds, signalRepository, keyStore, logger, options, getMessage, getMediaHost, upsertType, historyChunkQueue, historyChunkBackground }) => {
     // M8: idempotency guard. Redelivered messages (from a retry-receipt
     // loop, or a duplicate stanza) previously fully re-processed — duplicate
     // `messages.upsert` events, doubled history appends, repeated session
@@ -387,24 +387,41 @@ const processMessage = async (message, { shouldProcessHistoryMsg, placeholderRes
                                 ]
                             });
                         }
-                        const data = await downloadAndProcessHistorySyncNotification(histNotification, options, logger, getMediaHost?.());
-                        if (data.lidPnMappings?.length) {
-                            const pairs = collectLidPnPairs(data.lidPnMappings);
-                            logger?.debug({ count: pairs.length }, 'processing LID-PN mappings from history sync');
-                            try {
-                                await signalRepository.lidMapping.storeLIDPNMappings(pairs);
-                                for (const pair of pairs) ev.emit('lid-mapping.update', pair);
-                            } catch (err) {
-                                logger?.warn({ err }, 'failed to store LID-PN mappings from history sync');
+                        // Baileys-Neo (NABIL): applying a downloaded chunk is unchanged; with a history chunk queue
+                        // (the socket's, see src/Utils/history-chunk-queue.js) the download is deduped, retried,
+                        // bounded and ordered by chunkOrder before this runs.
+                        const applyHistoryChunk = async (data) => {
+                            if (data.lidPnMappings?.length) {
+                                const pairs = collectLidPnPairs(data.lidPnMappings);
+                                logger?.debug({ count: pairs.length }, 'processing LID-PN mappings from history sync');
+                                try {
+                                    await signalRepository.lidMapping.storeLIDPNMappings(pairs);
+                                    for (const pair of pairs) ev.emit('lid-mapping.update', pair);
+                                } catch (err) {
+                                    logger?.warn({ err }, 'failed to store LID-PN mappings from history sync');
+                                }
+                            }
+                            await storeTcTokensFromHistorySync(data.chats, signalRepository, keyStore, logger);
+                            ev.emit('messaging-history.set', {
+                                ...data,
+                                isLatest: histNotification.syncType !== proto.HistorySync.HistorySyncType.ON_DEMAND ? isLatest : undefined,
+                                chunkOrder: histNotification.chunkOrder,
+                                peerDataRequestSessionId: histNotification.peerDataRequestSessionId
+                            });
+                        };
+                        if (historyChunkQueue) {
+                            const chunk = { id: message.key.id || undefined, notification: histNotification, apply: applyHistoryChunk };
+                            if (historyChunkBackground) {
+                                const ticket = await historyChunkQueue.enqueue(chunk);
+                                ticket.done.catch((err) => logger?.warn({ err, id: message.key.id }, 'history chunk not applied'));
+                            }
+                            else {
+                                await historyChunkQueue.push(chunk);
                             }
                         }
-                        await storeTcTokensFromHistorySync(data.chats, signalRepository, keyStore, logger);
-                        ev.emit('messaging-history.set', {
-                            ...data,
-                            isLatest: histNotification.syncType !== proto.HistorySync.HistorySyncType.ON_DEMAND ? isLatest : undefined,
-                            chunkOrder: histNotification.chunkOrder,
-                            peerDataRequestSessionId: histNotification.peerDataRequestSessionId
-                        });
+                        else {
+                            await applyHistoryChunk(await downloadAndProcessHistorySyncNotification(histNotification, options, logger, getMediaHost?.()));
+                        }
                     }
                     break;
                 case proto.Message.ProtocolMessage.Type.APP_STATE_SYNC_KEY_SHARE:

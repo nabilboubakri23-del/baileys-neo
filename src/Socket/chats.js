@@ -8,6 +8,8 @@ import { SyncState } from '../Types/State.js';
 import { chatModificationToAppPatch, encodeSyncdPatch, ensureLTHashStateVersion, extractSyncdPatches, generateProfilePicture, getHistoryMsg, isAppStateSyncIrrecoverable, isMissingKeyError, newLTHashState, processSyncAction } from '../Utils/index.js';
 import { applyAppStatePage } from '../Utils/app-state.js';
 import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
+import { downloadAndProcessHistorySyncNotification } from '../Utils/history.js';
+import { makeHistoryChunkQueue } from '../Utils/history-chunk-queue.js';
 import processMessage from '../Utils/process-message.js';
 import { buildTcTokenFromJid } from '../Utils/tc-token-utils.js';
 import { makeIdentityResolver } from '../Utils/identity-resolver.js';
@@ -112,6 +114,21 @@ export const makeChatsSocket = (config) => {
         stdTTL: 10 * 60,
         useClones: false
     });
+    // Baileys-Neo (NABIL): history-sync chunks go through a bounded, ordered queue (dedupe, retries
+    // for retryable download errors, backpressure, `messaging-history.chunk` events).
+    // `historySyncQueue: false` keeps the inline download of earlier versions.
+    const { background: historyChunkBackground = false, ...historyQueueOptions } = config.historySyncQueue === false ? {} : (config.historySyncQueue ?? {});
+    const historySyncQueue = config.historySyncQueue === false
+        ? null
+        : makeHistoryChunkQueue({
+            ...historyQueueOptions,
+            logger: historyQueueOptions.logger ?? logger,
+            download: (notification) => downloadAndProcessHistorySyncNotification(notification, config.options, logger, getMediaHost?.()),
+            onEvent: (event) => {
+                ev.emit('messaging-history.chunk', event);
+                historyQueueOptions.onEvent?.(event);
+            }
+        });
     /** helper function to fetch the given app state sync key */
     const getAppStateSyncKey = async (keyId) => {
         const { [keyId]: key } = await authState.keys.get('app-state-sync-key', [keyId]);
@@ -1118,7 +1135,9 @@ export const makeChatsSocket = (config) => {
                 // Stage 11: thread the per-socket media-CDN host into
                 // history-sync downloads inside processMessage.
                 getMediaHost,
-                upsertType: type
+                upsertType: type,
+                historyChunkQueue: historySyncQueue ?? undefined,
+                historyChunkBackground
             })
         ]);
         // If the app state key arrives and we are waiting to sync, trigger the sync now.
@@ -1243,6 +1262,8 @@ export const makeChatsSocket = (config) => {
         privacySettings = undefined;
     });
     registerSocketEndHandler(() => {
+        // Baileys-Neo (NABIL): cancel queued history chunks and their retry timers with the socket.
+        historySyncQueue?.stop('the socket ended');
         if (!config.placeholderResendCache && placeholderResendCache.close) {
             placeholderResendCache.close();
         }
@@ -1259,6 +1280,7 @@ export const makeChatsSocket = (config) => {
     return {
         ...sock,
         serverProps,
+        historySyncQueue,
         createCallLink,
         getBotListV2,
         messageMutex,

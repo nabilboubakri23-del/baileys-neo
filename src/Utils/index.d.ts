@@ -52,4 +52,5 @@ export * from './lid-pn.js';
 export * from './interactive-biz.js';
 export * from './hd-poll-helpers.js';
 export * from './view-once.js';
+export * from './history-chunk-queue.js';
 export * from '../runtime-check.js';

@@ -109,6 +109,12 @@ export type SocketConfig = {
     auth: AuthenticationState;
     /** manage history processing with this control; by default will sync up everything */
     shouldSyncHistoryMessage: (msg: proto.Message.IHistorySyncNotification) => boolean;
+    /**
+     * Baileys-Neo (NABIL): the history-sync chunk queue (dedupe, retries, backpressure, ordered apply).
+     * `background: true` lets message processing go on once a chunk is admitted, so `concurrency`
+     * downloads can run at once; `false` turns the queue off (inline downloads). Default `{}`.
+     */
+    historySyncQueue?: HistorySyncQueueConfig | false;
     /** transaction capability options for SignalKeyStore */
     transactionOpts: TransactionCapabilityOptions;
     /** marks the client as online whenever the socket successfully connects */
@@ -174,6 +180,11 @@ export type SocketConfig = {
     globalPlugins?: boolean;
     /** Baileys-Neo (NABIL): which plugins may run and the most they may be granted. Plugins are not sandboxed. */
     pluginPolicy?: import('../Utils/plugins.js').PluginPolicy;
+};
+/** Baileys-Neo (NABIL): `historySyncQueue` socket option. */
+export type HistorySyncQueueConfig = Omit<import('../Utils/history-chunk-queue.js').HistoryChunkQueueOptions, 'download' | 'logger'> & {
+    /** Return from message processing once a chunk is admitted, instead of once it is applied. Default false. */
+    background?: boolean;
 };
 export type ReconnectContext = {
     /** the error that closed the connection */

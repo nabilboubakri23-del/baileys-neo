@@ -132,6 +132,8 @@ export type BaileysEventMap = {
     'view-once.pending': { key: WAMessageKey; type: import('../Utils/view-once.js').ViewOnceMediaType; expiresAt: number };
     /** View-once recovery: a view-once that could not be recovered. */
     'view-once.failed': { key?: WAMessageKey; error: Rift };
+    /** Baileys-Neo (NABIL): history-sync chunk queue, one step of one chunk (queued, downloading, retrying, waiting, applying, applied, duplicate, failed, cancelled). */
+    'messaging-history.chunk': import('../Utils/history-chunk-queue.js').HistoryChunkEvent;
     'channel-status.sent': { id: string; channelJid: string; message: proto.IMessage };
     'channel-status.receive': {
         id: string;

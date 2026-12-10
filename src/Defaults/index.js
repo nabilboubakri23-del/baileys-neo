@@ -68,6 +68,8 @@ export const DEFAULT_CONNECTION_CONFIG = {
     shouldSyncHistoryMessage: ({ syncType }) => {
         return syncType !== proto.HistorySync.HistorySyncType.FULL;
     },
+    // Baileys-Neo (NABIL): history-sync chunk queue with its defaults (see src/Utils/history-chunk-queue.js)
+    historySyncQueue: {},
     shouldIgnoreJid: () => false,
     linkPreviewImageThumbnailWidth: 192,
     transactionOpts: { maxCommitRetries: 10, delayBetweenTriesMs: 3000 },

@@ -58,6 +58,8 @@ export declare const makeChatsSocket: (config: SocketConfig) => ReturnType<typeo
         /** AB prop 14303: issue tctokens to LID instead of PN. WA Web default: false. */
         lidTrustedTokenIssueToLid: boolean;
     };
+    /** Baileys-Neo (NABIL): the history-sync chunk queue (stats, idle, stop); null when `historySyncQueue: false`. */
+    historySyncQueue: import('../Utils/history-chunk-queue.js').HistoryChunkQueue | null;
     createCallLink: (type: "audio" | "video", event?: {
         startTime: number;
     }, timeoutMs?: number) => Promise<string | undefined>;

@@ -490,3 +490,19 @@ async function richTypes(sock: WASocket, jid: string, quoted: WAMessage) {
     Rich.ai.table('Plans', ['Plan'], 'rows')
 }
 void richTypes
+
+// Baileys-Neo (NABIL): history-sync chunk queue
+import { makeHistoryChunkQueue, isRetryableHistoryError } from '../../src/index.js';
+import type { HistoryChunkEvent, HistoryChunkQueueStats } from '../../src/index.js';
+async function historyChunkQueueTypes(sock: WASocket) {
+    const queue = makeHistoryChunkQueue<{ chunkOrder: number }>({ download: async () => ({ chunkOrder: 0 }), concurrency: 2, onEvent: (event: HistoryChunkEvent) => void event.status })
+    const ticket = await queue.enqueue({ id: 'X', notification: { syncType: 3, chunkOrder: 0 }, apply: (data: { chunkOrder: number }, meta) => void (data.chunkOrder + meta.attempt) })
+    const result = await ticket.done
+    const status: 'applied' | 'duplicate' = result.status
+    const stats: HistoryChunkQueueStats | undefined = sock.historySyncQueue?.getStats()
+    sock.ev.on('messaging-history.chunk', (event) => void (event.error?.code, event.pending))
+    makeWASocket({ auth: undefined as never, historySyncQueue: { background: true, maxQueued: 4 } })
+    makeWASocket({ auth: undefined as never, historySyncQueue: false })
+    return [status, stats, isRetryableHistoryError(new Error('x'))]
+}
+void historyChunkQueueTypes
