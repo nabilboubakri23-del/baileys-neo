@@ -95,7 +95,7 @@ const usyncContacts = (entries) => ({
 	assert.deepEqual(await sock.findUserId('@target', mentionMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a WhatsApp mention resolves through its actual mentioned JID')
 	const quotedMessage = {
 		key: { remoteJid: '120363000000000@g.us', participant: '212644444444@s.whatsapp.net' },
-		message: { extendedTextMessage: { text: 'command', contextInfo: { participant: '123456@lid', quotedMessage: { conversation: 'target' } } } }
+		message: { extendedTextMessage: { text: 'command', contextInfo: { participant: '123456@lid', participantAlt: '212633333333@s.whatsapp.net', quotedMessage: { conversation: 'target' } } } }
 	}
 	assert.deepEqual(await sock.findUserId(quotedMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a quoted sender uses its own LID mapping, never the command sender PN')
 	const quotedIdentity = await sock.resolveIdentity(quotedMessage)
@@ -109,6 +109,17 @@ const usyncContacts = (entries) => ({
 	const numericMention = await sock.resolveIdentity('@212633333333', usernameMessage)
 	assert.equal(numericMention.phoneNumber, '212633333333@s.whatsapp.net', 'a numeric @target is normalized as an international phone number')
 	assert.equal(numericMention.username, undefined, 'an unrelated message username is not attached to an explicit phone target')
+	const authorIdentity = await sock.resolveIdentity({
+		key: {
+			remoteJid: '120363000000000@g.us',
+			participant: '123456@lid',
+			participantAlt: '212633333333@s.whatsapp.net'
+		},
+		pushName: 'Alice'
+	})
+	assert.equal(authorIdentity.id, '123456@lid', 'the original LID remains the primary message identity')
+	assert.equal(authorIdentity.phoneNumber, '212633333333@s.whatsapp.net')
+	assert.equal(authorIdentity.name, 'Alice')
 	const unknownIdentity = await sock.resolveIdentity('999999@lid')
 	assert.equal(unknownIdentity.lid, '999999@lid')
 	assert.equal(unknownIdentity.phoneNumber, undefined, 'an unknown LID never fabricates a phone number')
