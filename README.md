@@ -1274,7 +1274,7 @@ await sock.sendMessage(groupJid, {
 })
 ```
 
-The result also contains `jid`, `notify`, `verifiedName`, `imgUrl`, `status`, `source`, and `resolved`. Missing values remain `undefined`. `findUserId(input, context)` remains backward compatible and returns only `{ phoneNumber, lid }`.
+The result also contains `jid`, `notify`, `verifiedName`, `imgUrl`, `status`, `isContact`, `source`, and `resolved`. Missing values remain `undefined`. `findUserId(input, context)` remains backward compatible and returns only `{ phoneNumber, lid }`.
 
 Resolution uses WhatsApp-provided identifiers, message/contact metadata, alternate JIDs, group metadata, history sync, and the persistent bidirectional LID/PN mapping store. The mapping store provides a three-day LRU cache, batched lookups, in-flight request coalescing, device-ID preservation, Hosted PN/LID support, and PN-to-LID USync lookup. For usernames, `resolveIdentity('@handle')` uses the USync contact protocol when no explicit message mention identifies the target. `findUserByUsername(username, pin?)` performs a direct lookup, and `fetchContactUsernames(...jids)` retrieves usernames for known JIDs in one request. A LID is opaque: its digits are not a phone number, and WhatsApp does not expose a general reverse lookup for an unknown LID. Unavailable fields remain undefined instead of being guessed.
 
