@@ -1,5 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import type { WAMessage, WAMessageKey, WAMediaUpload, WASocket } from '../Types/index.js';
+import type { WAMessage, WAMessageKey, WAMediaUpload } from '../Types/index.js';
+import type { WASocket } from '../index.js';
 
 export declare const hashPollOptionImage: (
 	optionName: string,
