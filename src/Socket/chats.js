@@ -366,6 +366,7 @@ export const makeChatsSocket = (config) => {
                 visited.add(value);
                 if (value.contextInfo && typeof value.contextInfo === 'object') return value.contextInfo;
                 for (const child of Object.values(value)) {
+                    if (!child || typeof child !== 'object' || (!('contextInfo' in child) && !('message' in child))) continue;
                     const found = visit(child, depth + 1);
                     if (found) return found;
                 }
