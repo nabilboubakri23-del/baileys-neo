@@ -2,7 +2,7 @@
 // Phase 3.4: LID / PN. Pairs from group metadata and group notifications are stored in the LID
 // mapping store and announced; one's own quoted message is attributed by LID in a LID chat.
 import assert from 'node:assert/strict'
-import { collectLidPnPairs, generateWAMessageFromContent, jidNormalizedUser, getGroupMetadataLidPnPairs, getGroupNotificationLidPnPairs } from '../src/index.js'
+import { collectLidPnPairs, generateWAMessageFromContent, jidNormalizedUser, getGroupMetadataLidPnPairs, getGroupNotificationLidPnPairs, extractGroupMetadata } from '../src/index.js'
 import { createMockServer, ME, ME_LID } from './helpers/mock-server.mjs'
 
 const ok = (label) => console.log(`ok ${label}`)
