@@ -34,6 +34,9 @@ __export(index_cjs_exports, {
   SenderKeyName: () => SenderKeyName,
   SenderKeyRecord: () => SenderKeyRecord,
   SessionRecord: () => SessionRecord,
+  ensureWasm: () => ensureWasm,
+  getWasmInstance: () => getWasmInstance,
+  isWasmInitialized: () => isWasmInitialized,
   __wasmSimdActive: () => __wasmSimdActive,
   _serializeIdentityKeyPair: () => _serializeIdentityKeyPair,
   calculateAgreement: () => calculateAgreement,
@@ -2609,7 +2612,11 @@ if (!("encodeInto" in cachedTextEncoder)) {
 var WASM_VECTOR_LEN = 0;
 var wasmModule;
 var wasmInstance;
-var wasm;
+var wasm = new Proxy({}, {
+  get() {
+    throw new Error("Baileys Core WASM is not initialized. Call `await ensureCrypto()` before synchronous crypto operations.");
+  }
+});
 function __wbg_finalize_init(instance, module2) {
   wasmInstance = instance;
   wasm = instance.exports;
@@ -2619,7 +2626,7 @@ function __wbg_finalize_init(instance, module2) {
   return wasm;
 }
 function initSync(module2) {
-  if (wasm !== void 0) return wasm;
+  if (wasmInstance !== void 0) return wasm;
   if (module2 !== void 0) {
     if (Object.getPrototypeOf(module2) === Object.prototype) {
       ({ module: module2 } = module2);
@@ -2685,15 +2692,15 @@ function getErrorCode(error) {
     return error.code;
   }
 }
-function readWasm(location) {
+async function readWasm(location) {
   try {
-    return (0, import_node_fs.readFileSync)(location);
+    return await import_node_fs.promises.readFile(location);
   } catch (error) {
     throw new WasmAssetReadError(location, error);
   }
 }
-function compileWasm(location) {
-  return new WebAssembly.Module(readWasm(location));
+async function compileWasm(location) {
+  return WebAssembly.compile(await readWasm(location));
 }
 var warnedLegacyEnv = /* @__PURE__ */ new Set();
 function readFlag(name) {
@@ -2712,13 +2719,20 @@ function readFlag(name) {
   }
   return legacy;
 }
-function initializeWasm(resolveWasm2) {
+async function initAsync(module) {
+  if (wasmInstance !== void 0) return wasm;
+  if (!(module instanceof WebAssembly.Module)) module = await WebAssembly.compile(module);
+  const imports = __wbg_get_imports();
+  const instance = await WebAssembly.instantiate(module, imports);
+  return __wbg_finalize_init(instance, module);
+}
+async function initializeWasm(resolveWasm2) {
   const forceNoSimd = readFlag("FORCE_NOSIMD") === "1";
   const simdSupported = !forceNoSimd && WebAssembly.validate(SIMD_PROBE);
   if (simdSupported) {
     try {
-      const module3 = compileWasm(resolveWasm2("simd"));
-      initSync({ module: module3 });
+      const module3 = await compileWasm(resolveWasm2("simd"));
+      await initAsync(module3);
       return true;
     } catch (error) {
       if (!(error instanceof WebAssembly.CompileError)) {
@@ -2726,8 +2740,8 @@ function initializeWasm(resolveWasm2) {
       }
     }
   }
-  const module2 = compileWasm(resolveWasm2("nosimd"));
-  initSync({ module: module2 });
+  const module2 = await compileWasm(resolveWasm2("nosimd"));
+  await initAsync(module2);
   return false;
 }
 
@@ -2739,7 +2753,27 @@ var wasmLocations = {
 function resolveWasm(variant) {
   return wasmLocations[variant];
 }
-var __wasmSimdActive = initializeWasm(resolveWasm);
+var __wasmSimdActive;
+var wasmPromise;
+async function ensureWasm() {
+  if (wasmInstance !== void 0) return wasmInstance;
+  if (!wasmPromise) {
+    wasmPromise = initializeWasm(resolveWasm).then((simdActive) => {
+      __wasmSimdActive = simdActive;
+      return wasmInstance;
+    }).catch((error) => {
+      wasmPromise = void 0;
+      throw error;
+    });
+  }
+  return wasmPromise;
+}
+function isWasmInitialized() {
+  return wasmInstance !== void 0;
+}
+function getWasmInstance() {
+  return wasmInstance;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   AppStateBatch,
@@ -2756,6 +2790,9 @@ var __wasmSimdActive = initializeWasm(resolveWasm);
   SenderKeyName,
   SenderKeyRecord,
   SessionRecord,
+  ensureWasm,
+  getWasmInstance,
+  isWasmInitialized,
   __wasmSimdActive,
   _serializeIdentityKeyPair,
   calculateAgreement,

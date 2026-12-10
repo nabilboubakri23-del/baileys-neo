@@ -19,6 +19,7 @@ import { mkdir, open, readFile, rename, unlink } from 'fs/promises';
 import { dirname, join } from 'path';
 import { proto } from '#vendor/protococktail';
 import { initAuthCreds } from './auth-utils.js';
+import { ensureCrypto } from './crypto-wasm.js';
 import { BufferJSON } from './generics.js';
 import { AuthDecryptError, isEncryptedAuthValue, resolveAuthCipher } from './auth-encryption.js';
 
@@ -164,6 +165,7 @@ export const useSingleFileAuthState = async (fileName = './session.json', option
     };
     entry.flush = flush;
 
+    if (!store.creds) await ensureCrypto();
     const creds = store.creds ?? (store.creds = initAuthCreds());
     if (ver !== saved) {
         // a migration happened: write it out right away

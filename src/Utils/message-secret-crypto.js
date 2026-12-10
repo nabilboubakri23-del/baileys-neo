@@ -1,6 +1,6 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import * as bridge from '#vendor/baileys-core';
+import { getBaileysCore } from './crypto-wasm.js';
 import { createCipheriv, createDecipheriv, hkdfSync } from 'crypto';
 const GCM_IV_LENGTH = 12;
 const GCM_TAG_LENGTH = 16;
@@ -109,7 +109,6 @@ const makeWasmMessageSecretCrypto = (wasm) => ({
     encryptBotMessage: (plaintext, messageSecret, iv, { msgId, targetSender, botJid }) => wasm.encryptBotMessage(plaintext, messageSecret, iv, msgId, targetSender, botJid),
     decryptBotMessage: (encPayload, iv, messageSecret, candidates) => takeResult(wasm.decryptBotMessageWithCandidates(encPayload, iv, messageSecret, candidates.map(c => c.msgId), candidates.map(c => c.targetSender), candidates.map(c => c.botJid)))
 });
-const bridgeExports = bridge;
 const hasBridgeMessageSecret = (exports) => typeof exports.deriveAddonKey === 'function' &&
     typeof exports.encryptAddon === 'function' &&
     typeof exports.decryptAddonWithCandidates === 'function' &&
@@ -117,7 +116,17 @@ const hasBridgeMessageSecret = (exports) => typeof exports.deriveAddonKey === 'f
     typeof exports.encryptBotMessage === 'function' &&
     typeof exports.decryptBotMessageWithCandidates === 'function';
 /** The Rust implementation, or undefined when the installed bridge predates it */
-export const wasmMessageSecretCrypto = hasBridgeMessageSecret(bridgeExports)
-    ? makeWasmMessageSecretCrypto(bridgeExports)
-    : undefined;
-export const messageSecretCrypto = wasmMessageSecretCrypto ?? nodeMessageSecretCrypto;
+const bridgeCrypto = () => {
+    const bridge = getBaileysCore('messageSecretCrypto');
+    return hasBridgeMessageSecret(bridge) ? makeWasmMessageSecretCrypto(bridge) : nodeMessageSecretCrypto;
+};
+const deferredMethod = (name) => (...args) => bridgeCrypto()[name](...args);
+export const wasmMessageSecretCrypto = {
+    deriveAddonKey: deferredMethod('deriveAddonKey'),
+    encryptAddon: deferredMethod('encryptAddon'),
+    decryptAddon: deferredMethod('decryptAddon'),
+    deriveBotMessageKey: deferredMethod('deriveBotMessageKey'),
+    encryptBotMessage: deferredMethod('encryptBotMessage'),
+    decryptBotMessage: deferredMethod('decryptBotMessage')
+};
+export const messageSecretCrypto = wasmMessageSecretCrypto;

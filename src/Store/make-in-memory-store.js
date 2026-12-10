@@ -12,6 +12,7 @@ import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
 import { proto } from '#vendor/protococktail';
 import { LabelAssociationType } from '../Types/LabelAssociation.js';
 import { BufferJSON, md5, toNumber, updateMessageWithReaction, updateMessageWithReceipt } from '../Utils/index.js';
+import { ensureCrypto } from '../Utils/crypto-wasm.js';
 import { jidDecode, jidNormalizedUser } from '../WABinary/index.js';
 import { KeyedDB } from './keyed-db.js';
 import { ObjectRepository } from './object-repository.js';
@@ -95,8 +96,11 @@ export const makeInMemoryStore = (config = {}) => {
     const findContactByHash = async (hash) => {
         for (const id of Object.keys(contacts)) {
             const user = jidDecode(id)?.user;
-            if (user && (await md5(Buffer.from(user + 'WA_ADD_NOTIF', 'utf8'))).toString('base64').slice(0, 3) === hash) {
-                return contacts[id];
+            if (user) {
+                await ensureCrypto();
+                if ((await md5(Buffer.from(user + 'WA_ADD_NOTIF', 'utf8'))).toString('base64').slice(0, 3) === hash) {
+                    return contacts[id];
+                }
             }
         }
         return undefined;

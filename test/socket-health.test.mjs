@@ -5,13 +5,17 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { Rift } from '../src/Rift/index.js'
 import makeWASocket, {
+
 	DEFAULT_SOCKET_HEALTH_OPTIONS,
 	DisconnectReason,
 	SOCKET_HEALTH_ISSUES,
 	SOCKET_HEALTH_STATUSES,
 	createSocketHealthMonitor,
-	initAuthCreds
+	initAuthCreds,
+	ensureCrypto
 } from '../src/index.js'
+
+await ensureCrypto()
 
 const ok = name => console.log('ok', name)
 

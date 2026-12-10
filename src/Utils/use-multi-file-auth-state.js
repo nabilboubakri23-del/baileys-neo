@@ -5,6 +5,7 @@ import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'fs/pr
 import { join } from 'path';
 import { proto } from '#vendor/protococktail';
 import { initAuthCreds } from './auth-utils.js';
+import { ensureCrypto } from './crypto-wasm.js';
 import { BufferJSON } from './generics.js';
 import { resolveAuthCipher } from './auth-encryption.js';
 /**
@@ -239,7 +240,9 @@ export const useMultiFileAuthState = async (folder, options = {}) => {
     else {
         await mkdir(folder, { recursive: true, mode: 0o700 });
     }
-    const creds = (await readData('creds.json')) || initAuthCreds();
+    const storedCreds = await readData('creds.json');
+    if (!storedCreds) await ensureCrypto();
+    const creds = storedCreds || initAuthCreds();
     /**
      * Reverse `fixFileName` for the only id spaces that actually use the two
      * mangled characters:

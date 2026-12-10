@@ -15,6 +15,7 @@ import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
 import { captureUnifiedResponse, generateCodeBlockContent, generateCodeBlockContentV2, generateLatexContent, generateLatexImageContent, generateLatexInlineImageContent, generateLinkContent, generateLinkContentV2, generateListContent, generateRichMessageContent, generateTableContent, generateTableContentV2, generateUnifiedResponseContent } from '../Utils/rich-messages.js';
 import { isSameNewsletterUpload, newsletterMediaHandles } from '../Utils/newsletter-media.js';
 import { getMessageReportingToken, shouldIncludeReportingToken } from '../Utils/reporting-utils.js';
+import { ensureCrypto } from '../Utils/crypto-wasm.js';
 import { detectMessageTypes, getMessageTypeEntry } from '../Utils/message-types.js';
 import { commitTcTokenWithIndex, isTcTokenExpired, resolveIssuanceJid, resolveTcTokenJid, shouldSendNewTcToken, storeTcTokensFromIqResult } from '../Utils/tc-token-utils.js';
 import { areJidsSameUser, assertNodeErrorFree, getAdditionalNode, getBinaryNodeChild, isHostedLidUser, isHostedPnUser, isJidBot, isJidBroadcast, isJidGroup, isJidMetaAI, isJidNewsletter, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser, PSA_WID, S_WHATSAPP_NET } from '../WABinary/index.js';
@@ -1390,6 +1391,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         messageRetryManager,
         updateMemberLabel,
         updateMediaMessage: async (message) => {
+            await ensureCrypto();
             const content = assertMediaContent(message.message);
             const mediaKey = content.mediaKey;
             const meId = authState.creds.me.id;

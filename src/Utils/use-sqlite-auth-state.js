@@ -15,6 +15,7 @@ import { chmodSync, mkdirSync, existsSync, readdirSync, readFileSync, statSync }
 import { dirname, join } from 'path';
 import { proto } from '#vendor/protococktail';
 import { initAuthCreds } from './auth-utils.js';
+import { ensureCrypto } from './crypto-wasm.js';
 import { BufferJSON } from './generics.js';
 import { AuthDecryptError, isEncryptedAuthValue, resolveAuthCipher } from './auth-encryption.js';
 
@@ -196,6 +197,7 @@ export async function useSqliteAuthState(dbPath = './session.db', options = {}) 
     }
 
     const credsJson = row ? unseal(row.value, credsContext) : undefined;
+    if (!credsJson) await ensureCrypto();
     const creds = credsJson ? JSON.parse(credsJson, BufferJSON.reviver) : initAuthCreds();
     let lastCreds = credsJson;
     return {

@@ -39,13 +39,21 @@ const requiredPublicApi = [
 	'Rift',
 	'getAudioDuration',
 	'createConsoleLogger',
-	'createWinstonLogger'
+	'createWinstonLogger',
+	'ensureCrypto'
 ]
 for (const name of requiredPublicApi) {
 	assert.ok(name in neo, `public entry exports ${name}`)
 }
 
 // Exercise representative implementations through the public entry point.
+assert.throws(() => neo.Curve.generateKeyPair(), (error) => {
+	assert.equal(error.name, 'Rift')
+	assert.equal(error.code, 'CRYPTO_NOT_INITIALIZED')
+	assert.match(error.message, /await ensureCrypto\(\)/)
+	return true
+})
+await neo.ensureCrypto()
 const keyPair = neo.Curve.generateKeyPair()
 assert.equal(keyPair.public.length, 32, 'vendored Signal/WASM curve operation is available')
 

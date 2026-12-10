@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '#vendor/baileys-core';
+import { getBaileysCore } from '../Utils/crypto-wasm.js';
 import { addressToString, createSenderKeyDistribution, decrypt, deleteSession as deleteSignalSessions, encrypt, groupDecrypt, groupEncrypt, isSignalError, parseAddress, processPreKeyBundle, processSenderKeyDistribution, senderKeyId } from '#vendor/libsignal';
 import { hasOpenLegacySession, hasOpenSession, isLegacySessionRecord, legacySkippedKeyLimit, toStoredSession as toLegacyRow, toTypedRecord } from '#vendor/libsignal/session-format';
 import { proto } from '#vendor/protococktail';
@@ -45,9 +45,9 @@ function toStoredSession(session) {
 }
 function projectSessionForMigration(session, logger) {
     try {
-        const projection = projectLegacySessionRecordV1(session);
+        const projection = getBaileysCore().projectLegacySessionRecordV1(session);
         if (projection.status === 'projected') {
-            return toStoredSession({ record: projection.record, skippedKeyLimit: readSessionSkippedKeyLimit(session) });
+            return toStoredSession({ record: projection.record, skippedKeyLimit: getBaileysCore().readSessionSkippedKeyLimit(session) });
         }
         logger.warn({ issue: projection.issue }, 'moving existing native session to LID');
     }
@@ -58,8 +58,8 @@ function projectSessionForMigration(session, logger) {
     return session;
 }
 export function makeLibSignalRepository(auth, logger, pnToLIDFunc) {
-    if (!hasLogger()) {
-        setLogger(logger);
+    if (!getBaileysCore().hasLogger()) {
+        getBaileysCore().setLogger(logger);
     }
     const lidMapping = new LIDMappingStore(auth.keys, logger, pnToLIDFunc);
     const loadSession = sessionLoader(auth, lidMapping);
@@ -191,7 +191,7 @@ export function makeLibSignalRepository(auth, logger, pnToLIDFunc) {
                 if (!serialized) {
                     return { exists: false, reason: 'no session' };
                 }
-                const record = SessionRecord.deserialize(serialized);
+                const record = getBaileysCore().SessionRecord.deserialize(serialized);
                 try {
                     return record.haveOpenSession() ? { exists: true } : { exists: false, reason: 'no open session' };
                 }
@@ -373,7 +373,7 @@ function sessionLoader({ creds, keys }, lidMapping) {
                 if (!hasOpenLegacySession(sess)) {
                     return null;
                 }
-                return importLegacySessionRecordV1(toTypedRecord(sess), { identityKey: generateSignalPubKey(creds.signedIdentityKey.public), registrationId: creds.registrationId }, legacySkippedKeyLimit(sess));
+                return getBaileysCore().importLegacySessionRecordV1(toTypedRecord(sess), { identityKey: generateSignalPubKey(creds.signedIdentityKey.public), registrationId: creds.registrationId }, legacySkippedKeyLimit(sess));
             }
             return sess;
         }

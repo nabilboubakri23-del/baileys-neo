@@ -1,5 +1,5 @@
 // ts/wasm-runtime.ts
-import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 
 // pkg/baileys_core.js
 import { createCipheriv, createDecipheriv, createHmac } from "node:crypto";
@@ -2523,7 +2523,11 @@ if (!("encodeInto" in cachedTextEncoder)) {
 var WASM_VECTOR_LEN = 0;
 var wasmModule;
 var wasmInstance;
-var wasm;
+var wasm = new Proxy({}, {
+  get() {
+    throw new Error("Baileys Core WASM is not initialized. Call `await ensureCrypto()` before synchronous crypto operations.");
+  }
+});
 function __wbg_finalize_init(instance, module) {
   wasmInstance = instance;
   wasm = instance.exports;
@@ -2533,7 +2537,7 @@ function __wbg_finalize_init(instance, module) {
   return wasm;
 }
 function initSync(module) {
-  if (wasm !== void 0) return wasm;
+  if (wasmInstance !== void 0) return wasm;
   if (module !== void 0) {
     if (Object.getPrototypeOf(module) === Object.prototype) {
       ({ module } = module);
@@ -2599,15 +2603,15 @@ function getErrorCode(error) {
     return error.code;
   }
 }
-function readWasm(location) {
+async function readWasm(location) {
   try {
-    return readFileSync(location);
+    return await readFile(location);
   } catch (error) {
     throw new WasmAssetReadError(location, error);
   }
 }
-function compileWasm(location) {
-  return new WebAssembly.Module(readWasm(location));
+async function compileWasm(location) {
+  return WebAssembly.compile(await readWasm(location));
 }
 var warnedLegacyEnv = /* @__PURE__ */ new Set();
 function readFlag(name) {
@@ -2626,13 +2630,20 @@ function readFlag(name) {
   }
   return legacy;
 }
-function initializeWasm(resolveWasm2) {
+async function initAsync(module) {
+  if (wasmInstance !== void 0) return wasm;
+  if (!(module instanceof WebAssembly.Module)) module = await WebAssembly.compile(module);
+  const imports = __wbg_get_imports();
+  const instance = await WebAssembly.instantiate(module, imports);
+  return __wbg_finalize_init(instance, module);
+}
+async function initializeWasm(resolveWasm2) {
   const forceNoSimd = readFlag("FORCE_NOSIMD") === "1";
   const simdSupported = !forceNoSimd && WebAssembly.validate(SIMD_PROBE);
   if (simdSupported) {
     try {
-      const module2 = compileWasm(resolveWasm2("simd"));
-      initSync({ module: module2 });
+      const module2 = await compileWasm(resolveWasm2("simd"));
+      await initAsync(module2);
       return true;
     } catch (error) {
       if (!(error instanceof WebAssembly.CompileError)) {
@@ -2640,8 +2651,8 @@ function initializeWasm(resolveWasm2) {
       }
     }
   }
-  const module = compileWasm(resolveWasm2("nosimd"));
-  initSync({ module });
+  const module = await compileWasm(resolveWasm2("nosimd"));
+  await initAsync(module);
   return false;
 }
 
@@ -2653,7 +2664,27 @@ var wasmLocations = {
 function resolveWasm(variant) {
   return wasmLocations[variant];
 }
-var __wasmSimdActive = initializeWasm(resolveWasm);
+var __wasmSimdActive;
+var wasmPromise;
+async function ensureWasm() {
+  if (wasmInstance !== void 0) return wasmInstance;
+  if (!wasmPromise) {
+    wasmPromise = initializeWasm(resolveWasm).then((simdActive) => {
+      __wasmSimdActive = simdActive;
+      return wasmInstance;
+    }).catch((error) => {
+      wasmPromise = void 0;
+      throw error;
+    });
+  }
+  return wasmPromise;
+}
+function isWasmInitialized() {
+  return wasmInstance !== void 0;
+}
+function getWasmInstance() {
+  return wasmInstance;
+}
 export {
   AppStateBatch,
   ExpandedAppStateKeys,
@@ -2669,6 +2700,9 @@ export {
   SenderKeyName,
   SenderKeyRecord,
   SessionRecord,
+  ensureWasm,
+  getWasmInstance,
+  isWasmInitialized,
   __wasmSimdActive,
   _serializeIdentityKeyPair,
   calculateAgreement,

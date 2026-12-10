@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { NoiseSession } from '#vendor/baileys-core';
+import { getBaileysCore } from './crypto-wasm.js';
 import { Mutex } from '#vendor/async-mutex';
 import { proto } from '#vendor/protococktail';
 import { WA_CERT_DETAILS } from '../Defaults/index.js';
@@ -82,7 +82,7 @@ const runNoise = (operation) => {
 };
 export const makeNoiseHandler = ({ keyPair: { private: privateKey, public: publicKey }, NOISE_HEADER, logger, routingInfo, certificateRoot }) => {
     logger = logger.child({ class: 'ns' });
-    const session = runNoise(() => new NoiseSession(publicKey, NOISE_HEADER, routingInfo));
+    const session = runNoise(() => new (getBaileysCore('makeNoiseHandler').NoiseSession)(publicKey, NOISE_HEADER, routingInfo));
     const decodeFrameMutex = new Mutex();
     let waitingForClientFinish = false;
     let pendingOnFrame;

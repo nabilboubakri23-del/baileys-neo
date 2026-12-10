@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import makeWASocket, {
+
 	AuthDecryptError,
 	createAuthCipher,
 	createPluginHost,
@@ -19,8 +20,11 @@ import makeWASocket, {
 	proto,
 	useMultiFileAuthState,
 	useSingleFileAuthState,
-	useSqliteAuthState
+	useSqliteAuthState,
+	ensureCrypto
 } from '../src/index.js'
+
+await ensureCrypto()
 
 const ok = name => console.log('ok', name)
 const root = join(tmpdir(), `baileys-neo-sec-${process.pid}`)

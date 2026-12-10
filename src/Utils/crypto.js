@@ -1,15 +1,17 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { calculateAgreement, calculateSignature, generateKeyPair, verifySignature } from '#vendor/baileys-core';
+import { ensureCrypto, getBaileysCore } from './crypto-wasm.js';
+export { ensureCrypto };
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'crypto';
 import { KEY_BUNDLE_TYPE } from '../Defaults/index.js';
-export { md5, hkdf } from '#vendor/baileys-core';
+export const md5 = (...args) => getBaileysCore().md5(...args);
+export const hkdf = (...args) => getBaileysCore().hkdf(...args);
 // insure browser & node compatibility
 const { subtle } = globalThis.crypto;
 /** prefix version byte to the pub keys, required for some curve crypto functions */
 export const generateSignalPubKey = (pubKey) => pubKey.length === 33 ? pubKey : Buffer.concat([KEY_BUNDLE_TYPE, pubKey]);
 export const Curve = {
     generateKeyPair: () => {
-        const { pubKey, privKey } = generateKeyPair();
+        const { pubKey, privKey } = getBaileysCore().generateKeyPair();
         return {
             private: Buffer.from(privKey),
             // remove version byte
@@ -17,15 +19,15 @@ export const Curve = {
         };
     },
     sharedKey: (privateKey, publicKey) => {
-        const shared = calculateAgreement(generateSignalPubKey(publicKey), privateKey);
+        const shared = getBaileysCore().calculateAgreement(generateSignalPubKey(publicKey), privateKey);
         return Buffer.from(shared);
     },
-    sign: (privateKey, buf) => Buffer.from(calculateSignature(privateKey, buf)),
+    sign: (privateKey, buf) => Buffer.from(getBaileysCore().calculateSignature(privateKey, buf)),
     verify: (pubKey, message, signature) => {
         try {
             // verifySignature returns false for a well-formed but wrong signature
             // and only throws on malformed input, so the result has to be returned.
-            return verifySignature(generateSignalPubKey(pubKey), message, signature);
+            return getBaileysCore().verifySignature(generateSignalPubKey(pubKey), message, signature);
         }
         catch (error) {
             return false;

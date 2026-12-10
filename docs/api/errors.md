@@ -136,6 +136,8 @@ The socket option `sessionId` (a string) is carried by every connection error of
 | `PLUGIN_DEPENDENCY_FAILED` | 424 | plugin | no |  | fix the dependency first |
 | `PLUGIN_TIMEOUT` | 408 | plugin | no |  | make the hook faster or raise its timeout |
 | `DEPENDENCY_MISSING` | 501 | dependency | no |  | install the package named in the message |
+| `WASM_ASSET_MISSING` | 500 | dependency | no |  | re-install baileys-neo or configure your bundler to copy the vendor WASM assets |
+| `CRYPTO_NOT_INITIALIZED` | 500 | dependency | no |  | call `await ensureCrypto()` before synchronous crypto operations |
 | `NOT_SUPPORTED` | 501 | dependency | no |  | use another API |
 | `UPGRADE_REQUIRED` | 426 | dependency | no |  | upgrade Node.js |
 | `TIMED_OUT` | 408 | operation | yes |  | retry |

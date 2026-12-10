@@ -1,6 +1,7 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Message Compatibility Layer: one spec for every type, built into the payloads the library
 // already sends, checked with the Message Inspector, and read back with parseAdvancedMessage.
+import { ensureCrypto } from '../src/index.js'
 import assert from 'node:assert/strict'
 import makeWASocket, {
 	ADVANCED_MESSAGE_TYPES,
@@ -14,6 +15,9 @@ import makeWASocket, {
 	toMediaSource
 } from '../src/index.js'
 import { MessageBuilders } from '../src/Socket/message-builders.js'
+
+await ensureCrypto()
+
 
 const ok = name => console.log('ok', name)
 const roundTrip = message => proto.Message.decode(proto.Message.encode(proto.Message.fromObject(message)).finish())

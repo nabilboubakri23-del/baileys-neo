@@ -1,7 +1,7 @@
 // Author: NABIL (NEO). Phase 4 standalone consumer contract.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import makeWASocket, { Curve, generateWAMessageContent, getAudioDuration, initAuthCreds, makeEventBuffer, proto as publicProto, useMultiFileAuthState } from 'baileys-neo'
+import makeWASocket, { Curve, ensureCrypto, generateWAMessageContent, getAudioDuration, initAuthCreds, makeEventBuffer, proto as publicProto, useMultiFileAuthState } from 'baileys-neo'
 import { proto as waProto } from 'baileys-neo/WAProto'
 import { proto as explicitWaProto } from 'baileys-neo/WAProto/index.js'
 import * as sourceSubpath from 'baileys-neo/src/index.js'
@@ -17,6 +17,7 @@ assert.equal(typeof waProto.WebMessageInfo.decode, 'function', 'WAProto export r
 assert.equal(typeof explicitWaProto.WebMessageInfo.decode, 'function', 'explicit WAProto/index.js export resolves')
 assert.equal(typeof sourceSubpath.makeWASocket, 'function', 'documented src wildcard export resolves')
 assert.ok(!installedPackage.dependencies || Object.keys(installedPackage.dependencies).length === 0, 'the installed package has no mandatory dependencies')
+await ensureCrypto()
 const keyPair = Curve.generateKeyPair()
 assert.equal(keyPair.public.length, 32, 'Curve.generateKeyPair loads WASM from the installed package')
 assert.equal(keyPair.private.length, 32, 'WASM-backed key generation returns its private key')

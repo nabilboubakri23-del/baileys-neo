@@ -1,6 +1,11 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { expandAppStateKeys, generateContentMac, generateIndexMac, generatePatchMac as generateCorePatchMac, generateSnapshotMac as generateCoreSnapshotMac } from '#vendor/baileys-core';
+import { ensureCrypto, getBaileysCore } from './crypto-wasm.js';
+const expandAppStateKeys = (...args) => getBaileysCore().expandAppStateKeys(...args);
+const generateContentMac = (...args) => getBaileysCore().generateContentMac(...args);
+const generateIndexMac = (...args) => getBaileysCore().generateIndexMac(...args);
+const generateCorePatchMac = (...args) => getBaileysCore().generatePatchMac(...args);
+const generateCoreSnapshotMac = (...args) => getBaileysCore().generateSnapshotMac(...args);
 import { proto } from '#vendor/protococktail';
 import { LabelAssociationType } from '../Types/LabelAssociation.js';
 import { getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, jidNormalizedUser } from '../WABinary/index.js';
@@ -128,6 +133,7 @@ export const isAppStateSyncIrrecoverable = (error, attempts) => {
     return attempts >= MAX_SYNC_ATTEMPTS || error?.name === 'TypeError';
 };
 export const encodeSyncdPatch = async ({ type, index, syncAction, apiVersion, operation }, myAppStateKeyId, state, getAppStateSyncKey) => {
+    await ensureCrypto();
     const key = !!myAppStateKeyId ? await getAppStateSyncKey(myAppStateKeyId) : undefined;
     if (!key) {
         throw new Rift('APP_STATE_KEY_MISSING', `myAppStateKey ("${myAppStateKeyId}") not present`, { data: { isMissingKey: true }, operation: 'encodeSyncdPatch' });
@@ -175,6 +181,7 @@ export const encodeSyncdPatch = async ({ type, index, syncAction, apiVersion, op
     return { patch, state };
 };
 export const decodeSyncdMutations = async (msgMutations, initialState, getAppStateSyncKey, onMutation, validateMacs) => {
+    await ensureCrypto();
     const ltGenerator = makeLtHashGenerator(initialState);
     const derivedKeyCache = new Map();
     // indexKey used to HMAC sign record.index.blob
@@ -249,6 +256,7 @@ export const decodeSyncdMutations = async (msgMutations, initialState, getAppSta
     }
 };
 export const decodeSyncdPatch = async (msg, name, initialState, getAppStateSyncKey, onMutation, validateMacs) => {
+    await ensureCrypto();
     if (validateMacs) {
         const base64Key = Buffer.from(msg.keyId.id).toString('base64');
         const mainKeyObj = await getAppStateSyncKey(base64Key);
@@ -331,6 +339,7 @@ export const downloadExternalPatch = async (blob, options, host) => {
     return syncData;
 };
 export const decodeSyncdSnapshot = async (name, snapshot, getAppStateSyncKey, minimumVersionNumber, validateMacs = true, logger) => {
+    await ensureCrypto();
     const newState = newLTHashState();
     newState.version = toNumber(snapshot.version.version);
     const mutationMap = {};
@@ -366,6 +375,7 @@ export const decodeSyncdSnapshot = async (name, snapshot, getAppStateSyncKey, mi
     };
 };
 export const decodePatches = async (name, syncds, initial, getAppStateSyncKey, options, minimumVersionNumber, logger, validateMacs = true, host) => {
+    await ensureCrypto();
     const newState = {
         ...initial,
         indexValueMap: { ...initial.indexValueMap }
