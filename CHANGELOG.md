@@ -4,6 +4,24 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 3.1.0
+
+Released by NABIL (NEO) on 2026-12-10: linked identity resolution. `findUserId` keeps its shape and its results.
+
+### Added
+- `sock.resolveIdentity(input?, context?)` returns the complete identity WhatsApp currently exposes for a user: `id`/`jid`, `phoneNumber`, `lid`, `username`, `mention`, `mentionJid`, `name`, `notify`, `verifiedName`, `imgUrl`, `status`, `source` and `resolved`. It accepts an international number, a PN/LID JID, a contact-like object, a message, an explicit mention, a quoted sender or a message author (PR #83).
+- `sock.findUserByUsername(username, pin?)` resolves a WhatsApp username through the USync contact protocol, and `sock.fetchContactUsernames(...jids)` fetches usernames for several known JIDs in one request.
+- `ResolvedIdentity` and `IdentityInput` in the socket declarations, with the new methods documented in `docs/FEATURES.md`, `docs/api/connection.md` and the README.
+
+### Changed
+- The resolver lives in `src/Utils/identity-resolver.js` as a socket-scoped factory, so the LID/PN mapping store it reads belongs to that socket's auth state.
+- Hosted PN/LID identities (`@hosted`, `@hosted.lid`) are accepted wherever pairs are collected: group metadata, group notifications, history sync and linked-profile updates. A pair that mixes a hosted and a standard form is still rejected, because those two do not name the same user.
+- `lid-mapping.update` is emitted only after the mapping store accepts the pairs, and history-sync pairs are normalized before they are stored.
+
+### Fixed
+- `parseGroupParticipant` keeps a hosted participant's phone number and username instead of dropping them.
+- `test/lid-pn.test.mjs` expected a hosted pair from a fixture that never contained one, and `test/types/consumer.ts` used `jid` before its declaration, which failed the TypeScript check.
+
 ## 3.0.2
 
 Released by NABIL (NEO) on 2026-12-10: the ESM import fix and a smaller package. No public API change.
