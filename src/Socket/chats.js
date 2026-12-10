@@ -1397,6 +1397,7 @@ export const makeChatsSocket = (config) => {
         removeProfilePicture,
         updateProfileStatus,
         updateProfileName,
+        resolveIdentity,
         findUserId,
         updateBlockStatus,
         updateDisableLinkPreviewsPrivacy,
