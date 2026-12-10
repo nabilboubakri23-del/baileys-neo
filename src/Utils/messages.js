@@ -12,6 +12,7 @@ import { downloadContentFromMessage, encryptedStream, generateThumbnail, getAudi
 import { registerNewsletterMediaHandle } from './newsletter-media.js';
 import { applyMessageFlags } from './message-flags.js';
 import { prepareStickerPackMessage } from './sticker-pack-message.js';
+import { buildSoundStickerContent, extractSoundStickerSpec } from './sound-sticker.js';
 import { shouldIncludeReportingToken } from './reporting-utils.js';
 import { buildKeepInChatMessage } from './keep-in-chat.js';
 import { buildInvoiceMessage, buildPaymentInviteMessage, InvoiceAttachmentType, resolveInvoiceAttachmentType } from './payment-messages.js';
@@ -568,6 +569,29 @@ export const generateWAMessageContent = async (message, options) => {
     else if (hasNonNullishProperty(message, 'stickerPack')) {
         // Baileys-Neo: sticker packs (content from makeStickerPack)
         m = await prepareStickerPackMessage(message.stickerPack, options);
+    }
+    else if (hasNonNullishProperty(message, 'soundSticker')) {
+        // Baileys-Neo: sound stickers upload the sticker and its audio, then ride in audioStickerMessage
+        const spec = extractSoundStickerSpec(message);
+        const [stickerMedia, audioMedia] = await Promise.all([
+            prepareWAMessageMedia({
+                sticker: spec.sticker,
+                ...(spec.mimetype ? { mimetype: spec.mimetype } : {}),
+                ...(spec.isAnimated !== undefined ? { isAnimated: spec.isAnimated } : {})
+            }, options),
+            prepareWAMessageMedia({
+                audio: spec.audio,
+                mimetype: spec.audioMimetype || 'audio/ogg; codecs=opus',
+                ...(spec.seconds !== undefined ? { seconds: spec.seconds } : {})
+            }, options)
+        ]);
+        m = buildSoundStickerContent({
+            stickerMessage: stickerMedia.stickerMessage,
+            audioMessage: audioMedia.audioMessage,
+            premium: spec.premium,
+            emojis: spec.emojis,
+            accessibilityLabel: spec.accessibilityLabel
+        });
     }
     else if (hasNonNullishProperty(message, 'album')) {
         m.albumMessage = {

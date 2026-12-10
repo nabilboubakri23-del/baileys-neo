@@ -27,7 +27,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Rich | Building every message type | 1 | 1 | 0 | 0 |
 | Errors | Rift: codes, retry advice, account, disconnect reason, colored output | 3 | 3 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
-| Media | Upload, download, thumbnails, stickers, albums, FFmpeg, link previews | 43 | 43 | 0 | 0 |
+| Media | Upload, download, thumbnails, stickers (packs, sound and premium), albums, FFmpeg, link previews | 49 | 49 | 0 | 0 |
 | Groups | Groups and communities, LID / phone number pairs | 45 | 45 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
@@ -36,7 +36,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 12 | 12 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
-| **Total** | | **354** | **354** | **0** | **0** |
+| **Total** | | **360** | **360** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -272,9 +272,9 @@ Reference: [Interactive Messages](api/interactive.md). Tests: `test/interactive-
 
 ## Media
 
-Upload, download, thumbnails, stickers, albums, FFmpeg, link previews.
+Upload, download, thumbnails, stickers (packs, sound and premium), albums, FFmpeg, link previews.
 
-Reference: [Media](api/media.md). Tests: `test/media-api.test.mjs`, `test/media-engine.test.mjs`, `test/media-image.test.mjs`, `test/ffmpeg.test.mjs`, `test/library-fixes.test.mjs`.
+Reference: [Media](api/media.md). Tests: `test/media-api.test.mjs`, `test/media-engine.test.mjs`, `test/media-image.test.mjs`, `test/ffmpeg.test.mjs`, `test/library-fixes.test.mjs`, `test/sound-sticker.test.mjs`.
 
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -286,6 +286,7 @@ Reference: [Media](api/media.md). Tests: `test/media-api.test.mjs`, `test/media-
 | `ALBUM_MEDIA_TYPES` | Utils | Yes | Yes | No | Complete |
 | `assertMediaContent` | Utils | Yes | Yes | No | Complete |
 | `assertPublicHttpUrl` | Utils | Yes | Yes | No | Complete |
+| `buildSoundStickerContent` | Utils | Yes | Yes | No | Complete |
 | `createMediaEngine` | Utils | Yes | Yes | No | Complete |
 | `createMediaEngineFromSocket` | Utils | Yes | Yes | No | Complete |
 | `DEFAULT_MAX_ALBUM_ITEMS` | Utils | Yes | Yes | No | Complete |
@@ -298,6 +299,7 @@ Reference: [Media](api/media.md). Tests: `test/media-api.test.mjs`, `test/media-
 | `extractImageThumb` | Utils | Yes | Yes | No | Complete |
 | `extractUrlFromText` | Utils | Yes | Yes | No | Complete |
 | `extractVideoThumb` | Utils | Yes | Yes | No | Complete |
+| `extractSoundStickerSpec` | Utils | Yes | Yes | No | Complete |
 | `FFMPEG_TIMEOUT_MS` | Utils | Yes | Yes | No | Complete |
 | `generateLinkPreviewIfRequired` | Utils | Yes | Yes | No | Complete |
 | `generateProfilePicture` | Utils | Yes | Yes | No | Complete |
@@ -306,12 +308,15 @@ Reference: [Media](api/media.md). Tests: `test/media-api.test.mjs`, `test/media-
 | `getAudioWaveform` | Utils | Yes | Yes | No | Complete |
 | `getImageProcessingLibrary` | Utils | Yes | Yes | No | Complete |
 | `getImageProcessingLibraryName` | Utils | Yes | Yes | No | Complete |
+| `getSoundStickerAudio` | Utils | Yes | Yes | No | Complete |
 | `getUrlInfo` | Utils | Yes | Yes | No | Complete |
 | `getWAUploadToServer` | Utils | Yes | Yes | No | Complete |
 | `IMAGE_PROCESSING_LIBRARIES` | Utils | Yes | Yes | No | Complete |
 | `isAnimatedWebP` | Utils | Yes | Yes | No | Complete |
+| `isPremiumSticker` | Utils | Yes | Yes | No | Complete |
 | `isWebP` | Utils | Yes | Yes | No | Complete |
 | `isWhatsAppMediaHost` | Utils | Yes | Yes | No | Complete |
+| `isSoundSticker` | Utils | Yes | Yes | No | Complete |
 | `makeStickerPack` | Utils | Yes | Yes | No | Complete |
 | `MEDIA_ENGINE_TYPES` | Utils | Yes | Yes | No | Complete |
 | `normalizeMediaContent` | Utils | Yes | Yes | No | Complete |
@@ -319,6 +324,7 @@ Reference: [Media](api/media.md). Tests: `test/media-api.test.mjs`, `test/media-
 | `prepareWAMessageMedia` | Utils | Yes | Yes | No | Complete |
 | `runFFmpeg` | Utils | Yes | Yes | No | Complete |
 | `setImageProcessingLibrary` | Utils | Yes | Yes | No | Complete |
+| `SOUND_STICKER_MAX_SECONDS` | Utils | Yes | Yes | No | Complete |
 | `STICKER_PACK_MAX_STICKERS` | Utils | Yes | Yes | No | Complete |
 | `toMediaSource` | Utils | Yes | Yes | No | Complete |
 

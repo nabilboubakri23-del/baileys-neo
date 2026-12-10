@@ -2,14 +2,14 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Uploading, downloading and preparing media: the media connection, the unified media engine, thumbnails and image backends, FFmpeg, audio metadata, sticker packs and link previews. The APIs on this page are covered by `test/media-api.test.mjs`, `test/media-engine.test.mjs`, `test/media-image.test.mjs`, `test/ffmpeg.test.mjs` and `test/library-fixes.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
+Uploading, downloading and preparing media: the media connection, the unified media engine, thumbnails and image backends, FFmpeg, audio metadata, sticker packs, sound stickers and link previews. The APIs on this page are covered by `test/media-api.test.mjs`, `test/media-engine.test.mjs`, `test/media-image.test.mjs`, `test/ffmpeg.test.mjs`, `test/library-fixes.test.mjs` and `test/sound-sticker.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
 
 - [Media connection](#media-connection): `refreshMediaConn`, `getMediaHost`, `getMediaUrl`, `waUploadToServer`, `getWAUploadToServer`, `isWhatsAppMediaHost`
 - [Preparing and downloading](#preparing-and-downloading): `prepareWAMessageMedia`, `downloadMediaMessage`, `downloadContentFromMessage`, `updateMediaMessage`, `assertMediaContent`, `extensionForMediaMessage`
 - [Media engine](#media-engine): `createMediaEngine`, `createMediaEngineFromSocket`, `detectMediaType`, `detectMessageMediaType`, `normalizeMediaContent`, `describeMediaSource`, `toMediaSource`, `MEDIA_ENGINE_TYPES`, `ALBUM_MEDIA_TYPES`, `DEFAULT_MAX_ALBUM_ITEMS`
 - [Images](#images): `extractImageThumb`, `generateThumbnail`, `generateProfilePicture`, `setImageProcessingLibrary`, `getImageProcessingLibrary`, `getImageProcessingLibraryName`, `IMAGE_PROCESSING_LIBRARIES`
 - [Video, audio and FFmpeg](#video-audio-and-ffmpeg): `runFFmpeg`, `FFMPEG_TIMEOUT_MS`, `extractVideoThumb`, `getAudioDuration`, `getAudioWaveform`
-- [Stickers](#stickers): `makeStickerPack`, `prepareStickerPackMessage`, `STICKER_PACK_MAX_STICKERS`, `isWebP`, `isAnimatedWebP`
+- [Stickers](#stickers): `makeStickerPack`, `prepareStickerPackMessage`, `STICKER_PACK_MAX_STICKERS`, `isWebP`, `isAnimatedWebP`, `buildSoundStickerContent`, `extractSoundStickerSpec`, `getSoundStickerAudio`, `isSoundSticker`, `isPremiumSticker`, `SOUND_STICKER_MAX_SECONDS`
 - [Link previews](#link-previews): `extractUrlFromText`, `getUrlInfo`, `generateLinkPreviewIfRequired`, `assertPublicHttpUrl`
 
 ## Media connection
@@ -97,6 +97,31 @@ Thumbnails and profile pictures need one image library: `sharp`, `@napi-rs/image
 | `isWebP(buffer)`, `isAnimatedWebP(buffer)` | Whether a buffer is WebP, and animated WebP |
 
 A pack with no stickers, more than 60, or a sticker over 1 MB throws 400.
+
+### Sound stickers and premium metadata
+
+A sound sticker is a sticker that carries an audio track. On the wire it rides in `audioStickerMessage` (field 134), a `FutureProofMessage` whose inner `stickerMessage` holds the sticker fields plus an `audioMessage`.
+
+| API | Meaning |
+| --- | --- |
+| `SOUND_STICKER_MAX_SECONDS` | `10`; the longest audio WhatsApp accepts on a sound sticker |
+| `buildSoundStickerContent({ stickerMessage, audioMessage, premium?, emojis?, accessibilityLabel? })` | Wraps an already prepared `stickerMessage` and `audioMessage` in the `audioStickerMessage` envelope. `premium` accepts `1`/`0` or a boolean; `emojis` accepts one string or a list and is joined, because the wire field is a single string. Missing parts throw 400 |
+| `extractSoundStickerSpec(content)` | Reads `{ soundSticker: { sticker, audio, premium?, emojis?, accessibilityLabel?, seconds?, mimetype?, audioMimetype? } }` into a plain spec. A `soundSticker` that is not an object, or has no `sticker` or `audio`, throws 400 |
+| `isSoundSticker(message)` | Whether a raw or unwrapped message is a sound sticker |
+| `getSoundStickerAudio(message)` | The embedded `AudioMessage`, or `undefined` |
+| `isPremiumSticker(messageOrSticker)` | Whether the sticker carries the premium flag (official or store pack) |
+
+To send one, pass the spec to `sendMessage`:
+
+```js
+await sock.sendMessage(jid, {
+    soundSticker: { sticker: webpBuffer, audio: oggBuffer, premium: true, emojis: ['🔥'], seconds: 3 }
+})
+```
+
+`generateWAMessageContent` uploads the sticker and the audio, then builds the `audioStickerMessage` envelope. Only the explicit `soundSticker` key takes that path: a plain `{ sticker, audio }` content keeps its usual meaning, one media message. Premium metadata also rides on an ordinary sticker send (`{ sticker, premium: 1, emojis: '✨', accessibilityLabel: 'spark' }`), since `stickerMessage` carries the `premium`, `emojis` and `accessibilityLabel` fields. Incoming sound stickers are peeled by `unwrapMessage`, so the sticker type and its media are readable like any other sticker.
+
+The wire shape is checked against the bundled proto and the built content is round-tripped through protobuf in `test/sound-sticker.test.mjs`; whether WhatsApp's server accepts the envelope is not something a test can establish.
 
 ## Link previews
 
