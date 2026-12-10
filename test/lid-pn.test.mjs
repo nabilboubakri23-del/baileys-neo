@@ -26,6 +26,11 @@ const HOSTED_LID = '100000000044@hosted.lid'
 		{ lid: GROUP, pn: ALICE },
 		null
 	]), [{ lid: ALICE_LID, pn: ALICE }], 'normalized, either order, de-duplicated, invalid dropped')
+	assert.deepEqual(collectLidPnPairs([
+		{ lid: HOSTED_LID, pn: HOSTED_PN },
+		{ lid: HOSTED_PN, pn: HOSTED_LID },
+		{ lid: HOSTED_LID, pn: ALICE }
+	]), [{ lid: HOSTED_LID, pn: HOSTED_PN }], 'hosted PN/LID pairs are accepted in either order while mixed domains are rejected')
 	assert.deepEqual(collectLidPnPairs(undefined), [])
 
 	const metadata = {

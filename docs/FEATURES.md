@@ -75,6 +75,7 @@ Reference: [Connection](api/connection.md). Tests: `test/connection-api.test.mjs
 | `end` | sock | Yes | Yes | Yes | Complete |
 | `ev` | sock | Yes | Yes | Yes | Complete |
 | `findUserId` | sock | Yes | Yes | No | Complete |
+| `resolveIdentity` | sock | Yes | Yes | No | Complete |
 | `getStatus` | sock | Yes | Yes | No | Complete |
 | `logout` | sock | Yes | Yes | No | Complete |
 | `onUnexpectedError` | sock | Yes | Yes | No | Complete |

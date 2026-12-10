@@ -2,12 +2,55 @@
 import { makeSocket } from './socket.js';
 import type { Rift } from '../Rift/index.js';
 import { proto } from '#vendor/protococktail';
-import type { BotListInfo, CacheStore, ChatModification, MessageUpsertType, SocketConfig, WABusinessProfile, WAMediaUpload, WAMessage, WAPatchCreate, WAPresence, WAPrivacyCallValue, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Types/index.js';
+import type { BotListInfo, CacheStore, ChatModification, MessageUpsertType, SocketConfig, WABusinessProfile, WAMediaUpload, WAMessage, WAMessageAddressingMode, WAPatchCreate, WAPresence, WAPrivacyCallValue, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Types/index.js';
 import type { QuickReplyAction } from '../Types/Bussines.js';
 import type { LabelActionBody } from '../Types/Label.js';
 import { type BinaryNode } from '../WABinary/index.js';
 import { USyncQuery } from '../WAUSync/index.js';
 export declare const buildProfilePictureQueryContent: (type: "preview" | "image", tcTokenContent?: BinaryNode[]) => BinaryNode[];
+/** Rich identity resolved from WhatsApp-provided identifiers and the local LID/PN mapping store. */
+export interface ResolvedIdentity {
+    /** The normalized identifier supplied or selected as the target. */
+    id: string;
+    /** Alias of id, retained for convenient JID-oriented code. */
+    jid: string;
+    /** International phone-number JID, when WhatsApp has supplied or mapped it. */
+    phoneNumber?: string;
+    /** Digits-only international phone number, when known. */
+    number?: string;
+    /** LID JID, when supplied or mapped. */
+    lid?: string;
+    /** WhatsApp username, only when attached to the supplied contact/message metadata. */
+    username?: string;
+    /** Mention text in WhatsApp's phone-number form, when a phone number is known. */
+    mention?: string;
+    /** JID suitable for the mentions array in sendMessage. */
+    mentionJid?: string;
+    /** Addressing mode of the message/chat, when provided by WhatsApp. */
+    addressingMode?: WAMessageAddressingMode;
+    /** Contact name or message push name, when available. */
+    name?: string;
+    notify?: string;
+    verifiedName?: string;
+    imgUrl?: string | null;
+    status?: string;
+    /** How the target was selected: input, contact, mention, quoted, or message-author. */
+    source: 'input' | 'contact' | 'mention' | 'quoted' | 'message-author';
+    /** True when at least one recognized WhatsApp user identifier is available. */
+    resolved: boolean;
+}
+export type IdentityInput = string | WAMessage | {
+    id?: string;
+    jid?: string;
+    lid?: string;
+    phoneNumber?: string;
+    username?: string;
+    name?: string;
+    notify?: string;
+    verifiedName?: string;
+    imgUrl?: string | null;
+    status?: string;
+};
 export declare const makeChatsSocket: (config: SocketConfig) => ReturnType<typeof makeSocket> & {
     serverProps: {
         /** AB prop 10518: gate tctoken on 1:1 messages. Default true (safe: avoids 463). */
@@ -45,8 +88,12 @@ export declare const makeChatsSocket: (config: SocketConfig) => ReturnType<typeo
     removeProfilePicture: (jid: string) => Promise<void>;
     updateProfileStatus: (status: string) => Promise<void>;
     updateProfileName: (name: string) => Promise<void>;
-    /** Resolve a number, JID, contact, mention, quoted sender, or message author to its known phone-number/LID pair. */
-    findUserId: (input?: string | WAMessage | { id?: string; jid?: string; lid?: string; phoneNumber?: string }, context?: WAMessage) => Promise<{ phoneNumber?: string; lid?: string }>;
+    /** Resolve a number, JID, contact, mention, quoted sender, or message author to a complete known identity. */
+    /** Short alias for resolveIdentity; recommended for bot command handlers. */
+    identity: (input?: IdentityInput, context?: WAMessage) => Promise<ResolvedIdentity>;
+    resolveIdentity: (input?: IdentityInput, context?: WAMessage) => Promise<ResolvedIdentity>;
+    /** Backward-compatible resolver returning only the phone-number/LID pair. */
+    findUserId: (input?: IdentityInput, context?: WAMessage) => Promise<{ phoneNumber?: string; lid?: string }>;
     updateBlockStatus: (jid: string, action: "block" | "unblock") => Promise<void>;
     updateDisableLinkPreviewsPrivacy: (isPreviewsDisabled: boolean) => Promise<void>;
     updateCallPrivacy: (value: WAPrivacyCallValue) => Promise<void>;
