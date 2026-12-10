@@ -2,7 +2,7 @@
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
 import { createPluginHost } from '../Utils/plugins.js';
 import { normalizeLogger } from '../Utils/logger.js';
-import { makeAIGroupsSocket } from './aigroups.js';
+import { makeInteropSocket } from './interop.js';
 // export the last socket layer: AI Groups sits above communities
 const makeWASocket = (config) => {
     const newConfig = {
@@ -10,7 +10,7 @@ const makeWASocket = (config) => {
         ...config,
         logger: normalizeLogger(config?.logger)
     };
-    const sock = makeAIGroupsSocket(newConfig);
+    const sock = makeInteropSocket(newConfig);
     // the socket layers copy each other with `...sock`, which turns getters into the
     // value they had when the socket was created; define the live ones on the final object
     const { creds } = sock.authState;

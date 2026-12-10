@@ -51,6 +51,7 @@ export const SUITES = [
 	'messaging-api',
 	'groups-api',
 	'ai-groups',
+	'interop',
 	'account-api',
 	'channels-api',
 	'media-api',
