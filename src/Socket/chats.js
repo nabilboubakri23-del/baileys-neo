@@ -388,7 +388,8 @@ export const makeChatsSocket = (config) => {
             const token = cleanUsername(target);
             let matched;
             if (token) {
-                const digits = token.replace(/\D/g, '');
+                const numericToken = /^[+\d][\d\s().-]*$/.test(token);
+                const digits = numericToken ? token.replace(/\D/g, '') : '';
                 if (digits) {
                     matched = mentions.find((jid) => {
                         const decoded = typeof jid === 'string' ? jidDecode(jid) : undefined;
