@@ -27,6 +27,10 @@ const HOSTED_LID = '100000000044@hosted.lid'
 		null
 	]), [{ lid: ALICE_LID, pn: ALICE }], 'normalized, either order, de-duplicated, invalid dropped')
 	assert.deepEqual(collectLidPnPairs(undefined), [])
+	assert.deepEqual(collectLidPnPairs([
+		{ lid: '100000000044@hosted.lid', pn: '212644444444@hosted' },
+		{ lid: '212644444444@hosted', pn: '100000000044@hosted.lid' }
+	]), [{ lid: '100000000044@hosted.lid', pn: '212644444444@hosted' }], 'hosted identities are normalized, direction-independent and de-duplicated')
 
 	const metadata = {
 		id: GROUP, subject: 'Neo', owner: ALICE_LID, ownerPn: ALICE, subjectOwner: BOB_LID, subjectOwnerPn: BOB,
