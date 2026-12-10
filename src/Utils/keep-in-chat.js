@@ -13,7 +13,7 @@
  * `proto.KeepInChat` shape that WhatsApp stores on `WebMessageInfo.keepInChat`.
  */
 import { Rift } from '../Rift/index.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 
 export const KeepType = proto.KeepType;
 
@@ -47,7 +47,7 @@ export const buildKeepInChatMessage = (key, { undo = false, timestampMs = Date.n
 /**
  * Read a received keep-in-chat message.
  * Returns `undefined` when the message is not a keep.
- * @param {import('protococktail').proto.IMessage | null | undefined} message normalized content
+ * @param {import('#vendor/protococktail').proto.IMessage | null | undefined} message normalized content
  */
 export const parseKeepInChat = (message) => {
     const keep = message?.keepInChatMessage;
@@ -66,7 +66,7 @@ export const parseKeepInChat = (message) => {
 /**
  * Turn a received keep into the update applied to the target message.
  * @param {import('../Types/index.js').WAMessage} message the keep message as received
- * @param {import('protococktail').proto.IMessage} [content] its normalized content (unwrapped)
+ * @param {import('#vendor/protococktail').proto.IMessage} [content] its normalized content (unwrapped)
  */
 export const keepInChatUpdate = (message, content = message.message) => {
     const parsed = parseKeepInChat(content);

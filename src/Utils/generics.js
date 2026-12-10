@@ -1,7 +1,7 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
 import { createHash, randomBytes } from 'crypto';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 const baileysVersion = [2, 3000, 1057620564];
 import { DisconnectReason } from '../Types/index.js';
 import { getAllBinaryNodeChildren, jidDecode } from '../WABinary/index.js';

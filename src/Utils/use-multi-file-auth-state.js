@@ -1,9 +1,9 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { Mutex } from 'async-mutex';
+import { Mutex } from '#vendor/async-mutex';
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'fs/promises';
 import { join } from 'path';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { initAuthCreds } from './auth-utils.js';
 import { BufferJSON } from './generics.js';
 import { resolveAuthCipher } from './auth-encryption.js';

@@ -44,7 +44,7 @@
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
 - **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md) · [Channels](docs/api/channels.md) · [Media](docs/api/media.md) · [Authentication](docs/api/auth.md) · [Database](docs/api/database.md) · [Interactive](docs/api/interactive.md) · [Plugins](docs/api/plugins.md) · [Monitoring](docs/api/monitoring.md) · [Advanced](docs/api/advanced.md) · [Compatibility](docs/api/compatibility.md) · [Errors](docs/api/errors.md)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
-- **Project:** [Feature Inventory](docs/FEATURES.md) · [Changelog](CHANGELOG.md) · [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
+- **Project:** [Feature Inventory](docs/FEATURES.md) · [Changelog](CHANGELOG.md) · [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Vendor updates](docs/vendor-update.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
 
 ---
 
@@ -52,14 +52,26 @@
 
 - **Node.js 20 or newer** (checked on install).
 - An ES module project: `"type": "module"` in your `package.json`, or `.mjs` files.
-- Optional peer dependencies, installed only when you need them: `sharp`, `@napi-rs/image` or `jimp` for images, `audio-decode` for voice-note waveforms, `better-sqlite3` for the SQLite auth state, `link-preview-js` for link previews, and FFmpeg on the `PATH` for video thumbnails.
+- Optional peer dependencies, installed only when you need them: `sharp`, `@napi-rs/image` or `jimp` for images, `audio-decode` for voice-note waveforms, `music-metadata` for audio duration metadata, `better-sqlite3` for the SQLite auth state, `link-preview-js` for link previews, and FFmpeg on the `PATH` for video thumbnails.
+
+Audio duration metadata uses the optional `music-metadata` peer, declared at `^9.0.0`. Install that compatible range only when calling `getAudioDuration` or when audio duration must be inferred; normal package imports and non-audio operations do not load it. Without it, the call throws a Rift `DEPENDENCY_MISSING` error with an install instruction.
+
+```bash
+npm install music-metadata@^9
+```
 
 ## Installation
 
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v3.0.0
+npm install github:nabilboubakri23-del/baileys-neo#v3.0.1
+```
+
+The package carries its mandatory runtime code, vendored libraries and WASM files. A consuming app does not need this source repository or a build step. To install a local or offline tarball, run `npm pack` in the checkout, then install the generated file from the consumer project:
+
+```bash
+npm install /absolute/path/to/baileys-neo-3.0.1.tgz
 ```
 
 **Requirements**
@@ -85,16 +97,27 @@ npm test
 
 ## Quick Start
 
+Inject a custom logger with `makeWASocket({ auth, logger })`. The logger is optional and defaults to silent output; missing log methods are safe no-ops. Pino-compatible loggers can be passed directly. For Winston, wrap the instance with the exported adapter so Pino-style `(metadata, message)` calls are translated to Winston's `(message, metadata)` convention:
+
 ```js
-import makeWASocket, { useMultiFileAuthState, Browsers, Rich } from 'baileys-neo'
-import pino from 'pino'
+import winston from 'winston'
+import makeWASocket, { createWinstonLogger } from 'baileys-neo'
+
+const logger = createWinstonLogger(winston.createLogger({ transports: [new winston.transports.Console()] }))
+const sock = makeWASocket({ auth: state, logger })
+```
+
+Use `createConsoleLogger()` to route logs to the standard console methods. If no logger is supplied, logging is silent.
+
+```js
+import makeWASocket, { useMultiFileAuthState, Browsers, Rich, createConsoleLogger } from 'baileys-neo'
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('./session')
 
   const sock = makeWASocket({
     auth: state,
-    logger: pino({ level: 'silent' }),
+    logger: createConsoleLogger(),
     browser: Browsers.ubuntu('Chrome')
   })
 
@@ -1538,7 +1561,7 @@ await sock.sendList(
   [
     ['Name', 'Baileys-Neo'],
     ['Project', 'baileys-neo'],
-    ['Project release', '3.0.0'],
+    ['Project release', '3.0.1'],
     ['Compatibility reference', '@whiskeysockets/baileys 7.1.1']
   ],
   quoted,
@@ -1840,6 +1863,7 @@ Repository layout:
 | `src/Store` | Optional in-memory store |
 | `src/Types` | Type definitions |
 | `WAProto` | Compatibility re-export of the protocol buffers; the library itself imports `protococktail` directly |
+| `vendor` | Bundled runtime distributions, transitive runtime files, licenses and WASM binaries |
 | `test` | Test suites and the TypeScript consumer check |
 
 Every `.js` module has a matching `.d.ts`, and every runtime export is typed.
@@ -1910,6 +1934,7 @@ An error the WhatsApp server returns gets its precise code (`ITEM_NOT_FOUND`, `N
 ```bash
 npm test            # all test suites
 npm run test:types  # type check of the public API (test/types/consumer.ts)
+npm run test:consumer # install the packed artifact in a clean consumer and check runtime/types
 npm run test:live   # live check against WhatsApp (opt-in, see below)
 npm run protocol:update  # record payload snapshots after a deliberate payload change
 npm run protocol:drift   # compare the bundled WhatsApp Web version with the current one
@@ -1940,14 +1965,14 @@ Every API category has its own suite (`test/<category>-api.test.mjs`) that runs 
 
 ## Versioning
 
-The package name is **`baileys-neo`**, and the project is maintained by **NABIL (NEO)**. The project follows [Semantic Versioning](https://semver.org); its current release is **`baileys-neo v3.0.0`**, published as the Git tag `v3.0.0` with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
+The package name is **`baileys-neo`**, and the project is maintained by **NABIL (NEO)**. The project follows [Semantic Versioning](https://semver.org); its current release is **`baileys-neo v3.0.1`**, published as the Git tag `v3.0.1` with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
 The upstream compatibility reference is separate: development pins **`@whiskeysockets/baileys 7.1.1`** to compare the public runtime surface. That upstream version is a test fixture, not the baileys-neo release number and not a consumer runtime dependency. The bundled WhatsApp Web protocol tuple is a third, independent compatibility value managed under [COMPATIBILITY.md](COMPATIBILITY.md).
 
 Pin the baileys-neo project release in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v3.0.0
+npm install github:nabilboubakri23-del/baileys-neo#v3.0.1
 ```
 
 ---

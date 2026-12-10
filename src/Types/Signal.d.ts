@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { LIDMappingStore } from '../Signal/lid-mapping.js';
 type DecryptGroupSignalOpts = {
     group: string;

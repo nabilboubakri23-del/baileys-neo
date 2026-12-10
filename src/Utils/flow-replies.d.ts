@@ -2,7 +2,7 @@
  * Baileys-Neo Flow Reply Helpers.
  * Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
  */
-import type { proto } from 'protococktail';
+import type { proto } from '#vendor/protococktail';
 import type { WAMessage } from '../Types/index.js';
 
 export type FlowReplyKind = 'buttons' | 'list' | 'template' | 'native_flow';

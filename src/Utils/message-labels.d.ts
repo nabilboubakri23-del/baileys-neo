@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { NeoMessageOptions } from '../Types/index.js';
 import type { BinaryNode } from '../WABinary/index.js';
 /**

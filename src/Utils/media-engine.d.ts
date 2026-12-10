@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { Readable } from 'stream';
-import type { proto } from 'protococktail';
+import type { proto } from '#vendor/protococktail';
 import type { AnyMediaMessageContent, MessageContentGenerationOptions, MiscMessageGenerationOptions, WAMediaUploadFunction, WAMessage, WAMediaUpload } from '../Types/index.js';
 import type { MediaDownloadOptions } from './messages-media.js';
 import type { AnyMessageContent } from '../Types/index.js';

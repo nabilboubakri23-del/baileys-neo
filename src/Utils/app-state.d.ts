@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { LTHashState, WAPatchName } from '../Types/index.js';
 import { type ChatMutationMap } from './chat-utils.js';
 type FetchKeys = (ids: string[]) => Promise<Record<string, proto.Message.IAppStateSyncKeyData>>;

@@ -1,9 +1,9 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { makeNewsletterSocket } from './newsletter.js';
-import NodeCache from '@cacheable/node-cache';
+import NodeCache from '#vendor/node-cache';
 import type { Rift } from '../Rift/index.js';
-import type { LRUCache } from 'lru-cache';
-import { proto } from 'protococktail';
+import type { LRUCache } from '#vendor/lru-cache';
+import { proto } from '#vendor/protococktail';
 import type { AnyMessageContent, MessageReceiptType, MessageRelayOptions, MiscMessageGenerationOptions, SocketConfig, WAMessage, WAMessageKey } from '../Types/index.js';
 import { MessageRetryManager } from '../Utils/index.js';
 import type { MessageCompat } from '../Utils/message-compat.js';

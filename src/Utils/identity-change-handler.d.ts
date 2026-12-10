@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import NodeCache from '@cacheable/node-cache';
+import NodeCache from '#vendor/node-cache';
 import { type BinaryNode } from '../WABinary/index.js';
 import type { ILogger } from './logger.js';
 export type IdentityChangeResult = {

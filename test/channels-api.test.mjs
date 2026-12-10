@@ -4,7 +4,7 @@
 // stanzas, what each method returns, and its errors.
 import assert from 'node:assert/strict'
 import { Transformer } from '@napi-rs/image'
-import { proto } from 'protococktail'
+import { proto } from '#vendor/protococktail'
 import { QueryIds, encodeNewsletterMessage } from '../src/index.js'
 import { createMockServer, roundTrip } from './helpers/mock-server.mjs'
 

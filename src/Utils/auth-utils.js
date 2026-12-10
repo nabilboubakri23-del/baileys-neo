@@ -2,7 +2,7 @@
 import { Rift } from '../Rift/index.js';
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomBytes } from 'crypto';
-import { LRUCache } from 'lru-cache';
+import { LRUCache } from '#vendor/lru-cache';
 import { DEFAULT_CACHE_TTLS } from '../Defaults/index.js';
 import { Curve, signedKeyPair } from './crypto.js';
 import { delay, generateRegistrationId } from './generics.js';
@@ -60,7 +60,7 @@ export function makeCacheableSignalKeyStore(store, logger, _cache) {
                 // must be treated as a miss for the read API, which
                 // returns "absent" by omitting the id — not "present
                 // with value null". Without this filter `get` would
-                // surface tombstones to libsignal.
+                // surface tombstones to #vendor/libsignal.
                 if (typeof item !== 'undefined' && item !== null) {
                     data[id] = item;
                 }

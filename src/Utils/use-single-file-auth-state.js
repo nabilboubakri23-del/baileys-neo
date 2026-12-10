@@ -13,11 +13,11 @@
  *   - Baileys-Neo (NABIL): optional AES-256-GCM encryption at rest ({ encryptionKey })
  */
 import { Rift } from '../Rift/index.js';
-import { Mutex } from 'async-mutex';
+import { Mutex } from '#vendor/async-mutex';
 import { existsSync, readdirSync, statSync } from 'fs';
 import { mkdir, open, readFile, rename, unlink } from 'fs/promises';
 import { dirname, join } from 'path';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { initAuthCreds } from './auth-utils.js';
 import { BufferJSON } from './generics.js';
 import { AuthDecryptError, isEncryptedAuthValue, resolveAuthCipher } from './auth-encryption.js';

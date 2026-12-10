@@ -20,7 +20,7 @@
  *   await sock.sendMessage(jid, { flowReply: { name: 'quick_reply', id: '.menu', text: 'Menu' } }, { quoted })
  */
 import { Rift } from '../Rift/index.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { unwrapMessage } from './message-inspector.js';
 
 /** The reply kinds `parseFlowReply` reports. */
@@ -56,7 +56,7 @@ const contentOf = (input) => {
 
 /**
  * Read any interactive reply into one shape, or `undefined` when the message is not a reply.
- * @param {import('../Types/index.js').WAMessage | import('protococktail').proto.IMessage} input
+ * @param {import('../Types/index.js').WAMessage | import('#vendor/protococktail').proto.IMessage} input
  */
 export const parseFlowReply = (input) => {
     const node = contentOf(input);

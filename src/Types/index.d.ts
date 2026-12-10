@@ -13,8 +13,10 @@ export * from './Signal.js';
 export * from './Mex.js';
 import type { AuthenticationState } from './Auth.js';
 import type { SocketConfig } from './Socket.js';
-export type UserFacingSocketConfig = Partial<SocketConfig> & {
+import type { LoggerLike } from '../Utils/logger.js';
+export type UserFacingSocketConfig = Omit<Partial<SocketConfig>, 'logger'> & {
     auth: AuthenticationState;
+    logger?: LoggerLike;
 };
 export type BrowsersMap = {
     ubuntu(browser: string): [string, string, string];

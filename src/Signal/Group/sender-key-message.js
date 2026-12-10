@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../../Rift/index.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { CiphertextMessage } from './ciphertext-message.js';
 import { calculateSignature, verifySignature } from './legacy-crypto.js';
 export class SenderKeyMessage extends CiphertextMessage {

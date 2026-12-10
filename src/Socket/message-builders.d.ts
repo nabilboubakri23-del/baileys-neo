@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { AnyMessageContent, GroupMetadata, InteractiveButtonsMessageContent, MessageRelayOptions, NeoCarouselInteractiveMessage, NeoMessageContent, NeoNativeFlowInteractiveMessage, SocketConfig, StatusMentionContent, StatusMentionOptions, WAMediaUploadFunction, WAMessage } from '../Types/index.js';
 /** Content types `sendMessage` hands to the message builders. */
 export type MessageBuilderType = 'PAYMENT' | 'PRODUCT' | 'INTERACTIVE_BUTTONS' | 'CAROUSEL' | 'INTERACTIVE' | 'ALBUM' | 'EVENT' | 'POLL_RESULT' | 'GROUP_STORY' | 'AI_RICH';

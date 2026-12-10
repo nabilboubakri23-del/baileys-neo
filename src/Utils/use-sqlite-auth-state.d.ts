@@ -26,7 +26,7 @@ export interface SqliteAuthStateOptions extends AuthEncryptionOptions {
     sessionId?: string;
     /** One-time import of an existing `useMultiFileAuthState` folder when the session is empty. */
     migrateFrom?: string;
-    /** Optional logger (for example the socket's pino logger) for driver fallback, file-mode and rollback problems. */
+    /** Optional logger (for example the socket logger) for driver fallback, file-mode and rollback problems. */
     logger?: {
         debug?: (obj: unknown, msg?: string) => void;
         warn?: (obj: unknown, msg?: string) => void;

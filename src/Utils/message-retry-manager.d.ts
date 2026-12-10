@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import type { proto } from 'protococktail';
+import type { proto } from '#vendor/protococktail';
 import type { ILogger } from './logger.js';
 export interface RecentMessageKey {
     to: string;

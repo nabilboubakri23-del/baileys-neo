@@ -3,7 +3,7 @@
 // here, socket methods against the mock WhatsApp server, with their behaviour and their errors.
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
-import { proto } from 'protococktail'
+import { proto } from '#vendor/protococktail'
 import {
 	KeepType,
 	MESSAGE_ALIASES,

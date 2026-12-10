@@ -5,7 +5,7 @@
 // rich response generators and send methods, code tokenizers, LaTeX, links, unified responses,
 // the builders, native flow buttons and payment helpers.
 import assert from 'node:assert/strict'
-import { proto } from 'protococktail'
+import { proto } from '#vendor/protococktail'
 import {
 	AIRich,
 	BUILDER_VERSION,

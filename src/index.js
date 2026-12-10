@@ -2,7 +2,7 @@
 // Baileys-Neo (NABIL): the Node.js version check runs first (it replaces the preinstall script)
 import './runtime-check.js';
 import makeWASocket from './Socket/index.js';
-export { proto } from 'protococktail';
+export { proto } from '#vendor/protococktail';
 export * from './Utils/index.js';
 export * from './Types/index.js';
 export * from './Defaults/index.js';

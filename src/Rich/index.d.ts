@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import type { proto } from 'protococktail';
+import type { proto } from '#vendor/protococktail';
 import type { AnyMessageContent, InteractiveButton, NeoCarouselInteractiveMessage, NeoEventMessage, NeoNativeFlowInteractiveMessage, NeoPaymentRequest, NeoProductMessage, WAMessage, WAMessageKey } from '../Types/index.js';
 import type { AdvancedCard, AdvancedCommonFields, AdvancedContact, AdvancedListSection, AdvancedMediaSource } from '../Utils/message-compat.js';
 import type { ai } from './rich-response.js';

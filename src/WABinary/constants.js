@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { doubleByteTokens, singleByteTokens } from 'protococktail/binary';
+import { doubleByteTokens, singleByteTokens } from '#vendor/protococktail/binary';
 export const TAGS = {
     LIST_EMPTY: 0,
     DICTIONARY_0: 236,
@@ -20,7 +20,7 @@ export const TAGS = {
     PACKED_MAX: 127
 };
 /**
- * The WABinary token dictionaries come from WhatsApp Web (WAWapDict) through protococktail, which
+ * The WABinary token dictionaries come from WhatsApp Web (WAWapDict) through #vendor/protococktail, which
  * refreshes them with every client revision.
  */
 export const DOUBLE_BYTE_TOKENS = doubleByteTokens;

@@ -1,7 +1,7 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import NodeCache from '@cacheable/node-cache';
+import NodeCache from '#vendor/node-cache';
 import { Rift } from '../Rift/index.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { DEFAULT_CACHE_TTLS, WA_DEFAULT_EPHEMERAL } from '../Defaults/index.js';
 import { DisconnectReason, WAMessageStatus } from '../Types/index.js';
 import { messageAssociationTypes } from '../Types/MessageAssociation.js';

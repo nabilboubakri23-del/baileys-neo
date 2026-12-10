@@ -1,6 +1,6 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import * as bridge from '@whiskeysockets/baileys-core';
+import * as bridge from '#vendor/baileys-core';
 import { createCipheriv, createDecipheriv, hkdfSync } from 'crypto';
 const GCM_IV_LENGTH = 12;
 const GCM_TAG_LENGTH = 16;

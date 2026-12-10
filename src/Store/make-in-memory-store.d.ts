@@ -4,7 +4,7 @@ import type { BaileysEventEmitter, Chat, ConnectionState, Contact, GroupMetadata
 import type { Label } from '../Types/Label.js';
 import type { LabelAssociation } from '../Types/LabelAssociation.js';
 import type { ILogger } from '../Utils/logger.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { KeyedDB, type Comparable } from './keyed-db.js';
 import { ObjectRepository } from './object-repository.js';
 import { type OrderedDictionary } from './ordered-dictionary.js';

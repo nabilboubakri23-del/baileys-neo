@@ -2,11 +2,13 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Watching a socket in production: its logger, the health monitor, and the codes WhatsApp uses for errors and restrictions. The APIs on this page are covered by `test/monitoring-api.test.mjs` and `test/socket-health.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
+Watching a socket in production: its logger, the health monitor, and the codes WhatsApp uses for errors and restrictions. The APIs on this page are covered by `test/monitoring-api.test.mjs`, `test/logger.test.mjs` and `test/socket-health.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md).
 
 ## Logger
 
-`sock.logger` is the `logger` passed to `makeWASocket` (pino by default). Any logger with `trace`, `debug`, `info`, `warn`, `error` and `child` works. Errors from background work that no caller can receive are logged at `error` level through `onUnexpectedError`.
+`makeWASocket({ logger })` accepts a Pino-compatible logger or a custom logger. If omitted, logging is silent. Missing log methods are ignored. `sock.logger` remains the supplied logger when it already provides `trace`, `debug`, `info`, `warn`, `error` and `child`; partial loggers are normalized safely. Errors from background work that no caller can receive are logged at `error` level through `onUnexpectedError`.
+
+`createConsoleLogger()` adapts the standard console methods. `createWinstonLogger(logger)` adapts Winston's `(message, metadata)` calls to the Pino-style `(metadata, message)` convention used internally. See [Quick Start](../../README.md#quick-start) for examples.
 
 ## Health monitor
 
@@ -14,6 +16,9 @@ Watching a socket in production: its logger, the health monitor, and the codes W
 
 | API | Meaning |
 | --- | --- |
+| `logger` | Optional `makeWASocket` config; a complete logger is preserved, partial loggers are normalized, and omission is silent |
+| `createConsoleLogger(target?)` | Routes logs to a console-compatible target, defaulting to `console` |
+| `createWinstonLogger(logger)` | Adapts a Winston logger to Baileys' logger call convention |
 | `createSocketHealthMonitor(sock, options?)` | The monitor: `on(event, listener)` for `status`, `issue`, `resolved`, `disconnect` and `error`; `snapshot()` (plain JSON for a health endpoint); `isHealthy()`; `ping()` (one round trip in ms); `start()` and `stop()`. Throws 400 without `sock.ev`, for an unknown option, or for an option that is not a positive number |
 | `SOCKET_HEALTH_STATUSES` | `'healthy'`, `'degraded'`, `'unhealthy'`, `'offline'`, `'stopped'` |
 | `SOCKET_HEALTH_ISSUES` | `'transport-stall'`, `'event-stall'`, `'high-latency'`, `'ping-failure'`, `'reconnect-storm'` |

@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import { makeBusinessSocket } from './business.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { type GroupMetadata, type ParticipantAction, type SocketConfig, type WAMessageKey } from '../Types/index.js';
 import { type BinaryNode } from '../WABinary/index.js';
 export declare const makeCommunitiesSocket: (config: SocketConfig) => ReturnType<typeof makeBusinessSocket> & {

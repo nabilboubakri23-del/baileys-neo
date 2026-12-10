@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import type { proto } from 'protococktail';
+import type { proto } from '#vendor/protococktail';
 import type { Contact } from './Contact.js';
 import type { MinimalMessage } from './Message.js';
 export type KeyPair = {
@@ -157,7 +157,7 @@ export type SignalKeyStoreWithTransaction = SignalKeyStore & {
 /**
  * Variant of {@link SignalKeyStoreWithTransaction} that requires
  * `transactWith`. Baileys' own `addTransactionCapability` returns this
- * concrete shape, so internal call sites (`libsignal`, `messages-send`,
+ * concrete shape, so internal call sites (`#vendor/libsignal`, `messages-send`,
  * etc.) get the precise method signature without needing to null-check the
  * optional `transactWith` field on every call.
  *

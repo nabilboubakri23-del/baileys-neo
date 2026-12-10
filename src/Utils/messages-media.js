@@ -5,7 +5,7 @@ import { once } from 'events';
 import { createReadStream, createWriteStream, promises as fs, WriteStream } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { pipeline, Readable, Transform } from 'stream';
 import { URL } from 'url';
 import { DEFAULT_ORIGIN, MEDIA_HKDF_KEY_MAPPING, MEDIA_PATH_MAP } from '../Defaults/index.js';
@@ -174,7 +174,16 @@ export const mediaMessageSHA256B64 = (message) => {
     return media?.fileSha256 && Buffer.from(media.fileSha256).toString('base64');
 };
 export async function getAudioDuration(buffer) {
-    const musicMetadata = await import('music-metadata');
+    let musicMetadata;
+    try {
+        musicMetadata = await import('music-metadata');
+    }
+    catch (cause) {
+        if (cause?.code === 'ERR_MODULE_NOT_FOUND' && String(cause.message).includes("'music-metadata'")) {
+            throw Object.assign(new Rift('DEPENDENCY_MISSING', 'Install music-metadata to use audio metadata:\nnpm install music-metadata', { operation: 'getAudioDuration' }), { cause });
+        }
+        throw cause;
+    }
     let metadata;
     const options = {
         duration: true
