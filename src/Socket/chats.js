@@ -416,7 +416,10 @@ export const makeChatsSocket = (config) => {
                 // A single real WhatsApp mention is unambiguous even when its visible
                 // text is a custom label rather than a phone-number token.
                 if (!matched && mentions.length === 1) matched = mentions[0];
-                if (!username && !/^\d+$/.test(token)) username = token;
+                if (!matched && digits) {
+                    target = `${digits}@s.whatsapp.net`;
+                    sourceKind = 'input';
+                }
             }
             if (matched) {
                 target = matched;
