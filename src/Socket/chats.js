@@ -388,7 +388,7 @@ export const makeChatsSocket = (config) => {
             const token = cleanUsername(target);
             let matched;
             if (token) {
-                const digits = token.replace(/\D/g, '');
+                const digits = /^[1-9]\d{6,14}$/.test(token) ? token : '';
                 if (digits) {
                     matched = mentions.find((jid) => {
                         const decoded = typeof jid === 'string' ? jidDecode(jid) : undefined;
@@ -415,7 +415,7 @@ export const makeChatsSocket = (config) => {
                 }
                 // A single real WhatsApp mention is unambiguous even when its visible
                 // text is a custom label rather than a phone-number token.
-                if (!matched && mentions.length === 1) matched = mentions[0];
+                if (!matched && mentions.length === 1 && !digits) matched = mentions[0];
                 if (!matched && digits) {
                     target = `${digits}@s.whatsapp.net`;
                     sourceKind = 'input';
