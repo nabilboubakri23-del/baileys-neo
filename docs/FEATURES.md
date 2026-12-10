@@ -376,6 +376,29 @@ Reference: [Groups and Communities](api/groups.md). Tests: `test/groups-api.test
 | `getGroupMetadataLidPnPairs` | Utils | Yes | Yes | No | Complete |
 | `getGroupNotificationLidPnPairs` | Utils | Yes | Yes | No | Complete |
 
+## AI Groups
+
+AI groups are WhatsApp groups that host an AI bot participant (Meta AI today). The layer sits above Groups and Communities, so every socket has these methods, and each sends the same w:g2 stanza the group methods send with the bot jid in the participant list.
+
+Reference: [AI Groups](api/ai-groups.md). Tests: `test/ai-groups.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `aiGroupMetadata` | sock | Yes | Yes | No | Complete |
+| `aiGroupCreate` | sock | Yes | Yes | No | Complete |
+| `aiGroupAddBot` | sock | Yes | Yes | No | Complete |
+| `aiGroupRemoveBot` | sock | Yes | Yes | No | Complete |
+| `aiGroupLeave` | sock | Yes | Yes | No | Complete |
+| `aiGroupParticipantsUpdate` | sock | Yes | Yes | No | Complete |
+| `aiGroupUpdateSubject` | sock | Yes | Yes | No | Complete |
+| `aiGroupInviteCode` | sock | Yes | Yes | No | Complete |
+| `aiGroupRevokeInvite` | sock | Yes | Yes | No | Complete |
+| `aiGroupAcceptInvite` | sock | Yes | Yes | No | Complete |
+| `aiGroupSettingUpdate` | sock | Yes | Yes | No | Complete |
+| `aiGroupToggleEphemeral` | sock | Yes | Yes | No | Complete |
+| `aiGroupHasBot` | sock | Yes | Yes | No | Complete |
+| `aiGroupListBots` | sock | Yes | Yes | No | Complete |
+
 ## Channels
 
 Newsletters (channels) and status.

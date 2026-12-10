@@ -1,7 +1,7 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { makeCommunitiesSocket } from './communities.js';
+import { makeAIGroupsSocket } from './aigroups.js';
 import type { SocketStatus, UserFacingSocketConfig } from '../Types/index.js';
-declare const makeWASocket: (config: UserFacingSocketConfig) => Omit<ReturnType<typeof makeCommunitiesSocket>, 'user'> & {
+declare const makeWASocket: (config: UserFacingSocketConfig) => Omit<ReturnType<typeof makeAIGroupsSocket>, 'user'> & {
     user: import("../index.js").Contact | undefined;
 } & {
     /** Where the socket is in its life: see `SocketStatus`. */
