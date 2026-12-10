@@ -406,11 +406,11 @@ export const makeChatsSocket = (config) => {
                     }
                 }
                 if (!matched && cleanUsername(key?.participantUsername) === token) {
-                    matched = key.participantAlt || key.participant;
+                    matched = key.participant || key.participantAlt;
                     username = token;
                 }
                 if (!matched && cleanUsername(key?.remoteJidUsername) === token) {
-                    matched = key.remoteJidAlt || key.remoteJid;
+                    matched = key.remoteJid || key.remoteJidAlt;
                     username = token;
                 }
                 // A single mention can identify a custom textual @username, but must
@@ -425,14 +425,14 @@ export const makeChatsSocket = (config) => {
                 target = matched;
                 sourceKind = 'mention';
             } else if (!target && contextInfo?.quotedMessage) {
-                target = contextInfo.participantAlt || contextInfo.participant;
+                target = contextInfo.participant || contextInfo.participantAlt;
                 sourceKind = 'quoted';
                 username ||= cleanUsername(contextInfo.participantUsername);
             } else if (!target && mentions.length === 1) {
                 target = mentions[0];
                 sourceKind = 'mention';
             } else if (!target && key) {
-                target = key.participantAlt || key.participant || key.remoteJidAlt || key.remoteJid;
+                target = key.participant || key.participantAlt || key.remoteJid || key.remoteJidAlt;
                 sourceKind = 'message-author';
                 username ||= cleanUsername(key.participantUsername || key.remoteJidUsername);
             }
