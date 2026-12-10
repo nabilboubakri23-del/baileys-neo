@@ -77,6 +77,9 @@ const WIRE = {
     BYTES: 2,
     FIXED32: 5
 };
+/** Strip a Message protobuf down to the fields WhatsApp accepts in a spam report. */
+export const extractReportingTokenContentForMessage = (msgProtobuf) =>
+    extractReportingTokenContent(msgProtobuf, compiledReportingFields);
 export const shouldIncludeReportingToken = (message) => !message.reactionMessage &&
     !message.encReactionMessage &&
     !message.encEventResponseMessage &&
