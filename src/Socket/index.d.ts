@@ -1,7 +1,7 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { makeUsernameSocket } from './username.js';
+import { makeIOSCompatSocket } from './ios-compat.js';
 import type { SocketStatus, UserFacingSocketConfig } from '../Types/index.js';
-declare const makeWASocket: (config: UserFacingSocketConfig) => Omit<ReturnType<typeof makeUsernameSocket>, 'user'> & {
+declare const makeWASocket: (config: UserFacingSocketConfig) => Omit<ReturnType<typeof makeIOSCompatSocket>, 'user'> & {
     user: import("../index.js").Contact | undefined;
 } & {
     /** Where the socket is in its life: see `SocketStatus`. */

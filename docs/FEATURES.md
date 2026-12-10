@@ -449,6 +449,23 @@ Reference: [Usernames](api/usernames.md). Tests: `test/usernames.test.mjs`.
 | `USERNAME_CHECK_RESULT` | sock | Yes | Yes | No | Complete |
 | `USERNAME_SOURCE` | sock | Yes | Yes | No | Complete |
 
+## iOS interactive compatibility
+
+Interactive buttons do not always render when the account is paired from an iPhone. This layer reads the paired device from the credentials and, on iOS, sends a readable text menu that lists every option instead of a payload that would show nothing. It sits above AI Groups.
+
+Reference: [iOS interactive compatibility](api/ios-compat.md). Tests: `test/ios-compat.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `sendInteractive` | sock | Yes | Yes | No | Complete |
+| `sendInteractiveButtons` | sock | Yes | Yes | No | Complete |
+| `inappsignup` | sock | Yes | Yes | No | Complete |
+| `inapp_signup` | sock | Yes | Yes | No | Complete |
+| `formatInteractiveAsText` | sock | Yes | Yes | No | Complete |
+| `isIOSDevice` | sock | Yes | Yes | No | Complete |
+| `getPairedPlatform` | sock | Yes | Yes | No | Complete |
+| `IOS_PLATFORMS` | sock | Yes | Yes | No | Complete |
+
 ## Channels
 
 Newsletters (channels) and status.
