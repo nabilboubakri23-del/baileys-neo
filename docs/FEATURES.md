@@ -427,6 +427,28 @@ Reference: [Interop](api/interop.md). Tests: `test/interop.test.mjs`.
 | `INTEROP_BATCH_MAX` | sock | Yes | Yes | No | Complete |
 | `KNOWN_INTEGRATORS` | sock | Yes | Yes | No | Complete |
 
+## Usernames
+
+WhatsApp usernames are claimed per account and resolved through USync. The layer sits above AI Groups and adds the check, claim, delete and pin calls on top of the `findUserByUsername` and `fetchContactUsernames` that already ship with the Chats layer. Every call goes through the `w:mex` GraphQL transport except the USync lookups.
+
+Reference: [Usernames](api/usernames.md). Tests: `test/usernames.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `checkUsername` | sock | Yes | Yes | No | Complete |
+| `checkUsernameMulti` | sock | Yes | Yes | No | Complete |
+| `setUsername` | sock | Yes | Yes | No | Complete |
+| `deleteUsername` | sock | Yes | Yes | No | Complete |
+| `getMyUsername` | sock | Yes | Yes | No | Complete |
+| `getUsernameRecommendations` | sock | Yes | Yes | No | Complete |
+| `setUsernamePin` | sock | Yes | Yes | No | Complete |
+| `claimUsername` | sock | Yes | Yes | No | Complete |
+| `normalizeUsername` | sock | Yes | Yes | No | Complete |
+| `setUsernameQueryIds` | sock | Yes | Yes | No | Complete |
+| `USERNAME_QUERY_IDS` | sock | Yes | Yes | No | Complete |
+| `USERNAME_CHECK_RESULT` | sock | Yes | Yes | No | Complete |
+| `USERNAME_SOURCE` | sock | Yes | Yes | No | Complete |
+
 ## Channels
 
 Newsletters (channels) and status.
