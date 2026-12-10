@@ -16,6 +16,8 @@ export interface ResolvedIdentity {
     jid: string;
     /** International phone-number JID, when WhatsApp has supplied or mapped it. */
     phoneNumber?: string;
+    /** Digits-only international phone number, when known. */
+    number?: string;
     /** LID JID, when supplied or mapped. */
     lid?: string;
     /** WhatsApp username, only when attached to the supplied contact/message metadata. */
