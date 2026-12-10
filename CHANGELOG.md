@@ -4,10 +4,16 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
-## Unreleased
+## 3.0.2
+
+Released by NABIL (NEO) on 2026-12-10: the ESM import fix and a smaller package. No public API change.
+
+### Fixed
+- `src/Utils/zip.js` imported `crc32` as a named export of `zlib`, which only exists from Node 20.15 and 22.2. ESM resolves builtin named imports at link time, so the package failed to load on Node 20.0.0-20.14.x and on Node 22.0.0-22.1.x before any code ran. It now imports the `zlib` namespace and reads `crc32` off it, which keeps the table fallback reachable (PR #72).
 
 ### Changed
 - Package contents only: vendor declaration files that the published type graph does not reach, and the five `protococktail` data JSON mirrors that duplicate their generated JavaScript, are no longer published. The tarball drops from 4,276,228 to 3,307,392 bytes and the unpacked package from 23,950,560 to 18,650,045 bytes. Runtime files, licenses, WASM assets and `NOTICE.md` are unchanged.
+- CI installs the exact Node floor for each matrix entry (20.0.0, 22.12.0) instead of a bare major, so a link-time failure cannot hide behind the newest patch.
 
 ## 3.0.1
 
