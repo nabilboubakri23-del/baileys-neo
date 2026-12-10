@@ -196,6 +196,7 @@ const usyncContacts = (entries) => ({
     assert.equal(identity.lid, usernameJid)
     assert.equal(identity.phoneNumber, undefined)
     assert.equal(identity.username, 'neo_123')
+    assert.equal(identity.isContact, true)
     assert.equal(identity.source, 'username')
     assert.equal(identity.resolved, true)
     assert.deepEqual(await sock.findUserByUsername('neo_123'), { jid: usernameJid, contact: true })
