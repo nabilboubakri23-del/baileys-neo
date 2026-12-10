@@ -136,3 +136,18 @@ WhatsApp names a user by phone number (`@s.whatsapp.net`) or by LID (`@lid`). Th
 ```js
 getGroupMetadataLidPnPairs(await sock.groupMetadata(jid)) // [{ lid: '1000…@lid', pn: '2126…@s.whatsapp.net' }, …]
 ```
+
+
+## Unified linked identity resolver
+
+Use `sock.resolveIdentity(target, message?)` to resolve the identity fields currently known by the socket. The target can be a PN/LID JID, international phone number, contact or group-participant object, a mention token from a message, or a message itself.
+
+```js
+const identity = await sock.resolveIdentity(message.key.participant, message)
+// {
+//   id, jid, phoneNumber, lid, username, name, notify,
+//   verifiedName, imgUrl, status, admin, isAdmin, isSuperAdmin, source
+// }
+```
+
+The resolver uses the stored bidirectional LID/PN mapping and metadata supplied with the input/message. Fields WhatsApp has not provided remain `undefined`; an unknown LID is returned as-is and is never assigned a guessed phone number. Existing `sock.findUserId(...)` remains available with its original `{ phoneNumber, lid }` return shape.
