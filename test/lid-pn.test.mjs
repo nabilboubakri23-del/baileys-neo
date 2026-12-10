@@ -2,7 +2,8 @@
 // Phase 3.4: LID / PN. Pairs from group metadata and group notifications are stored in the LID
 // mapping store and announced; one's own quoted message is attributed by LID in a LID chat.
 import assert from 'node:assert/strict'
-import { collectLidPnPairs, generateWAMessageFromContent, jidNormalizedUser, getGroupMetadataLidPnPairs, getGroupNotificationLidPnPairs, extractGroupMetadata } from '../src/index.js'
+import { collectLidPnPairs, generateWAMessageFromContent, jidNormalizedUser, getGroupMetadataLidPnPairs, getGroupNotificationLidPnPairs } from '../src/index.js'
+import { parseGroupParticipant } from '../src/Socket/group-validation.js'
 import { createMockServer, ME, ME_LID } from './helpers/mock-server.mjs'
 
 const ok = (label) => console.log(`ok ${label}`)
@@ -27,12 +28,14 @@ const HOSTED_LID = '100000000044@hosted.lid'
 		null
 	]), [{ lid: ALICE_LID, pn: ALICE }], 'normalized, either order, de-duplicated, invalid dropped')
 	assert.deepEqual(collectLidPnPairs(undefined), [])
+	assert.deepEqual(collectLidPnPairs([{ lid: HOSTED_LID, pn: HOSTED_PN }, { lid: HOSTED_PN, pn: HOSTED_LID }]), [{ lid: HOSTED_LID, pn: HOSTED_PN }], 'hosted IDs are accepted in either order')
 
 	const metadata = {
 		id: GROUP, subject: 'Neo', owner: ALICE_LID, ownerPn: ALICE, subjectOwner: BOB_LID, subjectOwnerPn: BOB,
 		participants: [{ id: ALICE_LID, phoneNumber: ALICE }, { id: CAROL, lid: CAROL_LID }, { id: '100000000044@lid' }]
 	}
 	assert.deepEqual(getGroupMetadataLidPnPairs(metadata), [{ lid: ALICE_LID, pn: ALICE }, { lid: BOB_LID, pn: BOB }, { lid: CAROL_LID, pn: CAROL }])
+	assert.deepEqual(getGroupMetadataLidPnPairs({ participants: [{ id: HOSTED_LID, phoneNumber: HOSTED_PN }] }), [{ lid: HOSTED_LID, pn: HOSTED_PN }], 'hosted participant pairs are collected')
 	assert.deepEqual(getGroupMetadataLidPnPairs(undefined), [])
 
 	const notification = {
@@ -44,7 +47,9 @@ const HOSTED_LID = '100000000044@hosted.lid'
 		] }]
 	}
 	assert.deepEqual(getGroupNotificationLidPnPairs(notification), [{ lid: ALICE_LID, pn: ALICE }, { lid: BOB_LID, pn: BOB }, { lid: CAROL_LID, pn: CAROL }])
+	assert.deepEqual(getGroupNotificationLidPnPairs({ tag: 'notification', attrs: { participant: HOSTED_LID, participant_pn: HOSTED_PN } }), [{ lid: HOSTED_LID, pn: HOSTED_PN }], 'hosted notification pairs are collected')
 	assert.deepEqual(getGroupNotificationLidPnPairs({ tag: 'notification' }), [])
+	assert.deepEqual(parseGroupParticipant({ attrs: { jid: HOSTED_LID, phone_number: HOSTED_PN, participant_username: 'hosted_user' } }), { id: HOSTED_LID, phoneNumber: HOSTED_PN, lid: undefined, username: 'hosted_user', admin: null }, 'hosted group participant retains phone number and username')
 	ok('pairs from candidates, group metadata and group notifications')
 }
 
