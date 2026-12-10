@@ -120,6 +120,14 @@ const usyncContacts = (entries) => ({
 	assert.equal(authorIdentity.id, '123456@lid', 'the original LID remains the primary message identity')
 	assert.equal(authorIdentity.phoneNumber, '212633333333@s.whatsapp.net')
 	assert.equal(authorIdentity.name, 'Alice')
+	const lidAddressedIdentity = await sock.resolveIdentity('212633333333@s.whatsapp.net', {
+		key: { remoteJid: '120363000000000@g.us', addressingMode: 'lid' }
+	})
+	assert.equal(lidAddressedIdentity.mentionJid, '123456@lid', 'mentions use LID in LID-addressed chats')
+	const pnAddressedIdentity = await sock.resolveIdentity('123456@lid', {
+		key: { remoteJid: '120363000000000@g.us', addressingMode: 'pn' }
+	})
+	assert.equal(pnAddressedIdentity.mentionJid, '212633333333@s.whatsapp.net', 'mentions use PN in PN-addressed chats')
 	const unknownIdentity = await sock.resolveIdentity('999999@lid')
 	assert.equal(unknownIdentity.lid, '999999@lid')
 	assert.equal(unknownIdentity.phoneNumber, undefined, 'an unknown LID never fabricates a phone number')
@@ -130,7 +138,7 @@ const usyncContacts = (entries) => ({
 		name: identity.name, source: identity.source, resolved: identity.resolved
 	}, {
 		id: '123456@lid', jid: '123456@lid', phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid',
-		username: 'neo_user', mention: '@212633333333', mentionJid: '212633333333@s.whatsapp.net',
+		username: 'neo_user', mention: '@212633333333', mentionJid: '123456@lid',
 		name: 'Neo User', source: 'mention', resolved: true
 	}, 'rich resolver returns identifiers, mention data, username, display name and resolution provenance')
 	const contactIdentity = await sock.resolveIdentity({
