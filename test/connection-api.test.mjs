@@ -116,12 +116,14 @@ const usyncContacts = (entries) => ({
 	const numericMention = await sock.resolveIdentity('@212633333333', usernameMessage)
 	assert.equal(numericMention.phoneNumber, '212633333333@s.whatsapp.net', 'a numeric @target is normalized as an international phone number')
 	assert.equal(numericMention.username, undefined, 'an unrelated message username is not attached to an explicit phone target')
+	await sock.signalRepository.lidMapping.storeLIDPNMappings([{ lid: '654321@lid', pn: '212644444444@s.whatsapp.net' }])
 	const unrelatedMentionMessage = {
 		key: { remoteJid: '120363000000000@g.us', participant: '212644444444@s.whatsapp.net' },
 		message: { extendedTextMessage: { text: 'inspect @target', contextInfo: { mentionedJid: ['123456@lid'] } } }
 	}
-	const explicitOtherNumber = await sock.resolveIdentity('@212633333333', unrelatedMentionMessage)
-	assert.equal(explicitOtherNumber.phoneNumber, '212633333333@s.whatsapp.net', 'an explicit number is never replaced by an unrelated single mention')
+	const explicitOtherNumber = await sock.resolveIdentity('@212644444444', unrelatedMentionMessage)
+	assert.equal(explicitOtherNumber.phoneNumber, '212644444444@s.whatsapp.net', 'an explicit number is never replaced by an unrelated single mention')
+	assert.equal(explicitOtherNumber.lid, '654321@lid', 'the explicit number keeps its own stored LID rather than the mentioned user LID')
 	const authorIdentity = await sock.resolveIdentity({
 		key: {
 			remoteJid: '120363000000000@g.us',
