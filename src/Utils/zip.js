@@ -4,7 +4,9 @@
  *
  * Baileys-Neo.
  */
-import { crc32 as nodeCrc32, deflateRawSync } from 'zlib';
+import * as zlib from 'zlib';
+
+const { crc32: nodeCrc32, deflateRawSync } = zlib;
 
 const CRC_TABLE = (() => {
     const table = new Uint32Array(256);
@@ -16,7 +18,7 @@ const CRC_TABLE = (() => {
     return table;
 })();
 
-/** CRC-32 (zlib.crc32 on Node >= 22.2, table fallback elsewhere). */
+/** CRC-32 (zlib.crc32 where the runtime provides it, table fallback elsewhere). */
 export const crc32 = (buffer) => {
     if (typeof nodeCrc32 === 'function') return nodeCrc32(buffer) >>> 0;
     let c = 0xffffffff;

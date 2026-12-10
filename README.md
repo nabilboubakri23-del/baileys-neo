@@ -51,6 +51,7 @@
 ## Requirements
 
 - **Node.js 20 or newer** (checked on install).
+- **ESM only for `import`.** `require()` also works from Node 20.19, 22.12, 24 and 26, through Node's own ESM-from-CJS support; below those versions a CommonJS `require` throws `ERR_REQUIRE_ESM`.
 - An ES module project: `"type": "module"` in your `package.json`, or `.mjs` files.
 - Optional peer dependencies, installed only when you need them: `sharp`, `@napi-rs/image` or `jimp` for images, `audio-decode` for voice-note waveforms, `music-metadata` for audio duration metadata, `better-sqlite3` for the SQLite auth state, `link-preview-js` for link previews, and FFmpeg on the `PATH` for video thumbnails.
 
@@ -1940,7 +1941,7 @@ npm run protocol:update  # record payload snapshots after a deliberate payload c
 npm run protocol:drift   # compare the bundled WhatsApp Web version with the current one
 ```
 
-Every push and pull request runs the suites and the type check on Node 20, 22 and 24, audits runtime dependencies, then packs the library and imports it in a clean project ([CI workflow](.github/workflows/ci.yml)). Every week the [Protocol watch](.github/workflows/protocol.yml) checks payload shapes and WhatsApp Web version drift ([details](COMPATIBILITY.md#protocol-watch)).
+Every push and pull request runs the suites and the type check on Node 20.0, 22.12, 24 and 26, audits runtime dependencies, then packs the library and imports it in a clean project on Node 20.0 ([CI workflow](.github/workflows/ci.yml)). Every week the [Protocol watch](.github/workflows/protocol.yml) checks payload shapes and WhatsApp Web version drift ([details](COMPATIBILITY.md#protocol-watch)).
 
 **Live check.** Payload tests prove a message is built correctly; the live check proves WhatsApp accepts, delivers and hands it over. It sends each feature from a dedicated sender account and follows it through server acknowledgement, delivery receipt and, with a receiver account, arrival as the expected message type:
 
