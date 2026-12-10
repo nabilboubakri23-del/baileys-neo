@@ -11,6 +11,7 @@ import { decryptMessageAddon, getMessageAddonKind, makeAddonParentLookup } from 
 import { keepInChatUpdate } from './keep-in-chat.js';
 import { messageSecretCrypto } from './message-secret-crypto.js';
 import { buildMergedTcTokenIndexWrite, resolveTcTokenJid } from './tc-token-utils.js';
+import { collectLidPnPairs } from './lid-pn.js';
 /**
  * Module-level lock used to atomically serialize the M8 idempotency
  * read-modify-write across concurrent duplicate stanzas. Keyed by the
@@ -388,10 +389,14 @@ const processMessage = async (message, { shouldProcessHistoryMsg, placeholderRes
                         }
                         const data = await downloadAndProcessHistorySyncNotification(histNotification, options, logger, getMediaHost?.());
                         if (data.lidPnMappings?.length) {
-                            logger?.debug({ count: data.lidPnMappings.length }, 'processing LID-PN mappings from history sync');
-                            await signalRepository.lidMapping
-                                .storeLIDPNMappings(data.lidPnMappings)
-                                .catch(err => logger?.warn({ err }, 'failed to store LID-PN mappings from history sync'));
+                            const pairs = collectLidPnPairs(data.lidPnMappings);
+                            logger?.debug({ count: pairs.length }, 'processing LID-PN mappings from history sync');
+                            try {
+                                await signalRepository.lidMapping.storeLIDPNMappings(pairs);
+                                for (const pair of pairs) ev.emit('lid-mapping.update', pair);
+                            } catch (err) {
+                                logger?.warn({ err }, 'failed to store LID-PN mappings from history sync');
+                            }
                         }
                         await storeTcTokensFromHistorySync(data.chats, signalRepository, keyStore, logger);
                         ev.emit('messaging-history.set', {
@@ -529,9 +534,11 @@ const processMessage = async (message, { shouldProcessHistoryMsg, placeholderRes
                         const lid = latestLid || assignedLid;
                         pairs.push({ lid: `${lid}@lid`, pn: `${pn}@s.whatsapp.net` });
                     }
-                    await signalRepository.lidMapping.storeLIDPNMappings(pairs);
-                    if (pairs.length) {
-                        for (const { pn, lid } of pairs) {
+                    const normalizedPairs = collectLidPnPairs(pairs);
+                    await signalRepository.lidMapping.storeLIDPNMappings(normalizedPairs);
+                    for (const pair of normalizedPairs) ev.emit('lid-mapping.update', pair);
+                    if (normalizedPairs.length) {
+                        for (const { pn, lid } of normalizedPairs) {
                             await signalRepository.migrateSession(pn, lid);
                         }
                     }
