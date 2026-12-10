@@ -71,6 +71,7 @@ const mentioned = await sock.resolveIdentity('@212600000000', commandMessage)
 
 console.log(identity.id)          // primary JID used by the message (PN or LID)
 console.log(identity.phoneNumber) // e.g. 212600000000@s.whatsapp.net, when known
+console.log(identity.number)      // e.g. 212600000000, digits only
 console.log(identity.lid)          // e.g. 100000000000@lid
 console.log(identity.username)    // only when WhatsApp attached it to the target
 console.log(identity.mention)     // @212600000000, only when a phone number is known
@@ -83,7 +84,7 @@ await sock.sendMessage(groupJid, {
 })
 ```
 
-The result also includes `jid` (an alias of `id`), `addressingMode`, `notify`, `verifiedName`, `imgUrl`, `status`, `source`, and `resolved`. `mentionJid` follows the chat's `addressingMode`: LID for LID-addressed chats and PN for PN-addressed chats; without an addressing mode it preserves the target's primary JID. Missing fields remain `undefined`. `findUserId(input, context)` remains available as a backward-compatible helper that returns only `{ phoneNumber, lid }`.
+The result also includes `jid` (an alias of `id`), `number` (digits-only phone number), `addressingMode`, `notify`, `verifiedName`, `imgUrl`, `status`, `source`, and `resolved`. `mentionJid` follows the chat's `addressingMode`: LID for LID-addressed chats and PN for PN-addressed chats; without an addressing mode it preserves the target's primary JID. Missing fields remain `undefined`. `findUserId(input, context)` remains available as a backward-compatible helper that returns only `{ phoneNumber, lid }`.
 
 Identity resolution uses WhatsApp-provided identifiers, contact/message metadata, alternate JIDs, and the socket's persistent LID/PN mapping store. The mapping store provides a three-day LRU cache, persistent bidirectional records, batched lookups, in-flight request coalescing, device-ID preservation, Hosted PN/LID support, and PN-to-LID USync lookup. A LID is opaque: its digits are not a phone number, and WhatsApp does not provide a general reverse network lookup for an unknown LID. If the mapping has not been learned from WhatsApp traffic, history, group metadata, or another supported mapping source, `phoneNumber` remains unavailable. Usernames and display names are returned only when attached to the supplied message/contact context; the resolver never fabricates identity data.
 
