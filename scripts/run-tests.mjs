@@ -57,6 +57,7 @@ export const SUITES = [
 	'group-status',
 	'chat-theme',
 	'hd-poll-helpers',
+	'report',
 	'account-api',
 	'channels-api',
 	'media-api',

@@ -513,6 +513,29 @@ Reference: [HD dual upload and image polls](api/hd-poll.md). Tests: `test/hd-pol
 | `sendImagePoll` | utils | Yes | Yes | No | Complete |
 | `buildImagePollContent` | utils | Yes | Yes | No | Complete |
 | `hashPollOptionImage` | utils | Yes | Yes | No | Complete |
+## Reporting
+
+Reporting a chat the way the official app does: a spam stanza per message, the server's report id
+read back, every spam flow, and wrappers for a contact, a group, a status, a channel, a channel
+status and an event. Reporting never blocks on its own; `reportAndBlock` does both. The layer sits
+above Group and channel status and below Chat wallpaper and themes.
+
+Reference: [Reporting](api/report.md). Tests: `test/report.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `reportSpam` | sock | Yes | Yes | No | Complete |
+| `reportTarget` | sock | Yes | Yes | No | Complete |
+| `reportContact` | sock | Yes | Yes | No | Complete |
+| `reportGroup` | sock | Yes | Yes | No | Complete |
+| `reportStatus` | sock | Yes | Yes | No | Complete |
+| `reportNewsletter` | sock | Yes | Yes | No | Complete |
+| `reportChannelStatus` | sock | Yes | Yes | No | Complete |
+| `reportEvent` | sock | Yes | Yes | No | Complete |
+| `reportAndBlock` | sock | Yes | Yes | No | Complete |
+| `reportSmart` | sock | Yes | Yes | No | Complete |
+| `SPAM_FLOWS` | sock | Yes | Yes | No | Complete |
+| `SPAM_REPORT_REASONS` | sock | Yes | Yes | No | Complete |
 
 ## Channels
 
