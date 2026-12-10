@@ -80,6 +80,21 @@ export async function main(): Promise<void> {
         auth: sqlite.state,
         getMessage: store.getMessage
     })
+    const identity = await sock.resolveIdentity(jid)
+    const identityPhone: string | undefined = identity.phoneNumber
+    const identityLid: string | undefined = identity.lid
+    const identityMention: string | undefined = identity.mention
+    const identityUsername: string | undefined = identity.username
+    const identityResolved: boolean = identity.resolved
+    const identityContact: boolean | undefined = identity.isContact
+    const usernameResult = await sock.findUserByUsername('neo_user')
+    const usernameRows = await sock.fetchContactUsernames(jid)
+    const resolvedUsername = await sock.resolveIdentity('@neo_user')
+    const usernameJid: string | undefined = usernameResult?.jid
+    const usernameValue: string | null | undefined = usernameRows[0]?.username
+    const usernameSource: 'username' | 'input' | 'contact' | 'mention' | 'quoted' | 'message-author' = resolvedUsername.source
+    await sock.findUserId(identity)
+    void [identityPhone, identityLid, identityMention, identityUsername, identityResolved, usernameJid, usernameValue, usernameSource, identityContact]
     sock.ev.on('creds.update', sqlite.saveCreds)
     sock.ev.on('connection.update', ({ lastDisconnect }) => {
         const code = (lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output?.statusCode
