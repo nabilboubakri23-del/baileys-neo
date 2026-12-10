@@ -94,7 +94,7 @@ const usyncContacts = (entries) => ({
 	}
 	assert.deepEqual(await sock.findUserId('@target', mentionMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a WhatsApp mention resolves through its actual mentioned JID')
 	const quotedMessage = {
-		key: { remoteJid: '120363000000000@g.us', participant: '212633333333@s.whatsapp.net' },
+		key: { remoteJid: '120363000000000@g.us', participant: '212600000001@s.whatsapp.net' },
 		message: { extendedTextMessage: { text: 'command', contextInfo: { participant: '123456@lid', quotedMessage: { conversation: 'target' } } } }
 	}
 	assert.deepEqual(await sock.findUserId(quotedMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a quoted sender is selected from message context')
