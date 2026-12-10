@@ -93,6 +93,13 @@ const usyncContacts = (entries) => ({
 		message: { extendedTextMessage: { text: 'inspect @target', contextInfo: { mentionedJid: ['123456@lid'] } } }
 	}
 	assert.deepEqual(await sock.findUserId('@target', mentionMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a WhatsApp mention resolves through its actual mentioned JID')
+	const numericUsernameMessage = {
+		key: { remoteJid: '120363000000000@g.us', participant: '212644444444@s.whatsapp.net', participantUsername: 'different_user' },
+		message: { extendedTextMessage: { text: 'inspect @neo_2', contextInfo: { mentionedJid: ['123456@lid'] } } }
+	}
+	const numericUsernameIdentity = await sock.resolveIdentity('@neo_2', numericUsernameMessage)
+	assert.equal(numericUsernameIdentity.lid, '123456@lid', 'a username containing digits still resolves from its unique WhatsApp mention')
+	assert.equal(numericUsernameIdentity.phoneNumber, '212633333333@s.whatsapp.net')
 	const quotedMessage = {
 		key: { remoteJid: '120363000000000@g.us', participant: '212644444444@s.whatsapp.net' },
 		message: { extendedTextMessage: { text: 'command', contextInfo: { participant: '123456@lid', participantAlt: '212633333333@s.whatsapp.net', quotedMessage: { conversation: 'target' } } } }
