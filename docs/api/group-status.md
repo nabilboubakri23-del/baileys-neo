@@ -19,7 +19,7 @@ The status goes out as `groupStatusMessageV2` with a fresh 32-byte `messageSecre
 
 ### `sendGroupMusicStatus(jid, content, options?)`
 
-Posts a video group status with embedded music metadata. `content` is `{ video, caption?, music }`, where `music` needs `songId`, `title` and `author` and may carry `artistAttribution`, `isExplicit`, `songStartTimeInMs`, `derivedContentStartTimeInMs`, `durationMs`, `artworkDirectPath`, `artworkUrl`, `artworkSha256`, `artworkEncSha256` and `artworkMediaKey`. The music attribution rides along as a `MUSIC` status attribution.
+Posts a video group status with embedded music metadata. `content` is `{ video, caption?, music }`, where `music` needs `songId`, `title` and `author` and may carry `artistAttribution`, `isExplicit`, `songStartTimeInMs`, `derivedContentStartTimeInMs`, `durationMs`, `artworkDirectPath`, `artworkUrl`, `artworkSha256` (also accepted as `sha`), `artworkEncSha256` and `artworkMediaKey` (also accepted as `mediaKey`). All of them land in the video's `embeddedMusic`; the music attribution rides along as a `MUSIC` status attribution carrying `authorName`, `songId` and `title`.
 
 ### `sendGroupStatusBatch(jids, content, options?)`
 
