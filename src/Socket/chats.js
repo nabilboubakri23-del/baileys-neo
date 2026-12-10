@@ -435,29 +435,45 @@ export const makeChatsSocket = (config) => {
 
         let phoneNumber;
         let lid;
-        if (isPnUser(jid) || isHostedPnUser(jid)) {
+        const isPnJid = value => isPnUser(value) || isHostedPnUser(value);
+        const isLidJid = value => isLidUser(value) || isHostedLidUser(value);
+        const contactId = contact?.id || contact?.jid;
+        const contactLid = contact?.lid || (isLidJid(contactId) ? contactId : undefined);
+        const contactPn = contact?.phoneNumber || (isPnJid(contactId) ? contactId : undefined);
+        const keyJids = [key?.participant, key?.participantAlt, key?.remoteJid, key?.remoteJidAlt]
+            .filter(value => typeof value === 'string' && (isPnJid(value) || isLidJid(value)));
+        const targetIsMessageAuthor = keyJids.includes(jid);
+        const keyLid = targetIsMessageAuthor ? keyJids.find(isLidJid) : undefined;
+        const keyPn = targetIsMessageAuthor ? keyJids.find(isPnJid) : undefined;
+        const directLid = contactLid || keyLid;
+        const directPn = contactPn || keyPn;
+
+        if (directLid && directPn) {
+            await signalRepository.lidMapping.storeLIDPNMappings([{ lid: directLid, pn: directPn }]);
+        }
+        if (isPnJid(jid)) {
             phoneNumber = jid;
             const mapped = await signalRepository.lidMapping.getLIDForPN(jid);
-            lid = mapped ? jidNormalizedUser(mapped) : undefined;
+            lid = mapped ? jidNormalizedUser(mapped) : (directPn === jid ? directLid : undefined);
         }
-        else if (isLidUser(jid) || isHostedLidUser(jid)) {
+        else if (isLidJid(jid)) {
             lid = jid;
             const mapped = await signalRepository.lidMapping.getPNForLID(jid);
-            phoneNumber = mapped ? jidNormalizedUser(mapped) : undefined;
+            phoneNumber = mapped ? jidNormalizedUser(mapped) : (directLid === jid ? directPn : undefined);
         }
         else {
             throw new Rift('INVALID_JID', `resolveIdentity needs a phone number or LID user JID, got ${target}`, { operation: 'resolveIdentity', field: 'id' });
         }
 
         const username = contact?.username || contextInfo?.participantUsername ||
-            key?.participantUsername || key?.remoteJidUsername || undefined;
+            (targetIsMessageAuthor ? key?.participantUsername || key?.remoteJidUsername : undefined) || undefined;
         return {
             id: jid,
             jid,
             phoneNumber,
             lid,
             username: username ? String(username).replace(/^@/, '') : undefined,
-            name: contact?.name || contact?.pushName || source?.pushName || undefined,
+            name: contact?.name || contact?.pushName || (targetIsMessageAuthor ? source?.pushName : undefined),
             notify: contact?.notify || contact?.verifiedName || undefined,
             verifiedName: contact?.verifiedName || undefined,
             imgUrl: contact?.imgUrl,
