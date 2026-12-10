@@ -20,6 +20,8 @@ export interface ResolvedIdentity {
     lid?: string;
     /** WhatsApp username, only when attached to the supplied contact/message metadata. */
     username?: string;
+    /** Whether WhatsApp reports this username lookup as an existing contact. */
+    isContact?: boolean;
     /** Mention text in WhatsApp's phone-number form, when a phone number is known. */
     mention?: string;
     /** JID suitable for the mentions array in sendMessage. */
