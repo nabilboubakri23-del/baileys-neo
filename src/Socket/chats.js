@@ -497,7 +497,7 @@ export const makeChatsSocket = (config) => {
             username,
             mention: phoneDigits ? `@${phoneDigits}` : undefined,
             mentionJid: phoneNumber || lid,
-            name: contact?.name || source?.pushName,
+            name: contact?.name || (sourceKind === 'message-author' ? source?.pushName : undefined),
             notify: contact?.notify,
             verifiedName: contact?.verifiedName,
             imgUrl: contact?.imgUrl,
