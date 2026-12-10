@@ -136,6 +136,9 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
             throw new Rift('INVALID_JID', `resolveIdentity could not resolve a WhatsApp user from ${target}`, { operation: 'resolveIdentity', field: 'id' });
         }
 
+        const authorJids = [key?.participantAlt, key?.participant, key?.remoteJidAlt, key?.remoteJid]
+            .map(normalizeCandidate).filter(Boolean);
+        const usernameMatchesMessageAuthor = sourceKind === 'username' && authorJids.includes(normalizedTarget);
         const candidates = [normalizedTarget];
         if (contact) {
             candidates.push(contact.lid, contact.phoneNumber, contact.jid, contact.id);
@@ -143,7 +146,8 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
             // Never combine a quoted sender's LID with the command sender's PN.
             // Only the quoted context's own primary/alternate identifiers are aliases.
             candidates.push(contextInfo?.participantAlt, contextInfo?.participant, contextInfo?.remoteJidAlt, contextInfo?.remoteJid);
-        } else if (sourceKind === 'message-author') {
+        } else if (sourceKind === 'message-author' || usernameMatchesMessageAuthor) {
+            // A username matched to this message's own author can safely reuse its alternate JID.
             candidates.push(key?.participantAlt, key?.participant, key?.remoteJidAlt, key?.remoteJid);
         }
         let phoneNumber;
@@ -169,8 +173,6 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
             throw new Rift('INVALID_JID', `resolveIdentity needs a phone number or LID user jid, got ${target}`, { operation: 'resolveIdentity', field: 'id' });
         }
         const phoneDigits = phoneNumber ? jidDecode(phoneNumber)?.user : undefined;
-        const authorJids = [key?.participantAlt, key?.participant, key?.remoteJidAlt, key?.remoteJid]
-            .map(normalizeCandidate).filter(Boolean);
         const isMessageAuthor = sourceKind === 'message-author' || authorJids.includes(normalizedTarget);
         return {
             id: normalizedTarget,
