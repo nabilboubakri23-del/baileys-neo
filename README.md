@@ -1251,18 +1251,32 @@ Invalid combinations (two view once modes, `isLottie` on a photo, `ai` in a grou
 
 **Content names from other forks.** Code written for other Baileys forks keeps working: `{ keep, type }`, `{ paymentInviteServiceType }`, `{ image | document, invoiceNote }`, `{ text, requestPaymentFrom }` and `flowReply` with `paramsJson` are translated to the Baileys-Neo shape. See [COMPATIBILITY.md](COMPATIBILITY.md#parity-with-other-forks).
 
-**Resolve a user target**
+**Linked Identity**
 
-`findUserId` accepts an international number, a PN/LID JID, a contact-like object, or a WhatsApp message. When given a message, it prefers an explicit mention, then the quoted sender, then the message author.
+`resolveIdentity` is the unified user resolver. It accepts an international phone number, PN/LID JID, contact object, WhatsApp message, explicit mention, quoted sender, or message author.
 
 ```js
-await sock.findUserId('+212 600-000-000')
-await sock.findUserId('@target', message) // uses contextInfo.mentionedJid
-await sock.findUserId(message)            // mention, quoted sender, or message author
-await sock.findUserId({ lid: '1234567890@lid' })
+const identity = await sock.resolveIdentity(message)       // message author
+const mentioned = await sock.resolveIdentity('@target', message)
+const quoted = await sock.resolveIdentity(commandMessage) // quoted sender when present
+
+console.log(identity.id)          // primary PN or LID JID
+console.log(identity.phoneNumber) // mapped international PN JID, when known
+console.log(identity.lid)          // LID JID, when known
+console.log(identity.username)    // WhatsApp username, only when attached to target metadata
+console.log(identity.name)        // contact name or matching message pushName
+console.log(identity.mention)     // @phoneNumber, when a PN is known
+console.log(identity.mentionJid)  // JID for sendMessage({ mentions: [...] })
+
+await sock.sendMessage(groupJid, {
+  text: 'Hello',
+  mentions: identity.mentionJid ? [identity.mentionJid] : []
+})
 ```
 
-It returns `{ phoneNumber, lid }`; an unknown counterpart remains `undefined`. A username is resolved only when WhatsApp has already attached its corresponding JID to the supplied message. Neither this helper nor Toxic's username USync protocol can discover a hidden phone number from a username or an unknown LID; no identity is guessed.
+The result also contains `jid`, `notify`, `verifiedName`, `imgUrl`, `status`, `source`, and `resolved`. Missing values remain `undefined`. `findUserId(input, context)` remains backward compatible and returns only `{ phoneNumber, lid }`.
+
+Resolution uses WhatsApp-provided identifiers, message/contact metadata, alternate JIDs, group metadata, history sync, and the persistent bidirectional LID/PN mapping store. The mapping store provides a three-day LRU cache, batched lookups, in-flight request coalescing, device-ID preservation, Hosted PN/LID support, and PN-to-LID USync lookup. A LID is opaque: its digits are not a phone number. WhatsApp does not expose a general reverse lookup for an unknown LID or arbitrary username, so unavailable fields remain undefined instead of being guessed.
 
 ### Button Icons
 
