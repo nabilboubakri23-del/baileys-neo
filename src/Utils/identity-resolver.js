@@ -76,10 +76,12 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
                 if (!matched && cleanUsername(key?.participantUsername) === token) {
                     matched = key.participant || key.participantAlt;
                     username = token;
+                    sourceKind = 'username';
                 }
                 if (!matched && cleanUsername(key?.remoteJidUsername) === token) {
                     matched = key.remoteJid || key.remoteJidAlt;
                     username = token;
+                    sourceKind = 'username';
                 }
                 // A single mention can identify a custom textual @username, but must
                 // never override an explicit numeric target that did not match it.
