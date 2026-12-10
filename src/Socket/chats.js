@@ -10,6 +10,7 @@ import { applyAppStatePage } from '../Utils/app-state.js';
 import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
 import processMessage from '../Utils/process-message.js';
 import { buildTcTokenFromJid } from '../Utils/tc-token-utils.js';
+import { makeIdentityResolver } from '../Utils/identity-resolver.js';
 import { assertNodeErrorFree, getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidNormalizedUser, reduceBinaryNodeToDictionary, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { USyncQuery, USyncUser } from '../WAUSync/index.js';
 import { makeSocket } from './socket.js';
@@ -348,169 +349,16 @@ export const makeChatsSocket = (config) => {
             ]
         });
     };
-    /**
-     * Resolve a user from a JID, international number, contact, mention, quote, or message.
-     * Only WhatsApp-provided identifiers and known LID/PN mappings are used; missing data
-     * remains undefined rather than being inferred from a LID or username.
-     */
-    const resolveIdentity = async (input, context) => {
-        const isMessage = (value) => Boolean(value && typeof value === 'object' && value.key);
-        const source = isMessage(input) ? input : context;
-        const contact = input && typeof input === 'object' && !isMessage(input) ? input : undefined;
-        const key = source?.key;
-        const cleanUsername = (value) => typeof value === 'string' ? value.trim().replace(/^@/, '').toLowerCase() || undefined : undefined;
-        const readContextInfo = (root) => {
-            const visited = new WeakSet();
-            const visit = (value, depth = 0) => {
-                if (!value || typeof value !== 'object' || depth > 12 || visited.has(value)) return undefined;
-                visited.add(value);
-                if (value.contextInfo && typeof value.contextInfo === 'object') return value.contextInfo;
-                for (const child of Object.values(value)) {
-                    const found = visit(child, depth + 1);
-                    if (found) return found;
-                }
-                return undefined;
-            };
-            return visit(root);
-        };
-        const contextInfo = readContextInfo(source?.message);
-        const mentions = Array.isArray(contextInfo?.mentionedJid) ? contextInfo.mentionedJid : [];
-        const rawInput = typeof input === 'string' ? input.trim() : undefined;
-        let target = rawInput;
-        let sourceKind = contact ? 'contact' : rawInput ? 'input' : undefined;
-        let username = cleanUsername(contact?.username);
-
-        if (contact) {
-            target = contact.id || contact.jid || contact.lid || contact.phoneNumber;
-        }
-
-        if (!target || target.startsWith('@')) {
-            const token = cleanUsername(target);
-            let matched;
-            if (token) {
-                const digits = token.replace(/\D/g, '');
-                if (digits) {
-                    matched = mentions.find((jid) => {
-                        const decoded = typeof jid === 'string' ? jidDecode(jid) : undefined;
-                        return decoded?.user === digits;
-                    });
-                    if (!matched) {
-                        for (const jid of mentions) {
-                            if (!jid || (!isLidUser(jid) && !isHostedLidUser(jid))) continue;
-                            const pn = await signalRepository.lidMapping.getPNForLID(jid);
-                            if (pn && jidDecode(pn)?.user === digits) {
-                                matched = jid;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (!matched && cleanUsername(key?.participantUsername) === token) {
-                    matched = key.participant || key.participantAlt;
-                    username = token;
-                }
-                if (!matched && cleanUsername(key?.remoteJidUsername) === token) {
-                    matched = key.remoteJid || key.remoteJidAlt;
-                    username = token;
-                }
-                // A single mention can identify a custom textual @username, but must
-                // never override an explicit numeric target that did not match it.
-                if (!matched && !digits && mentions.length === 1) matched = mentions[0];
-                if (!matched && digits) {
-                    target = `${digits}@s.whatsapp.net`;
-                    sourceKind = 'input';
-                }
-            }
-            if (matched) {
-                target = matched;
-                sourceKind = 'mention';
-            } else if (!target && contextInfo?.quotedMessage) {
-                target = contextInfo.participant || contextInfo.participantAlt;
-                sourceKind = 'quoted';
-                username ||= cleanUsername(contextInfo.participantUsername);
-            } else if (!target && mentions.length === 1) {
-                target = mentions[0];
-                sourceKind = 'mention';
-            } else if (!target && key) {
-                target = key.participant || key.participantAlt || key.remoteJid || key.remoteJidAlt;
-                sourceKind = 'message-author';
-                username ||= cleanUsername(key.participantUsername || key.remoteJidUsername);
-            }
-        }
-
-        if (typeof target !== 'string' || !target.trim()) {
-            throw new Rift('INVALID_ARGUMENT', 'resolveIdentity needs a phone number, user JID, mention, contact, or message', { operation: 'resolveIdentity', field: 'id' });
-        }
-
-        const normalizeCandidate = (value) => {
-            if (typeof value !== 'string' || !value.trim()) return undefined;
-            const candidate = value.trim();
-            if (!candidate.includes('@')) {
-                const digits = candidate.replace(/^\+/, '').replace(/[\s().-]/g, '');
-                return /^[1-9]\d{6,14}$/.test(digits) ? `${digits}@s.whatsapp.net` : undefined;
-            }
-            return jidDecode(candidate) ? jidNormalizedUser(candidate) : undefined;
-        };
-
-        const normalizedTarget = normalizeCandidate(target);
-        if (!normalizedTarget) {
-            throw new Rift('INVALID_JID', `resolveIdentity could not resolve a WhatsApp user from ${target}`, { operation: 'resolveIdentity', field: 'id' });
-        }
-
-        const candidates = [normalizedTarget];
-        if (contact) {
-            candidates.push(contact.lid, contact.phoneNumber, contact.jid, contact.id);
-        } else if (sourceKind === 'quoted') {
-            // Never combine a quoted sender's LID with the command sender's PN.
-            // Only the quoted context's own primary/alternate identifiers are aliases.
-            candidates.push(contextInfo?.participantAlt, contextInfo?.participant);
-        } else if (sourceKind === 'message-author') {
-            candidates.push(key?.participantAlt, key?.participant, key?.remoteJidAlt, key?.remoteJid);
-        }
-        let phoneNumber;
-        let lid;
-        for (const candidate of candidates) {
-            const jid = normalizeCandidate(candidate);
-            if (!jid) continue;
-            if (isPnUser(jid) || isHostedPnUser(jid)) phoneNumber ||= jid;
-            else if (isLidUser(jid) || isHostedLidUser(jid)) lid ||= jid;
-            if (phoneNumber && lid) break;
-        }
-
-        if (phoneNumber && !lid) {
-            const mapped = await signalRepository.lidMapping.getLIDForPN(phoneNumber);
-            if (mapped) lid = jidNormalizedUser(mapped);
-        } else if (lid && !phoneNumber) {
-            const mapped = await signalRepository.lidMapping.getPNForLID(lid);
-            if (mapped) phoneNumber = jidNormalizedUser(mapped);
-        }
-
-        const decoded = jidDecode(normalizedTarget);
-        if (!decoded || (!isPnUser(normalizedTarget) && !isHostedPnUser(normalizedTarget) && !isLidUser(normalizedTarget) && !isHostedLidUser(normalizedTarget))) {
-            throw new Rift('INVALID_JID', `resolveIdentity needs a phone number or LID user jid, got ${target}`, { operation: 'resolveIdentity', field: 'id' });
-        }
-        const phoneDigits = phoneNumber ? jidDecode(phoneNumber)?.user : undefined;
-        const authorJids = [key?.participantAlt, key?.participant, key?.remoteJidAlt, key?.remoteJid]
-            .map(normalizeCandidate).filter(Boolean);
-        const isMessageAuthor = sourceKind === 'message-author' || authorJids.includes(normalizedTarget);
-        return {
-            id: normalizedTarget,
-            jid: normalizedTarget,
-            phoneNumber,
-            lid,
-            username,
-            mention: phoneDigits ? `@${phoneDigits}` : undefined,
-            mentionJid: phoneNumber || lid,
-            name: contact?.name || (isMessageAuthor ? source?.pushName : undefined),
-            notify: contact?.notify,
-            verifiedName: contact?.verifiedName,
-            imgUrl: contact?.imgUrl,
-            status: contact?.status,
-            source: sourceKind || 'input',
-            resolved: Boolean(phoneNumber || lid)
-        };
-    };
-
+    const resolveIdentity = makeIdentityResolver({
+        signalRepository,
+        jidDecode,
+        jidNormalizedUser,
+        isPnUser,
+        isHostedPnUser,
+        isLidUser,
+        isHostedLidUser,
+        Rift
+    });
     /** Backward-compatible LID/PN pair resolver. */
     const findUserId = async (input, context) => {
         const identity = await resolveIdentity(input, context);
