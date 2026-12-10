@@ -89,6 +89,8 @@ export declare const makeChatsSocket: (config: SocketConfig) => ReturnType<typeo
     updateProfileStatus: (status: string) => Promise<void>;
     updateProfileName: (name: string) => Promise<void>;
     /** Resolve a number, JID, contact, mention, quoted sender, or message author to a complete known identity. */
+    /** Short alias for resolveIdentity; recommended for bot command handlers. */
+    identity: (input?: IdentityInput, context?: WAMessage) => Promise<ResolvedIdentity>;
     resolveIdentity: (input?: IdentityInput, context?: WAMessage) => Promise<ResolvedIdentity>;
     /** Backward-compatible resolver returning only the phone-number/LID pair. */
     findUserId: (input?: IdentityInput, context?: WAMessage) => Promise<{ phoneNumber?: string; lid?: string }>;
