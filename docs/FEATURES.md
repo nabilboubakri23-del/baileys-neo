@@ -466,6 +466,21 @@ Reference: [iOS interactive compatibility](api/ios-compat.md). Tests: `test/ios-
 | `getPairedPlatform` | sock | Yes | Yes | No | Complete |
 | `IOS_PLATFORMS` | sock | Yes | Yes | No | Complete |
 
+## Group and channel status
+
+A group status is a story posted into a group; a channel status is a story posted to a newsletter. This layer builds both stanzas the way the official client does and decodes incoming channel status stanzas. It sits above AI Groups.
+
+Reference: [Group and channel status](api/group-status.md). Tests: `test/group-status.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `sendGroupStatus` | sock | Yes | Yes | No | Complete |
+| `sendGroupMusicStatus` | sock | Yes | Yes | No | Complete |
+| `sendGroupStatusBatch` | sock | Yes | Yes | No | Complete |
+| `deleteGroupStatus` | sock | Yes | Yes | No | Complete |
+| `sendChannelStatus` | sock | Yes | Yes | No | Complete |
+| `decodeChannelStatus` | sock | Yes | Yes | No | Complete |
+
 ## Channels
 
 Newsletters (channels) and status.
