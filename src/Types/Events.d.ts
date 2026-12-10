@@ -126,6 +126,12 @@ export type BaileysEventMap = {
         dimLevel?: number;
         directPath?: string;
     };
+    /** View-once recovery (`handleViewOnce`): a view-once whose media was recovered. */
+    'view-once.recovered': import('../Utils/view-once.js').ViewOnceResult;
+    /** View-once recovery: a view-once without keys now waiting for a copy from its sender. */
+    'view-once.pending': { key: WAMessageKey; type: import('../Utils/view-once.js').ViewOnceMediaType; expiresAt: number };
+    /** View-once recovery: a view-once that could not be recovered. */
+    'view-once.failed': { key?: WAMessageKey; error: Rift };
     'channel-status.sent': { id: string; channelJid: string; message: proto.IMessage };
     'channel-status.receive': {
         id: string;

@@ -32,6 +32,7 @@ Baileys-Neo builds on the following open-source repositories. Their copyright an
 | [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) | MIT |
 | [raoltech/baileys](https://github.com/raoltech/baileys) | GPL-3.0 |
 | [itsliaaa/baileys](https://github.com/itsliaaa/baileys) | MIT |
+| [xhclintohn/Baileys](https://github.com/xhclintohn/Baileys) | MIT |
 
 The bundled runtime packages in `vendor/` keep their own license files beside their code. Their versions, sources, license texts and WASM fingerprints are recorded in [vendor/NOTICES.md](vendor/NOTICES.md).
 

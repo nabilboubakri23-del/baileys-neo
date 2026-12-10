@@ -4,6 +4,17 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## Unreleased
+
+By NABIL (NEO). Merged on `main` after 3.4.0, not yet released.
+
+### Added
+- **View-once recovery**: `handleViewOnce`, `downloadViewOnceMessage`, `getViewOnceMedia`, `isViewOnceMessage` and `VIEW_ONCE_MEDIA_TYPES`. A view-once is downloaded from its keys when present, otherwise recovered from a copy the sender shared: same sender by LID or phone number (alt ids and the LID mapping store), same chat, same media type, and the same file when its SHA-256 is known (`verified`). Bounded memory (copies per sender, byte budget, TTL), messages handled in arrival order, `recover`, `listPending`, `getStats`, `clearCache`, `idle`, `stop`, the `view-once.recovered`, `view-once.pending` and `view-once.failed` events, and a pluggable downloader. Based on the view-once handler of xhclintohn/Baileys (MIT), redesigned. Reference: `docs/api/view-once.md`; tests: `test/view-once.test.mjs`.
+- Rift code `VIEW_ONCE_UNRECOVERABLE` (404, media, in the `MEDIA_DOWNLOAD_FAILED` family): 69 codes.
+
+### Changed
+- `NOTICE.md` and `vendor/NOTICES.md` list xhclintohn/Baileys with its copyright and MIT notice.
+
 ## 3.4.0
 
 Released by NABIL (NEO) on 2026-12-10: chat themes, HD media and image polls, reporting, sound stickers, and the project's identity and attribution terms. Every existing call keeps its shape and its results.

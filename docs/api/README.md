@@ -29,3 +29,4 @@ One page per category of the [Feature Inventory](../FEATURES.md). Each page list
 | Reporting | [report.md](report.md) | `test/report.test.mjs` |
 | Chat themes and wallpapers | [chat-theme.md](chat-theme.md) | `test/chat-theme.test.mjs` |
 | HD media and image polls | [hd-poll.md](hd-poll.md) | `test/hd-poll-helpers.test.mjs` |
+| View-once recovery | [view-once.md](view-once.md) | `test/view-once.test.mjs` |
