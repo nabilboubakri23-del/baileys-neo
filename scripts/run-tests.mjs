@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 /** Every suite, in the order they run. test/repo-hygiene.test.mjs checks that none is missing. */
 export const SUITES = [
 	'baileys-compat',
+	'lazy-wasm',
 	'sqlite-auth-state',
 	'single-file-auth-state',
 	'media-image',
