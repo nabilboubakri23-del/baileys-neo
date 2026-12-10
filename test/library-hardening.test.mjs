@@ -49,6 +49,11 @@ ok('errors: every Rift starts with a catalog code')
 assert.deepEqual(offenders(/catch\s*(\([^)]*\))?\s*\{\s*\}/), [], 'no empty catch blocks')
 ok('errors: no empty catch blocks')
 
+// 3a low-level protocol primitives are accessed through one private boundary
+assert.deepEqual(offenders(/from ['\"]#vendor\/baileys-core['\"]/).filter(file => !file.startsWith('src/Internal/primitives.js:')), [], 'only the private runtime boundary imports the low-level primitive package')
+assert.ok(readFileSync(join(root, 'src/Internal/primitives.js'), 'utf8').includes("export * from '#vendor/baileys-core'"), 'private runtime boundary forwards the bundled primitive surface')
+ok('runtime: one private primitive boundary')
+
 // 3 library code takes protobufs from #vendor/protococktail only; WAProto/ stays for consumers
 assert.deepEqual(offenders(/from '(\.\.\/)+WAProto\//), [], 'no internal WAProto imports')
 ok('protobuf: one internal source')
