@@ -11,6 +11,7 @@ Prepared for release on 2026-12-10: completes the independence migration while p
 ### Changed
 - Vendored Baileys Core, libsignal, protococktail, and the required utility runtime closure. Removed their mandatory external runtime dependencies.
 - Replaced internal Pino usage with injectable loggers and made `music-metadata` an optional, lazy-loaded peer.
+- Raised the optional `music-metadata` peer floor to patched `^11.16.1` after CI audit found high-severity parser denial-of-service advisories in earlier releases; pinned the same version for audio integration tests.
 - Added tarball, installed-consumer, WASM integrity, package-content, logger, audio-peer, and public API compatibility verification.
 - Added vendor maintenance guidance and updated installation, logger, optional-audio, and attribution documentation.
 

@@ -54,10 +54,10 @@
 - An ES module project: `"type": "module"` in your `package.json`, or `.mjs` files.
 - Optional peer dependencies, installed only when you need them: `sharp`, `@napi-rs/image` or `jimp` for images, `audio-decode` for voice-note waveforms, `music-metadata` for audio duration metadata, `better-sqlite3` for the SQLite auth state, `link-preview-js` for link previews, and FFmpeg on the `PATH` for video thumbnails.
 
-Audio duration metadata uses the optional `music-metadata` peer, declared at `^9.0.0`. Install that compatible range only when calling `getAudioDuration` or when audio duration must be inferred; normal package imports and non-audio operations do not load it. Without it, the call throws a Rift `DEPENDENCY_MISSING` error with an install instruction.
+Audio duration metadata uses the optional `music-metadata` peer, declared at `^11.16.1`. This supported range includes fixes for parser denial-of-service advisories in earlier versions. Install it only when calling `getAudioDuration` or when audio duration must be inferred; normal package imports and non-audio operations do not load it. Without it, the call throws a Rift `DEPENDENCY_MISSING` error with an install instruction.
 
 ```bash
-npm install music-metadata@^9
+npm install music-metadata@^11.16.1
 ```
 
 ## Installation

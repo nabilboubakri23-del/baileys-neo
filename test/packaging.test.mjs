@@ -71,25 +71,25 @@ const files = new Set(packed.files.map((file) => file.path))
 	for (const [name, range] of Object.entries(pkg.peerDependencies || {})) {
 		assert.notEqual(range.trim(), '*', `${name}: peer range is bounded`)
 		assert.equal(pkg.peerDependenciesMeta?.[name]?.optional, true, `${name}: optional peer`)
-		}
-		assert.equal(pkg.engines.node, `>=${MIN_NODE_MAJOR}.0.0`, 'engines matches the runtime check')
-		assert.deepEqual(pkg.dependencies, {}, 'there are no mandatory runtime dependencies')
-		assert.equal(pkg.peerDependencies['music-metadata'], '^9.0.0', 'audio metadata peer is pinned to the supported major')
-		assert.equal(pkg.peerDependenciesMeta['music-metadata']?.optional, true, 'audio metadata peer is optional')
-		for (const alias of ['#vendor/node-cache', '#vendor/async-mutex', '#vendor/long', '#vendor/lru-cache', '#vendor/ws']) {
-			assert.ok(pkg.imports[alias], `${alias} resolves to a local vendor distribution`)
-		}
-		const readTree = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-			const path = `${directory}/${entry.name}`
-			return entry.isDirectory() ? readTree(path) : [path]
-		})
-		const sources = readTree(fileURLToPath(new URL('../src', import.meta.url))).filter((path) => path.endsWith('.js') || path.endsWith('.d.ts'))
-		for (const source of sources) {
-			const text = readFileSync(source, 'utf8')
-			assert.doesNotMatch(text, /(?:from\s*|import\s*\()(['"])pino\1/, `${source}: no internal Pino import`)
-		}
-		const audioSource = readFileSync(new URL('../src/Utils/messages-media.js', import.meta.url), 'utf8')
-		assert.equal((audioSource.match(/import\('music-metadata'\)/g) || []).length, 1, 'music-metadata is imported once and dynamically')
+	}
+	assert.equal(pkg.engines.node, `>=${MIN_NODE_MAJOR}.0.0`, 'engines matches the runtime check')
+	assert.ok(!pkg.dependencies || Object.keys(pkg.dependencies).length === 0, 'there are no mandatory runtime dependencies')
+	assert.equal(pkg.peerDependencies['music-metadata'], '^11.16.1', 'audio metadata peer excludes known vulnerable versions')
+	assert.equal(pkg.peerDependenciesMeta['music-metadata']?.optional, true, 'audio metadata peer is optional')
+	for (const alias of ['#vendor/node-cache', '#vendor/async-mutex', '#vendor/long', '#vendor/lru-cache', '#vendor/ws']) {
+		assert.ok(pkg.imports[alias], `${alias} resolves to a local vendor distribution`)
+	}
+	const readTree = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+		const path = `${directory}/${entry.name}`
+		return entry.isDirectory() ? readTree(path) : [path]
+	})
+	const sources = readTree(fileURLToPath(new URL('../src', import.meta.url))).filter((path) => path.endsWith('.js') || path.endsWith('.d.ts'))
+	for (const source of sources) {
+		const text = readFileSync(source, 'utf8')
+		assert.doesNotMatch(text, /(?:from\s*|import\s*\()(['"])pino\1/, `${source}: no internal Pino import`)
+	}
+	const audioSource = readFileSync(new URL('../src/Utils/messages-media.js', import.meta.url), 'utf8')
+	assert.equal((audioSource.match(/import\('music-metadata'\)/g) || []).length, 1, 'music-metadata is imported once and dynamically')
 	ok('no install scripts, bounded optional peers, engines matches the runtime check')
 }
 
