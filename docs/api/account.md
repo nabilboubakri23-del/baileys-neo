@@ -56,6 +56,25 @@ The timer new chats start with: `86400`, `604800`, `7776000`, or `0` for off. Th
 
 Both fetch methods return `[]` when called without jids or when the server sends nothing.
 
+## Linked Identity
+
+Resolve a phone number, PN/LID JID, contact object, WhatsApp mention, quoted sender, or message author through one socket method:
+
+```js
+const identity = await sock.resolveIdentity(message)
+
+console.log(identity.phoneNumber) // e.g. 212600000000@s.whatsapp.net, when known
+console.log(identity.lid)          // e.g. 100000000000@lid
+console.log(identity.username)     // only when WhatsApp attached it to the message/contact
+console.log(identity.mention)      // @212600000000, only when a phone number is known
+console.log(identity.mentionJid)   // JID to pass in sendMessage({ mentions: [...] })
+console.log(identity.name)         // contact name or message pushName, when available
+```
+
+The result also includes `id`, `jid`, `notify`, `verifiedName`, `imgUrl`, `status`, `source`, and `resolved`. Missing fields remain `undefined`. `findUserId(input, context)` remains available as a backward-compatible helper that returns only `{ phoneNumber, lid }`.
+
+Identity resolution uses WhatsApp-provided identifiers, contact/message metadata, and the socket's LID/PN mapping store. A LID is an opaque account identifier: its digits are not a phone number. If WhatsApp has not supplied a mapping, the phone number remains unavailable; usernames are returned only when WhatsApp has attached the username to the provided context. The resolver does not guess or fabricate identity data.
+
 ## Blocklist and business
 
 | Method | Returns | Errors |
