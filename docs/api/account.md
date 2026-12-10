@@ -69,6 +69,11 @@ const quoted = await sock.resolveIdentity(commandMessage)
 // Resolve an explicit @mention from the command message:
 const mentioned = await sock.resolveIdentity('@212600000000', commandMessage)
 
+// Resolve a WhatsApp username, or fetch usernames for known JIDs:
+const byUsername = await sock.resolveIdentity('@some_handle')
+const usernameMatches = await sock.findUserByUsername('some_handle')
+const usernames = await sock.fetchContactUsernames(identity.jid)
+
 console.log(identity.id)          // primary JID used by the message (PN or LID)
 console.log(identity.phoneNumber) // e.g. 212600000000@s.whatsapp.net, when known
 console.log(identity.lid)          // e.g. 100000000000@lid
