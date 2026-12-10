@@ -51,7 +51,10 @@ ok('errors: no empty catch blocks')
 
 // 3a low-level protocol primitives are accessed through one private boundary
 assert.deepEqual(offenders(/from ['\"]#vendor\/baileys-core['\"]/).filter(file => !file.startsWith('src/Internal/primitives.js:')), [], 'only the private runtime boundary imports the low-level primitive package')
-assert.ok(readFileSync(join(root, 'src/Internal/primitives.js'), 'utf8').includes("export * from '#vendor/baileys-core'"), 'private runtime boundary forwards the bundled primitive surface')
+const primitiveBoundary = readFileSync(join(root, 'src/Internal/primitives.js'), 'utf8')
+assert.match(primitiveBoundary, /createRequire\(import\.meta\.url\)/, 'private runtime boundary uses Node synchronous loading')
+assert.match(primitiveBoundary, /require\('\.\.\/\.\.\/vendor\/baileys-core\/dist\/index\.cjs'\)/, 'the bundled CommonJS core is loaded from the local vendor path')
+assert.match(primitiveBoundary, /const lazyFunction =/, 'primitive functions initialize the core only when called')
 ok('runtime: one private primitive boundary')
 
 // 3 library code takes protobufs from #vendor/protococktail only; WAProto/ stays for consumers
