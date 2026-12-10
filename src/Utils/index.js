@@ -48,4 +48,5 @@ export * from './message-aliases.js';
 export * from './message-types.js';
 export * from './lid-pn.js';
 export * from './interactive-biz.js';
+export * from './hd-poll-helpers.js';
 export * from '../runtime-check.js';
