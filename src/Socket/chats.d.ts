@@ -47,6 +47,8 @@ export declare const makeChatsSocket: (config: SocketConfig) => ReturnType<typeo
     updateProfileName: (name: string) => Promise<void>;
     /** Resolve a number, JID, contact, mention, quoted sender, or message author to its known phone-number/LID pair. */
     findUserId: (input?: string | WAMessage | { id?: string; jid?: string; lid?: string; phoneNumber?: string }, context?: WAMessage) => Promise<{ phoneNumber?: string; lid?: string }>;
+    /** Resolve the complete identity profile available from a JID, number, contact, participant, mention, or message context. Unknown fields remain undefined. */
+    resolveIdentity: (input?: string | WAMessage | { id?: string; jid?: string; lid?: string; phoneNumber?: string; username?: string; name?: string; notify?: string; verifiedName?: string; imgUrl?: string | null; status?: string; admin?: 'admin' | 'superadmin' | null; isAdmin?: boolean; isSuperAdmin?: boolean }, context?: WAMessage) => Promise<{ id: string; jid: string; phoneNumber?: string; lid?: string; username?: string; name?: string; notify?: string; verifiedName?: string; imgUrl?: string | null; status?: string; admin?: 'admin' | 'superadmin' | null; isAdmin?: boolean; isSuperAdmin?: boolean; source: 'contact' | 'jid' | 'mention' | 'username' | 'quoted' | 'message' | 'phone-number' }>;
     updateBlockStatus: (jid: string, action: "block" | "unblock") => Promise<void>;
     updateDisableLinkPreviewsPrivacy: (isPreviewsDisabled: boolean) => Promise<void>;
     updateCallPrivacy: (value: WAPrivacyCallValue) => Promise<void>;
