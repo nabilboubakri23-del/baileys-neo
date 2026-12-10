@@ -45,6 +45,7 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
         let target = rawInput;
         let sourceKind = contact ? 'contact' : rawInput ? 'input' : undefined;
         let username = cleanUsername(contact?.username);
+        let isContact;
 
         if (contact) {
             target = contact.id || contact.jid || contact.lid || contact.phoneNumber;
@@ -89,6 +90,7 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
                         matched = result.jid;
                         sourceKind = 'username';
                         username = token;
+                        isContact = result.contact;
                     }
                 }
                 if (!matched && numericToken) {
@@ -174,6 +176,7 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
             phoneNumber,
             lid,
             username,
+            isContact,
             mention: phoneDigits ? `@${phoneDigits}` : undefined,
             mentionJid: phoneNumber || lid,
             name: contact?.name || (isMessageAuthor ? source?.pushName : undefined),
