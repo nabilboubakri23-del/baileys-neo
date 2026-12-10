@@ -14,7 +14,7 @@ export const warnDeprecatedGroupModules = () => {
     if (warned)
         return;
     warned = true;
-    process.emitWarning("baileys/lib/Signal/Group is deprecated and will be removed in the next major. Group encryption now runs in #vendor/baileys-core; use the socket's signalRepository (encryptGroupMessage, decryptGroupMessage, processSenderKeyDistributionMessage) instead.", { type: 'DeprecationWarning', code: 'BAILEYS_SIGNAL_GROUP' });
+    process.emitWarning("baileys/lib/Signal/Group is deprecated and will be removed in the next major. Group encryption now runs in the internal protocol runtime; use the socket's signalRepository (encryptGroupMessage, decryptGroupMessage, processSenderKeyDistributionMessage) instead.", { type: 'DeprecationWarning', code: 'BAILEYS_SIGNAL_GROUP' });
 };
 warnDeprecatedGroupModules();
 /** AES-256-CBC, as #vendor/libsignal's `crypto.encrypt(key, data, iv)`. */

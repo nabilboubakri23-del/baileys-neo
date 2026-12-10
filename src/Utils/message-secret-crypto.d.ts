@@ -3,10 +3,9 @@
  * Byte-level message-secret ("addon") crypto: HKDF-SHA256 key derivation and
  * AES-256-GCM, for every `WAUseCaseSecret` addon and for Meta AI bot replies.
  *
- * The work is done by `#vendor/baileys-core` (Rust, vendored from wacore) when
- * the installed bridge exports it. Older bridges (<= 0.5.5) do not, so the same
- * algorithm is kept here on `node:crypto`. Both paths are checked against the
- * shared known-answer vectors in `packages/core/test/fixtures`.
+ * Uses the bundled native runtime when the required operations are available; otherwise
+ * it uses the equivalent `node:crypto` implementation. Both paths are checked against
+ * shared known-answer vectors.
  */
 /** The literal WA Web feeds into the HKDF info for each addon kind */
 export type AddonUseCase = 'Poll Vote' | 'Enc Reaction' | 'Enc Comment' | 'Event Response' | 'Event Edit' | 'Poll Edit' | 'Poll Add Option' | 'Message Edit';

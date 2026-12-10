@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '#vendor/baileys-core';
+import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '../Internal/primitives.js';
 import { addressToString, createSenderKeyDistribution, decrypt, deleteSession as deleteSignalSessions, encrypt, groupDecrypt, groupEncrypt, isSignalError, parseAddress, processPreKeyBundle, processSenderKeyDistribution, senderKeyId } from '#vendor/libsignal';
 import { hasOpenLegacySession, hasOpenSession, isLegacySessionRecord, legacySkippedKeyLimit, toStoredSession as toLegacyRow, toTypedRecord } from '#vendor/libsignal/session-format';
 import { proto } from '#vendor/protococktail';
