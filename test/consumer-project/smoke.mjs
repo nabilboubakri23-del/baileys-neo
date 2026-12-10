@@ -16,7 +16,7 @@ assert.equal(typeof publicProto.WebMessageInfo.encode, 'function', 'protobuf API
 assert.equal(typeof waProto.WebMessageInfo.decode, 'function', 'WAProto export resolves from its public subpath')
 assert.equal(typeof explicitWaProto.WebMessageInfo.decode, 'function', 'explicit WAProto/index.js export resolves')
 assert.equal(typeof sourceSubpath.makeWASocket, 'function', 'documented src wildcard export resolves')
-assert.deepEqual(installedPackage.dependencies, {}, 'the installed package has no mandatory dependencies')
+assert.ok(!installedPackage.dependencies || Object.keys(installedPackage.dependencies).length === 0, 'the installed package has no mandatory dependencies')
 const keyPair = Curve.generateKeyPair()
 assert.equal(keyPair.public.length, 32, 'Curve.generateKeyPair loads WASM from the installed package')
 assert.equal(keyPair.private.length, 32, 'WASM-backed key generation returns its private key')
