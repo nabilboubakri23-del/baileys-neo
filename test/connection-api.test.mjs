@@ -137,7 +137,7 @@ const usyncContacts = (entries) => ({
 	}, {
 		id: '123456@lid', jid: '123456@lid', phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid',
 		username: 'neo_user', mention: '@212633333333', mentionJid: '212633333333@s.whatsapp.net',
-		name: 'Neo User', source: 'mention', resolved: true
+		name: 'Neo User', source: 'username', resolved: true
 	}, 'rich resolver returns identifiers, mention data, username, display name and resolution provenance')
 	const contactIdentity = await sock.resolveIdentity({
 		id: '123456@lid', username: 'neo_user', name: 'Neo Contact',
