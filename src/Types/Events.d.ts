@@ -100,6 +100,29 @@ export type BaileysEventMap = {
         participants: string[];
         action: ParticipantAction;
     };
+    /** Group and channel status: posted, deleted, and an incoming channel status stanza. */
+    'group-status.sent': {
+        jid: string;
+        id: string;
+        posterStatusId: string;
+        sourceType: number;
+        hasMedia: boolean;
+        music?: { songId: string; title: string; author: string };
+    };
+    'group-status.deleted': { jid: string; id: string; statusId: string };
+    'channel-status.sent': { id: string; channelJid: string; message: proto.IMessage };
+    'channel-status.receive': {
+        id: string;
+        channelJid: string;
+        type: string;
+        serverId?: string;
+        messageTimestamp: number;
+        offline: boolean;
+        text?: string;
+        backgroundArgb?: number;
+        font?: number;
+        message: proto.IMessage;
+    };
     'group-participants.update': {
         id: string;
         author: string;
