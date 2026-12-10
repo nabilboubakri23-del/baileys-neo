@@ -89,7 +89,7 @@ const usyncContacts = (entries) => ({
 	const [formattedNumber] = await roundTrip(server, () => sock.findUserId('+212 644-444-444'), usyncContacts([]))
 	assert.deepEqual(formattedNumber, { phoneNumber: '212644444444@s.whatsapp.net', lid: undefined }, 'formatted international number is normalized without guessing a country code')
 	const mentionMessage = {
-		key: { remoteJid: '120363000000000@g.us', participant: '212633333333@s.whatsapp.net' },
+		key: { remoteJid: '120363000000000@g.us', participant: '212644444444@s.whatsapp.net' },
 		message: { extendedTextMessage: { text: 'inspect @target', contextInfo: { mentionedJid: ['123456@lid'] } } }
 	}
 	assert.deepEqual(await sock.findUserId('@target', mentionMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a WhatsApp mention resolves through its actual mentioned JID')
