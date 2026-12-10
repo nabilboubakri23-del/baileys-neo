@@ -1,5 +1,7 @@
 # LID / PN / Hosted identity audit
 
+Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+
 PR 2.1 documents the Step 2 identity contract and names the existing three-day cache TTL. Hosted validation and device-JID behavior are unchanged in this PR. PR 2.2 and PR 2.3 require separate approval and separate pull requests.
 
 The audited base is `main` at `8c2dbaa3f7dcc9c565a843eb716a21862191c9ef`. Its package version is **2.19.5**, rather than the 2.19.1 named in the task. This PR does not change the version or backport to an older commit. [1]

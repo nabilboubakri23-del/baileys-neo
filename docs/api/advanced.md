@@ -49,7 +49,7 @@ For protocol work the library does not wrap. A plugin needs the `transport` perm
 
 ## Message compatibility layer
 
-`sendAdvancedMessage(jid, spec, options?)` sends every message type from one `{ type, … }` shape; `messageCompat` is the layer bound to the socket. Deprecated: it warns once (`NEO_DEP_COMPAT`) and is removed in v3; build the content with [`Rich`](rich.md) and send it with `sendMessage`. See the README under [Message Compatibility Layer](../../README.md#message-compatibility-layer-deprecated).
+`sendAdvancedMessage(jid, spec, options?)` sends every message type from one `{ type, … }` shape; `messageCompat` is the layer bound to the socket. Deprecated: it warns once (`NEO_DEP_COMPAT`) and is removed in v4; build the content with [`Rich`](rich.md) and send it with `sendMessage`. See the README under [Message Compatibility Layer](../../README.md#message-compatibility-layer-deprecated).
 
 | API | Meaning |
 | --- | --- |

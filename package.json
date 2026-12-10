@@ -1,7 +1,7 @@
 {
   "name": "baileys-neo",
   "version": "3.3.0",
-  "description": "A modern, fully typed WhatsApp Web API library for Node.js: interactive messages, AI rich responses, a unified media engine, a plugin system and production-grade tooling.",
+  "description": "A modern, fully typed WhatsApp Web API library for Node.js: Rich interactive and AI messages, AI groups, usernames, interop, group and channel status, a unified media engine, Rift errors and a plugin system. By NABIL (NEO).",
   "keywords": [
     "whatsapp",
     "whatsapp-api",
@@ -18,7 +18,13 @@
     "nodejs",
     "esm",
     "plugin-system",
-    "chatbot"
+    "chatbot",
+    "rich-messages",
+    "ai-groups",
+    "whatsapp-usernames",
+    "group-status",
+    "sticker",
+    "signal-protocol"
   ],
   "homepage": "https://github.com/nabilboubakri23-del/baileys-neo#readme",
   "bugs": {

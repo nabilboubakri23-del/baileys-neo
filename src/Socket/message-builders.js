@@ -588,7 +588,7 @@ export class MessageBuilders {
 
         const finalMsg = { groupStatusMessageV2: { message: innerMsg } };
         // Baileys-Neo (NABIL): relayed through the single send step; still resolves to the message
-        // id in 2.x (a WAMessage, as every other form of sendMessage, in v3)
+        // id in 3.x (a WAMessage, as every other form of sendMessage, in v4)
         const msg = generateWAMessageFromContent(jid, finalMsg, {
             messageId: generateMessageID(),
             userJid: jidNormalizedUser(this.sock.authState?.creds?.me?.id || '')

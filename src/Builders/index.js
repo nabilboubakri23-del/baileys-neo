@@ -185,7 +185,7 @@ class Button extends BaseBuilder {
 
     constructor(client) {
         super();
-        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
+        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v4
         warnDeprecated('NEO_DEP_BUILDERS');
         if (!client) throw new Rift('INVALID_ARGUMENT', 'Socket is required', { operation: 'new Button', field: 'socket' });
         this.#client = client;
@@ -420,7 +420,7 @@ class ButtonV2 extends BaseBuilder {
 
     constructor(client) {
         super();
-        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
+        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v4
         warnDeprecated('NEO_DEP_BUILDERS');
         if (!client) throw new Rift('INVALID_ARGUMENT', 'Socket is required', { operation: 'new ButtonV2', field: 'socket' });
         this.#client = client;
@@ -524,7 +524,7 @@ class Carousel extends BaseBuilder {
 
     constructor(client) {
         super();
-        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
+        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v4
         warnDeprecated('NEO_DEP_BUILDERS');
         if (!client) throw new Rift('INVALID_ARGUMENT', 'Socket is required', { operation: 'new Carousel', field: 'socket' });
         this.#client = client;
@@ -589,7 +589,7 @@ class AIRich extends BaseBuilder {
     constructor(client) {
         if (!client) throw new Rift('INVALID_ARGUMENT', 'Socket is required', { operation: 'new AIRich', field: 'socket' });
         super();
-        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v3
+        // Baileys-Neo (NABIL): deprecated in favour of Rich, removed in v4
         warnDeprecated('NEO_DEP_BUILDERS');
         this.#client = client;
         this._contextInfo = {};

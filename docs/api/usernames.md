@@ -1,6 +1,6 @@
 # Usernames
 
-A WhatsApp account can claim one `@username`, pin it, and be found by it. This layer adds the username calls to every socket. The `findUserByUsername` and `fetchContactUsernames` lookups already ship with the Chats layer and are documented in [Chats](chats.md); this layer does not replace them.
+A WhatsApp account can claim one `@username`, pin it, and be found by it. This layer adds the username calls to every socket. The `findUserByUsername` and `fetchContactUsernames` lookups already ship with the Chats layer and are documented in [Connection](connection.md); this layer does not replace them.
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 

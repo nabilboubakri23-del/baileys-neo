@@ -1,6 +1,8 @@
 # Vendor update procedure
 
-Use this procedure when reviewing an upstream release that may change code or data bundled by Baileys-NEO. Do not copy a new version until its runtime closure, license terms, module format and platform requirements have been checked. Keep protocol and cryptographic implementations unchanged unless a separately reviewed feature change requires otherwise.
+Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
+
+Use this procedure when reviewing an upstream release that may change code or data bundled by Baileys-Neo. Do not copy a new version until its runtime closure, license terms, module format and platform requirements have been checked. Keep protocol and cryptographic implementations unchanged unless a separately reviewed feature change requires otherwise.
 
 ## Current pinned upstream versions
 
@@ -15,7 +17,7 @@ Use this procedure when reviewing an upstream release that may change code or da
 | `async-mutex` | `0.5.0` | [npm package](https://www.npmjs.com/package/async-mutex/v/0.5.0) | MIT |
 | `@cacheable/node-cache` | `1.7.6` | [npm package](https://www.npmjs.com/package/%40cacheable%2Fnode-cache/v/1.7.6) | MIT |
 
-The exact nested runtime and declaration dependencies are recorded in [NOTICE.md](../NOTICE.md). Treat that inventory as part of the vendor manifest; update it whenever the copied closure changes.
+The exact nested runtime and declaration dependencies are recorded in [vendor/NOTICES.md](../vendor/NOTICES.md). Treat that inventory as part of the vendor manifest; update it whenever the copied closure changes.
 
 ## Identify and inspect an upstream update
 
@@ -62,7 +64,7 @@ For WASM updates, copy the binary from the exact upstream release without rebuil
 sha256sum vendor/baileys-core/dist/wasm/*.wasm
 ```
 
-The hashes in `NOTICE.md` are the expected fingerprints for the currently bundled Baileys Core `0.6.0` files. Change them only with an intentional vendor update.
+The hashes in `vendor/NOTICES.md` are the expected fingerprints for the currently bundled Baileys Core `0.6.0` files. Change them only with an intentional vendor update.
 
 ## Check upstream behavior and breaking changes
 
@@ -96,10 +98,10 @@ npm run test:types
 npm run test:consumer
 ```
 
-Inspect the consumer's `node_modules` and `npm ls --prod` output. It must not resolve files from the Baileys-NEO checkout, and no mandatory external runtime package may appear. Report actual test outcomes and any failure causes; do not mark a failed suite as skipped.
+Inspect the consumer's `node_modules` and `npm ls --prod` output. It must not resolve files from the Baileys-Neo checkout, and no mandatory external runtime package may appear. Report actual test outcomes and any failure causes; do not mark a failed suite as skipped.
 
 ## Update notices and prepare a release
 
-Update `NOTICE.md` with every changed direct and transitive version, source URL, license, attribution and WASM checksum. Update the compatibility documentation and changelog when behavior or supported versions change. Check `npm pack --dry-run`, inspect the real tarball, and repeat the clean consumer test against that tarball.
+Update `vendor/NOTICES.md` with every changed direct and transitive version, source URL, license, attribution and WASM checksum. Update the compatibility documentation and changelog when behavior or supported versions change. Check `npm pack --dry-run`, inspect the real tarball, and repeat the clean consumer test against that tarball.
 
 Use a patch release for a backward-compatible vendor refresh or packaging fix that does not add user-facing features. Use a minor release for backward-compatible public functionality. A breaking API or runtime change requires a major release and migration notes. Run the release workflow only after tests, license checks and package verification pass; tag and publish the reviewed artifact, not an unverified working directory.
