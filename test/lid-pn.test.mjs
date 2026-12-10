@@ -4,7 +4,6 @@
 import assert from 'node:assert/strict'
 import { collectLidPnPairs, generateWAMessageFromContent, jidNormalizedUser, getGroupMetadataLidPnPairs, getGroupNotificationLidPnPairs } from '../src/index.js'
 import { parseGroupParticipant } from '../src/Socket/group-validation.js'
-import { parseGroupParticipant } from '../src/Socket/group-validation.js'
 import { createMockServer, ME, ME_LID } from './helpers/mock-server.mjs'
 
 const ok = (label) => console.log(`ok ${label}`)
