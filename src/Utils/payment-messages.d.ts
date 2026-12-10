@@ -2,7 +2,7 @@
  * Baileys-Neo Payment Invitation and Invoice messages.
  * Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
  */
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { WAMediaUpload } from '../Types/index.js';
 
 export declare const PaymentServiceType: typeof proto.Message.PaymentInviteMessage.ServiceType;

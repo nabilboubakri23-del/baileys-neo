@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { WAMessageAddressingMode, WAMessageStubType } from '../Types/index.js';
 import { generateMessageIDV2, unixTimestampSeconds } from '../Utils/index.js';
 import { collectLidPnPairs, getGroupMetadataLidPnPairs } from '../Utils/lid-pn.js';

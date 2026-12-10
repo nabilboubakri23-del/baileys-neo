@@ -4,6 +4,17 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 3.0.1
+
+Prepared for release on 2026-12-10: completes the independence migration while preserving the v3.0.0 public API.
+
+### Changed
+- Vendored Baileys Core, libsignal, protococktail, and the required utility runtime closure. Removed their mandatory external runtime dependencies.
+- Replaced internal Pino usage with injectable loggers and made `music-metadata` an optional, lazy-loaded peer.
+- Raised the optional `music-metadata` peer floor to patched `^11.16.1` after CI audit found high-severity parser denial-of-service advisories in earlier releases; pinned the same version for audio integration tests.
+- Added tarball, installed-consumer, WASM integrity, package-content, logger, audio-peer, and public API compatibility verification.
+- Added vendor maintenance guidance and updated installation, logger, optional-audio, and attribution documentation.
+
 ## 3.0.0
 
 Released by NABIL (NEO) on 2026-12-09: `Rift`, the library's complete error system, replaces Boom (PR #67). **Breaking**: see [Errors, upgrading from Boom](docs/api/errors.md#upgrading-from-boom).

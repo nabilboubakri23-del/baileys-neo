@@ -1,6 +1,6 @@
 // Baileys-Neo - Built by NABIL (NEO)
 // Clean, Organized, Professional.
-import type { proto } from 'protococktail';
+import type { proto } from '#vendor/protococktail';
 import type { RichQuotedMessage, RichSubMessage, RichMessageResult } from './rich-messages.js';
 
 type RichBuilderOptions = {

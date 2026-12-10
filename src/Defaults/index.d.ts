@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { SocketConfig } from '../Types/index.js';
 export declare const UNAUTHORIZED_CODES: number[];
 export declare const DEFAULT_ORIGIN = "https://web.whatsapp.com";
@@ -18,7 +18,7 @@ export declare const STATUS_EXPIRY_SECONDS: number;
 /** WA Web enforces a 14-day maximum age for placeholder resend requests */
 export declare const PLACEHOLDER_MAX_AGE_SECONDS: number;
 export declare const NOISE_MODE = "Noise_XX_25519_AESGCM_SHA256\0\0\0\0";
-/** WABinary dictionary version (WAWapDict), from protococktail. */
+/** WABinary dictionary version (WAWapDict), from #vendor/protococktail. */
 export declare const DICT_VERSION: 3;
 export declare const KEY_BUNDLE_TYPE: Buffer<ArrayBuffer>;
 export declare const NOISE_WA_HEADER: Buffer<ArrayBuffer>;

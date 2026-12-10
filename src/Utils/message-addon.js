@@ -1,5 +1,5 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { areJidsSameUser, isHostedLidUser, isHostedPnUser, isJidGroup, isJidMetaAI, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
 import { toNumber } from './generics.js';
 import { messageSecretCrypto } from './message-secret-crypto.js';

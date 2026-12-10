@@ -1,0 +1,36 @@
+{
+  "name": "@whiskeysockets/baileys-core",
+  "version": "0.6.0",
+  "description": "Rust and WebAssembly core of Baileys: binary protocol, Noise, Signal, app state and message secret crypto.",
+  "author": "João Lucas <jlucaso@hotmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WhiskeySockets/Baileys.git",
+    "directory": "packages/core"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/index.js",
+    "dist/index.cjs",
+    "dist/index.d.ts",
+    "dist/wasm/simd.wasm",
+    "dist/wasm/nosimd.wasm",
+    "pkg/baileys_core.d.ts",
+    "LICENSE",
+    "THIRD_PARTY_LICENSES.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  }
+}

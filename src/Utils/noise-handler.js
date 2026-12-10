@@ -1,8 +1,8 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { NoiseSession } from '@whiskeysockets/baileys-core';
-import { Mutex } from 'async-mutex';
-import { proto } from 'protococktail';
+import { NoiseSession } from '#vendor/baileys-core';
+import { Mutex } from '#vendor/async-mutex';
+import { proto } from '#vendor/protococktail';
 import { WA_CERT_DETAILS } from '../Defaults/index.js';
 import { decodeBinaryNode } from '../WABinary/index.js';
 import { Curve } from './crypto.js';

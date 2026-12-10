@@ -1,7 +1,7 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { processAppStatePatch, processAppStateSnapshot } from '@whiskeysockets/baileys-core';
-import { proto } from 'protococktail';
+import { processAppStatePatch, processAppStateSnapshot } from '#vendor/baileys-core';
+import { proto } from '#vendor/protococktail';
 import { downloadExternalPatch, LTHashMismatchError } from './chat-utils.js';
 import { toNumber } from './generics.js';
 const reconcileBatch = (batch, indexValueMap) => {

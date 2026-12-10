@@ -1,3 +1,5 @@
+export { createConsoleLogger, createWinstonLogger } from './logger.js';
+export type { ILogger, LoggerArguments, LoggerInput, LoggerLike, LoggerMethod } from './logger.js';
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 export * from './generics.js';
 export * from './decode-wa-message.js';

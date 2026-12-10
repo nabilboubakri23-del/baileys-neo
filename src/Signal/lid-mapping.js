@@ -1,5 +1,5 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
-import { LRUCache } from 'lru-cache';
+import { LRUCache } from '#vendor/lru-cache';
 import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser, WAJIDDomains } from '../WABinary/index.js';
 import { isValidMappingJid } from '../WABinary/jid-utils.js';
 const LID_CACHE_TTL = 3 * 24 * 60 * 60 * 1000; // 3 days

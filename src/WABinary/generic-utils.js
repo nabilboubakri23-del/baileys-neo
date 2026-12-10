@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 // some extra useful utilities
 const indexCache = new WeakMap();
 export const getBinaryNodeChildren = (node, childTag) => {

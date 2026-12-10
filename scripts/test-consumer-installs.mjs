@@ -40,8 +40,8 @@ try {
 	const tarball = join(artifactDirectory, packed[0].filename)
 
 	const consumers = [
-		{ name: 'github', specification: `git+https://github.com/${repository}.git#${gitRef}` },
-		{ name: 'packed-artifact', specification: `file:${tarball}` }
+		{ name: 'packed-artifact', specification: `file:${tarball}` },
+		{ name: 'github', specification: `git+https://github.com/${repository}.git#${gitRef}` }
 	]
 
 	for (const consumer of consumers) {

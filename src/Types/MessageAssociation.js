@@ -1,5 +1,5 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 const { AssociationType } = proto.MessageAssociation;
 export const messageAssociationTypes = {
     /** A child with an unspecified relationship. WhatsApp Web receives this type only. */

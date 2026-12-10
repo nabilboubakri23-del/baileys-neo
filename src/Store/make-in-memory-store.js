@@ -9,7 +9,7 @@
 import { Rift } from '../Rift/index.js';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { LabelAssociationType } from '../Types/LabelAssociation.js';
 import { BufferJSON, md5, toNumber, updateMessageWithReaction, updateMessageWithReceipt } from '../Utils/index.js';
 import { jidDecode, jidNormalizedUser } from '../WABinary/index.js';
@@ -41,7 +41,7 @@ const MAX_LABELS = 20; // WhatsApp keeps at most 20 labels
 /**
  * @param {object} [config]
  * @param {object} [config.socket] socket used to fetch profile pictures on contact updates
- * @param {object} [config.logger] pino logger
+ * @param {object} [config.logger] Pino-compatible or custom logger
  * @param {object} [config.chatKey] chat sort key (default: pinned, unarchived, newest)
  * @param {object} [config.labelAssociationKey] label association sort key
  * @param {number} [config.maxMessagesPerChat=Infinity] keep at most this many messages per chat (oldest dropped)

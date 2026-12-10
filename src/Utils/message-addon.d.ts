@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import type Long from 'long';
-import { proto } from 'protococktail';
+import type Long from '#vendor/long';
+import { proto } from '#vendor/protococktail';
 import type { LIDMappingStore } from '../Signal/lid-mapping.js';
 import type { WAMessageKey } from '../Types/index.js';
 import type { ILogger } from './logger.js';

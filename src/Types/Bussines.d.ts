@@ -1,5 +1,5 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
-import type { proto } from 'protococktail';
+import type { proto } from '#vendor/protococktail';
 export type DayOfWeekBussines = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
 export type HoursDay = {
     day: DayOfWeekBussines;

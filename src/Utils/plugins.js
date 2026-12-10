@@ -47,7 +47,7 @@ const FIELDS = new Set([...HOOKS, 'name', 'version', 'description', 'dependencie
 /** Socket members a plugin reaches only with the matching permission. */
 export const PLUGIN_PERMISSIONS = Object.freeze({
     credentials: Object.freeze(['authState', 'signalRepository', 'logout', 'requestPairingCode', 'uploadPreKeys', 'uploadPreKeysToServerIfRequired', 'rotateSignedPreKey', 'digestKeyBundle']),
-    transport: Object.freeze(['ws', 'sendNode', 'query', 'sendRawMessage', 'sendWAMBuffer', 'connect', 'disconnect', 'end', 'destroy'])
+    transport: Object.freeze(['#vendor/ws', 'sendNode', 'query', 'sendRawMessage', 'sendWAMBuffer', 'connect', 'disconnect', 'end', 'destroy'])
 });
 const GATED = new Map(Object.entries(PLUGIN_PERMISSIONS).flatMap(([permission, keys]) => keys.map(key => [key, permission])));
 const MAX_ERRORS = 20;

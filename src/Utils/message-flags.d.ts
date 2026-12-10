@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { NeoMessageOptions } from '../Types/index.js';
 /** Names of the content flags that wrap or mark a message. */
 export declare const MESSAGE_FLAGS: readonly ['spoiler', 'groupStatus', 'isLottie', 'viewOnceV2', 'viewOnceV2Extension', 'interactiveAsTemplate'];

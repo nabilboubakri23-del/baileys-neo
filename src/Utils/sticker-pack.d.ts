@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { WAMediaPayloadURL } from '../Types/index.js';
 /** A sticker file: a Buffer or `{ url }`. */
 export type StickerPackFile = Buffer | WAMediaPayloadURL;

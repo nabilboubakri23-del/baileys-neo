@@ -4,7 +4,7 @@ import type { InvoiceContent, PaymentInviteContent } from '../Utils/payment-mess
 import type { FlowReplySpec } from '../Utils/flow-replies.js';
 import type { MessageAliasContent } from '../Utils/message-aliases.js';
 import type { AiRichContent } from '../Rich/rich-response.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { Readable } from 'stream';
 import type { URL } from 'url';
 import type { MediaType } from '../Defaults/index.js';

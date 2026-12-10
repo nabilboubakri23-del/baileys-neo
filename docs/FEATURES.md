@@ -34,9 +34,9 @@ Every category has a reference page and a test suite, named under its heading. A
 | Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 27 | 0 | 0 |
 | Database | SQLite session storage and the in-memory store | 2 | 2 | 0 | 0 |
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
-| Monitoring | Socket health, logging, stream and server error codes | 10 | 10 | 0 | 0 |
+| Monitoring | Socket health, logging, stream and server error codes | 12 | 12 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
-| **Total** | | **352** | **352** | **0** | **0** |
+| **Total** | | **354** | **354** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -516,12 +516,14 @@ Reference: [Plugins](api/plugins.md). Tests: `test/plugins-api.test.mjs`, `test/
 
 Socket health, logging, stream and server error codes.
 
-Reference: [Monitoring](api/monitoring.md). Tests: `test/monitoring-api.test.mjs`, `test/socket-health.test.mjs`.
+Reference: [Monitoring](api/monitoring.md). Tests: `test/monitoring-api.test.mjs`, `test/logger.test.mjs`, `test/socket-health.test.mjs`.
 
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
 | `logger` | sock | Yes | Yes | Yes | Complete |
 | `ACCOUNT_RESTRICTED_TEXT` | Utils | Yes | Yes | No | Complete |
+| `createConsoleLogger` | Utils | Yes | Yes | No | Complete |
+| `createWinstonLogger` | Utils | Yes | Yes | No | Complete |
 | `createSocketHealthMonitor` | Utils | Yes | Yes | No | Complete |
 | `DEFAULT_SOCKET_HEALTH_OPTIONS` | Utils | Yes | Yes | No | Complete |
 | `getCodeFromWSError` | Utils | Yes | Yes | No | Complete |

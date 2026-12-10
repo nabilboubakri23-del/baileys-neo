@@ -2,7 +2,7 @@
 import { Rift } from '../Rift/index.js';
 import { randomBytes } from 'crypto';
 import { promises as fs } from 'fs';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { CALL_AUDIO_PREFIX, CALL_VIDEO_PREFIX, MEDIA_KEYS, URL_REGEX, WA_DEFAULT_EPHEMERAL } from '../Defaults/index.js';
 import { WAMessageStatus } from '../Types/index.js';
 import { isJidGroup, isJidNewsletter, isJidStatusBroadcast, isLidUser, jidNormalizedUser } from '../WABinary/index.js';

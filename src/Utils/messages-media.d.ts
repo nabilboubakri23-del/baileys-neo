@@ -1,7 +1,7 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { Rift } from '../Rift/index.js';
 import type { Agent } from 'https';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { Readable, Transform } from 'stream';
 import { URL } from 'url';
 import { type MediaType } from '../Defaults/index.js';

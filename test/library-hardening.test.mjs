@@ -49,7 +49,7 @@ ok('errors: every Rift starts with a catalog code')
 assert.deepEqual(offenders(/catch\s*(\([^)]*\))?\s*\{\s*\}/), [], 'no empty catch blocks')
 ok('errors: no empty catch blocks')
 
-// 3 library code takes protobufs from protococktail only; WAProto/ stays for consumers
+// 3 library code takes protobufs from #vendor/protococktail only; WAProto/ stays for consumers
 assert.deepEqual(offenders(/from '(\.\.\/)+WAProto\//), [], 'no internal WAProto imports')
 ok('protobuf: one internal source')
 

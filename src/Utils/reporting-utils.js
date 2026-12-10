@@ -1,6 +1,6 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { createHmac } from 'crypto';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { hkdf } from './crypto.js';
 const reportingFields = [
     { f: 1 },

@@ -13,7 +13,7 @@
 import { Rift } from '../Rift/index.js';
 import { chmodSync, mkdirSync, existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join } from 'path';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { initAuthCreds } from './auth-utils.js';
 import { BufferJSON } from './generics.js';
 import { AuthDecryptError, isEncryptedAuthValue, resolveAuthCipher } from './auth-encryption.js';

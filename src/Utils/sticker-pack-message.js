@@ -8,7 +8,7 @@
  */
 import { Rift } from '../Rift/index.js';
 import { promises as fs } from 'fs';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { isJidNewsletter } from '../WABinary/index.js';
 import { sha256 } from './crypto.js';
 import { generateMessageIDV2, unixTimestampSeconds } from './generics.js';

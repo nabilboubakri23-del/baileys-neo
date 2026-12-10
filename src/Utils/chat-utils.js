@@ -1,7 +1,7 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { expandAppStateKeys, generateContentMac, generateIndexMac, generatePatchMac as generateCorePatchMac, generateSnapshotMac as generateCoreSnapshotMac } from '@whiskeysockets/baileys-core';
-import { proto } from 'protococktail';
+import { expandAppStateKeys, generateContentMac, generateIndexMac, generatePatchMac as generateCorePatchMac, generateSnapshotMac as generateCoreSnapshotMac } from '#vendor/baileys-core';
+import { proto } from '#vendor/protococktail';
 import { LabelAssociationType } from '../Types/LabelAssociation.js';
 import { getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, jidNormalizedUser } from '../WABinary/index.js';
 import { aesDecrypt, aesEncrypt, hmacSign } from './crypto.js';

@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 // Baileys-Neo type definitions.
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import type { MessageGenerationOptionsFromContent, MessageRelayOptions, NativeFlowButtonIcon, WAMediaUpload, WAMediaUploadFunction, WAMessage } from '../Types/index.js';
 import type { CodeBlockToken, UnifiedCodeBlockToken } from '../Utils/rich-messages.js';
 /** Version of the chainable builder API. */

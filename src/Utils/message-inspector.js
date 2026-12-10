@@ -16,7 +16,7 @@
  * `formatInspection(report)` renders the report as readable text, e.g. for a `.protocol` command.
  */
 import { Rift } from '../Rift/index.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 import { isJidBroadcast, isJidBot, isJidGroup, isJidMetaAI, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, isHostedLidUser, isHostedPnUser, jidDecode } from '../WABinary/index.js';
 import { getDevice } from './messages.js';
 

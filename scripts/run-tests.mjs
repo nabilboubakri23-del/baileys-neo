@@ -15,6 +15,8 @@ export const SUITES = [
 	'sqlite-auth-state',
 	'single-file-auth-state',
 	'media-image',
+	'logger',
+	'optional-audio',
 	'media-engine',
 	'media-matrix',
 	'socket-health',

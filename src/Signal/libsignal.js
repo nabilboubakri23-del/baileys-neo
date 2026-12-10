@@ -1,9 +1,9 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '@whiskeysockets/baileys-core';
-import { addressToString, createSenderKeyDistribution, decrypt, deleteSession as deleteSignalSessions, encrypt, groupDecrypt, groupEncrypt, isSignalError, parseAddress, processPreKeyBundle, processSenderKeyDistribution, senderKeyId } from 'libsignal';
-import { hasOpenLegacySession, hasOpenSession, isLegacySessionRecord, legacySkippedKeyLimit, toStoredSession as toLegacyRow, toTypedRecord } from 'libsignal/session-format';
-import { proto } from 'protococktail';
+import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, readSessionSkippedKeyLimit, SessionRecord, setLogger } from '#vendor/baileys-core';
+import { addressToString, createSenderKeyDistribution, decrypt, deleteSession as deleteSignalSessions, encrypt, groupDecrypt, groupEncrypt, isSignalError, parseAddress, processPreKeyBundle, processSenderKeyDistribution, senderKeyId } from '#vendor/libsignal';
+import { hasOpenLegacySession, hasOpenSession, isLegacySessionRecord, legacySkippedKeyLimit, toStoredSession as toLegacyRow, toTypedRecord } from '#vendor/libsignal/session-format';
+import { proto } from '#vendor/protococktail';
 import { generateSignalPubKey } from '../Utils/crypto.js';
 import { MISSING_KEYS_ERROR_TEXT } from '../Utils/decode-wa-message.js';
 import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidEncode, WAJIDDomains } from '../WABinary/index.js';
@@ -27,9 +27,9 @@ async function resolveSignalAddressId(id, lidMapping) {
 /** group (`123-456@g.us`, `120363...@g.us`) and broadcast (`status@broadcast`, `123@broadcast`) JIDs */
 const SENDER_KEY_GROUP_ID = /^(?:\d+(?:-\d+)?@g\.us|(?:status|\d+)@broadcast)$/;
 /**
- * The JS libsignal reported an already-consumed message key as
+ * The JS #vendor/libsignal reported an already-consumed message key as
  * `MISSING_KEYS_ERROR_TEXT`, which the receive path matches to ACK the stanza
- * (487) instead of asking the peer to resend. libsignal 7 reports the same case
+ * (487) instead of asking the peer to resend. #vendor/libsignal 7 reports the same case
  * as `DUPLICATE_MESSAGE`, so map it back onto the text messages-recv
  * understands. Without this a redelivered ciphertext drives a pointless
  * retry/resend loop.
@@ -305,14 +305,14 @@ const normalizeStoredSenderKey = (stored) => {
         : state);
     return Buffer.from(JSON.stringify(states));
 };
-/** libsignal's lock names for the Baileys key-store types they correspond to. */
+/** #vendor/libsignal's lock names for the Baileys key-store types they correspond to. */
 const STORE_TYPES = {
     session: 'session',
     identity: 'identity-key',
     'sender-key': 'sender-key'
 };
 /**
- * libsignal's store over the Baileys key store. Ids arrive already resolved to
+ * #vendor/libsignal's store over the Baileys key store. Ids arrive already resolved to
  * their wire address, and every write of one operation lands in a single
  * `set` inside the operation's transaction.
  */

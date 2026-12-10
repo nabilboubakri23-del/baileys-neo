@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { Transformer } from '@napi-rs/image'
-import { proto } from 'protococktail'
+import { proto } from '#vendor/protococktail'
 import { LTHashMismatchError, getChatId, getMessageLabelNodes } from '../src/index.js'
 import { createMockServer, roundTrip } from './helpers/mock-server.mjs'
 

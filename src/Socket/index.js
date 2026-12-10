@@ -1,12 +1,14 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
 import { createPluginHost } from '../Utils/plugins.js';
+import { normalizeLogger } from '../Utils/logger.js';
 import { makeCommunitiesSocket } from './communities.js';
 // export the last socket layer
 const makeWASocket = (config) => {
     const newConfig = {
         ...DEFAULT_CONNECTION_CONFIG,
-        ...config
+        ...config,
+        logger: normalizeLogger(config?.logger)
     };
     const sock = makeCommunitiesSocket(newConfig);
     // the socket layers copy each other with `...sock`, which turns getters into the

@@ -12,7 +12,7 @@
  * verify on the target accounts before relying on them in production.
  */
 import { Rift } from '../Rift/index.js';
-import { proto } from 'protococktail';
+import { proto } from '#vendor/protococktail';
 
 export const PaymentServiceType = proto.Message.PaymentInviteMessage.ServiceType;
 export const PaymentInviteType = proto.Message.PaymentInviteMessage.InviteType;
@@ -86,7 +86,7 @@ export const resolveInvoiceAttachmentType = (attachmentType, mimetype) => {
 /**
  * Build an `invoiceMessage` from an already uploaded attachment.
  * @param {{ note?: string, token?: string }} invoice
- * @param {import('protococktail').proto.Message.IImageMessage | import('protococktail').proto.Message.IDocumentMessage} [media]
+ * @param {import('#vendor/protococktail').proto.Message.IImageMessage | import('#vendor/protococktail').proto.Message.IDocumentMessage} [media]
  * @param {number} [attachmentType]
  */
 export const buildInvoiceMessage = (invoice = {}, media, attachmentType) => {
