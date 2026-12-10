@@ -61,7 +61,8 @@ Both fetch methods return `[]` when called without jids or when the server sends
 Resolve a phone number, PN/LID JID, contact object, WhatsApp mention, quoted sender, or message author through one socket method:
 
 ```js
-const identity = await sock.resolveIdentity(message) // message author
+const identity = await sock.identity(message) // short alias; message author
+// Equivalent: await sock.resolveIdentity(message)
 
 // A command that replies to a message resolves the quoted sender:
 const quoted = await sock.resolveIdentity(commandMessage)
@@ -84,7 +85,7 @@ await sock.sendMessage(groupJid, {
 })
 ```
 
-The result also includes `jid` (an alias of `id`), `number` (digits-only phone number), `addressingMode`, `notify`, `verifiedName`, `imgUrl`, `status`, `source`, and `resolved`. `mentionJid` follows the chat's `addressingMode`: LID for LID-addressed chats and PN for PN-addressed chats; without an addressing mode it preserves the target's primary JID. Missing fields remain `undefined`. `findUserId(input, context)` remains available as a backward-compatible helper that returns only `{ phoneNumber, lid }`.
+The result also includes `jid` (an alias of `id`), `number` (digits-only phone number), `addressingMode`, `notify`, `verifiedName`, `imgUrl`, `status`, `source`, and `resolved`. `mentionJid` follows the chat's `addressingMode`: LID for LID-addressed chats and PN for PN-addressed chats; without an addressing mode it preserves the target's primary JID. Missing fields remain `undefined`. `resolveIdentity(input, context)` is the explicit alias of `identity(input, context)`. `findUserId(input, context)` remains available as a backward-compatible helper that returns only `{ phoneNumber, lid }`.
 
 Identity resolution uses WhatsApp-provided identifiers, contact/message metadata, alternate JIDs, and the socket's persistent LID/PN mapping store. The mapping store provides a three-day LRU cache, persistent bidirectional records, batched lookups, in-flight request coalescing, device-ID preservation, Hosted PN/LID support, and PN-to-LID USync lookup. A LID is opaque: its digits are not a phone number, and WhatsApp does not provide a general reverse network lookup for an unknown LID. If the mapping has not been learned from WhatsApp traffic, history, group metadata, or another supported mapping source, `phoneNumber` remains unavailable. Usernames and display names are returned only when attached to the supplied message/contact context; the resolver never fabricates identity data.
 
