@@ -94,7 +94,9 @@ export const MEDIA_PATH_MAP = {
     'product-catalog-image': '/product/image',
     'md-app-state': '',
     'md-msg-hist': '/mms/md-app-state',
-    'biz-cover-photo': '/pps/biz-cover-photo'
+    'biz-cover-photo': '/pps/biz-cover-photo',
+    // Baileys-Neo (NABIL): encrypted chat wallpaper images
+    'chat-wallpaper-image': '/mms/image'
 };
 export const MEDIA_HKDF_KEY_MAPPING = {
     audio: 'Audio',
@@ -118,7 +120,9 @@ export const MEDIA_HKDF_KEY_MAPPING = {
     'biz-cover-photo': 'Image',
     // Baileys-Neo: sticker packs
     'sticker-pack': 'Sticker Pack',
-    'thumbnail-sticker-pack': 'Sticker Pack Thumbnail'
+    'thumbnail-sticker-pack': 'Sticker Pack Thumbnail',
+    // Baileys-Neo (NABIL): chat wallpaper uses Image HKDF info
+    'chat-wallpaper-image': 'Image'
 };
 export const MEDIA_KEYS = Object.keys(MEDIA_PATH_MAP);
 /** 120s timeout for history sync stall detection, same as WA Web's handleChunkProgress / restartPausedTimer (g = 120) */

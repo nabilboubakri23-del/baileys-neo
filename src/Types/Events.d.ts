@@ -110,6 +110,18 @@ export type BaileysEventMap = {
         music?: { songId: string; title: string; author: string };
     };
     'group-status.deleted': { jid: string; id: string; statusId: string };
+    /** Chat wallpaper and themes: one event per call that changed a chat's theme. */
+    'chat-theme.update': {
+        jid: string;
+        kind: 'preset' | 'solid' | 'wallpaper' | 'clear';
+        id?: string;
+        theme?: string;
+        backgroundLightArgb?: number;
+        backgroundDarkArgb?: number;
+        isDoodleEnabled?: boolean;
+        dimLevel?: number;
+        directPath?: string;
+    };
     'channel-status.sent': { id: string; channelJid: string; message: proto.IMessage };
     'channel-status.receive': {
         id: string;

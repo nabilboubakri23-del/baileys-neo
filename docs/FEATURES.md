@@ -481,6 +481,23 @@ Reference: [Group and channel status](api/group-status.md). Tests: `test/group-s
 | `sendChannelStatus` | sock | Yes | Yes | No | Complete |
 | `decodeChannelStatus` | sock | Yes | Yes | No | Complete |
 
+## Chat wallpaper and themes
+
+A chat theme is the colour scheme of one conversation; a wallpaper is its background picture. This layer sends the `CHAT_THEME_SETTING` protocol message the official client uses, for the built-in presets, a solid colour, an uploaded picture or a reset, and it can apply the same change across many chats. It sits above Group and channel status.
+
+Reference: [Chat wallpaper and themes](api/chat-theme.md). Tests: `test/chat-theme.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `setChatTheme` | sock | Yes | Yes | No | Complete |
+| `setChatThemeColor` | sock | Yes | Yes | No | Complete |
+| `clearChatTheme` | sock | Yes | Yes | No | Complete |
+| `setChatWallpaper` | sock | Yes | Yes | No | Complete |
+| `applyChatThemeBatch` | sock | Yes | Yes | No | Complete |
+| `CHAT_THEMES` | sock | Yes | Yes | No | Complete |
+
+Exports: `CHAT_THEMES`, `CHAT_THEME_SET`, `toArgb`, `makeChatThemeSocket`.
+
 ## Channels
 
 Newsletters (channels) and status.
