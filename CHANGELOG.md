@@ -4,6 +4,19 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 3.2.0
+
+Released by NABIL (NEO) on 2026-12-10: AI group management. Every existing group and socket call keeps its shape and its results.
+
+### Added
+- The AI groups layer, a socket-scoped factory in `src/Socket/aigroups.js` with 14 methods: `aiGroupCreate(subject, participants?, options?)` (with `options.autoAddBot`), `aiGroupMetadata`, `aiGroupHasBot`, `aiGroupListBots`, `aiGroupAddBot`, `aiGroupRemoveBot`, `aiGroupParticipantsUpdate`, `aiGroupUpdateSubject`, `aiGroupSettingUpdate`, `aiGroupToggleEphemeral`, `aiGroupLeave`, `aiGroupInviteCode`, `aiGroupRevokeInvite` and `aiGroupAcceptInvite`.
+- `ai-groups.upsert`, `ai-groups.update` and `ai-groups.participants.update` events. They fire only for groups that hold an `@bot` participant, so ordinary groups still arrive through `groups.upsert`, `groups.update` and `group-participants.update` exactly as before, once.
+- `docs/api/ai-groups.md`, an `## AI Groups` section in `docs/FEATURES.md`, and `test/ai-groups.test.mjs`, which covers create, bot add/remove, metadata, the group actions and the invite calls.
+
+### Changed
+- `extractAIGroupMetadata` delegates to `extractGroupMetadata`, so AI group metadata carries `ownerPn`, `restrict`, `announce`, `isCommunity` and `memberAddMode` like every other group.
+- The socket layer chain in `src/Socket/index.js` now runs `makeCommunitiesSocket` then `makeAIGroupsSocket`, and `test/repo-hygiene.test.mjs` pins both links.
+
 ## 3.1.0
 
 Released by NABIL (NEO) on 2026-12-10: linked identity resolution. `findUserId` keeps its shape and its results.

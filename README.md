@@ -66,13 +66,13 @@ npm install music-metadata@^11.16.1
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v3.1.0
+npm install github:nabilboubakri23-del/baileys-neo#v3.2.0
 ```
 
 The package carries its mandatory runtime code, vendored libraries and WASM files. A consuming app does not need this source repository or a build step. To install a local or offline tarball, run `npm pack` in the checkout, then install the generated file from the consumer project:
 
 ```bash
-npm install /absolute/path/to/baileys-neo-3.1.0.tgz
+npm install /absolute/path/to/baileys-neo-3.2.0.tgz
 ```
 
 **Requirements**
@@ -1582,7 +1582,7 @@ await sock.sendList(
   [
     ['Name', 'Baileys-Neo'],
     ['Project', 'baileys-neo'],
-    ['Project release', '3.1.0'],
+    ['Project release', '3.2.0'],
     ['Compatibility reference', '@whiskeysockets/baileys 7.1.1']
   ],
   quoted,
@@ -1986,14 +1986,14 @@ Every API category has its own suite (`test/<category>-api.test.mjs`) that runs 
 
 ## Versioning
 
-The package name is **`baileys-neo`**, and the project is maintained by **NABIL (NEO)**. The project follows [Semantic Versioning](https://semver.org); its current release is **`baileys-neo v3.1.0`**, published as the Git tag `v3.1.0` with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
+The package name is **`baileys-neo`**, and the project is maintained by **NABIL (NEO)**. The project follows [Semantic Versioning](https://semver.org); its current release is **`baileys-neo v3.2.0`**, published as the Git tag `v3.2.0` with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
 The upstream compatibility reference is separate: development pins **`@whiskeysockets/baileys 7.1.1`** to compare the public runtime surface. That upstream version is a test fixture, not the baileys-neo release number and not a consumer runtime dependency. The bundled WhatsApp Web protocol tuple is a third, independent compatibility value managed under [COMPATIBILITY.md](COMPATIBILITY.md).
 
 Pin the baileys-neo project release in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v3.1.0
+npm install github:nabilboubakri23-del/baileys-neo#v3.2.0
 ```
 
 ---

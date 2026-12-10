@@ -1,6 +1,6 @@
 {
   "name": "baileys-neo",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "A modern, fully typed WhatsApp Web API library for Node.js: interactive messages, AI rich responses, a unified media engine, a plugin system and production-grade tooling.",
   "keywords": [
     "whatsapp",
