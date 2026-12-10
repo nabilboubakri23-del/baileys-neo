@@ -55,6 +55,7 @@ export const SUITES = [
 	'usernames',
 	'ios-compat',
 	'group-status',
+	'chat-theme',
 	'account-api',
 	'channels-api',
 	'media-api',
