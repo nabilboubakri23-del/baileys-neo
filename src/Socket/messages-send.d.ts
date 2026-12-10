@@ -28,7 +28,7 @@ export declare const messageAckKey: (jid: string, id: string) => string;
 /**
  * Baileys-Neo `sendMessage`: everything Baileys sends, plus the Neo message options, the
  * interactive / rich content handled by the message builders, a group status (resolves to the
- * message id in 2.x, a WAMessage in v3) and a status that mentions an array of chats.
+ * message id in 3.x, a WAMessage in v4) and a status that mentions an array of chats.
  */
 export type NeoSendMessage = {
     (jid: string, content: NeoGroupStatusContent & NeoMessageOptions, options?: MiscMessageGenerationOptions): Promise<string>;
@@ -83,10 +83,10 @@ export interface NeoMessagesSendExtensions {
     sendUnifiedResponse: (jid: string, quoted: RichQuotedMessage | undefined, captured: CapturedUnifiedResponse) => Promise<RichSendResult>;
     captureUnifiedResponse: typeof captureUnifiedResponse;
     /** Send any message from one spec: { type: 'interactive' | 'list' | 'carousel' | 'poll' | 'image' | ... }. */
-    /** @deprecated Build the content with `Rich` and send it with `sendMessage`; removed in v3. */
+    /** @deprecated Build the content with `Rich` and send it with `sendMessage`; removed in v4. */
     sendAdvancedMessage: MessageCompat['send'];
     /** The compatibility layer behind sendAdvancedMessage: build without sending, register custom types. */
-    /** @deprecated Build the content with `Rich` and send it with `sendMessage`; removed in v3. */
+    /** @deprecated Build the content with `Rich` and send it with `sendMessage`; removed in v4. */
     messageCompat: MessageCompat;
 }
 export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAcks?: Map<string, PendingNewsletterAck>, newsletterServerIds?: LRUCache<string, string>) => Omit<ReturnType<typeof makeNewsletterSocket>, 'refreshMediaConn' | 'getMediaHost' | 'fetchPrivacySettings'> & {

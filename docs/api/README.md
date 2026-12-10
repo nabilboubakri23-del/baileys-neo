@@ -21,3 +21,11 @@ One page per category of the [Feature Inventory](../FEATURES.md). Each page list
 | Monitoring | [monitoring.md](monitoring.md) | `test/monitoring-api.test.mjs`, `test/socket-health.test.mjs` |
 | Advanced | [advanced.md](advanced.md) | `test/advanced-api.test.mjs`, `test/message-compat.test.mjs`, `test/message-inspector.test.mjs` |
 | Compatibility | [compatibility.md](compatibility.md) | `test/compatibility-api.test.mjs` |
+| AI groups | [ai-groups.md](ai-groups.md) | `test/ai-groups.test.mjs` |
+| Interop | [interop.md](interop.md) | `test/interop.test.mjs` |
+| Usernames | [usernames.md](usernames.md) | `test/usernames.test.mjs` |
+| iOS compatibility | [ios-compat.md](ios-compat.md) | `test/ios-compat.test.mjs` |
+| Group and channel status | [group-status.md](group-status.md) | `test/group-status.test.mjs` |
+| Reporting | [report.md](report.md) | `test/report.test.mjs` |
+| Chat themes and wallpapers | [chat-theme.md](chat-theme.md) | `test/chat-theme.test.mjs` |
+| HD media and image polls | [hd-poll.md](hd-poll.md) | `test/hd-poll-helpers.test.mjs` |

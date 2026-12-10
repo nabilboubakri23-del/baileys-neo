@@ -1,8 +1,9 @@
 <h1 align="center">Baileys-Neo</h1>
 
 <p align="center">
-  <strong>baileys-neo — a modern, fully typed WhatsApp Web API library for Node.js.</strong><br/>
-  Interactive messages, AI rich responses, a unified media engine, a plugin system and production-grade tooling, compatible with the upstream Baileys 7.1.1 API surface.
+  <strong>A modern, fully typed WhatsApp Web API library for Node.js.</strong><br/>
+  Interactive messages, AI rich responses, AI groups, usernames, interop, group and channel status, a unified media engine, one error system and a plugin system, compatible with the upstream Baileys 7.1.1 API surface.<br/>
+  <sub>Built and maintained by <strong>NABIL (NEO)</strong>.</sub>
 </p>
 
 <p align="center">
@@ -29,6 +30,12 @@
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
 | **Socket Health Monitor** | Stalls, latency, ping failures and reconnect storms as one health status with events and snapshots. |
 | **Security** | Encrypted auth states (AES-256-GCM), permission-gated plugins with an allow-list policy, and a documented [security policy](SECURITY.md). |
+| **Groups and AI groups** | Groups, communities and AI groups with a bot participant (`aiGroupCreate`, `aiGroupAddBot` ...), each with its own events. See [AI Groups](docs/api/ai-groups.md). |
+| **Identity and usernames** | `resolveIdentity` returns a user's PN, LID, username and profile from any input; claim, pin and look up `@usernames`; reach other platforms through WhatsApp interop. See [Usernames](docs/api/usernames.md) and [Interop](docs/api/interop.md). |
+| **Status and themes** | Group and channel status (stories) with events and decoding, and per-chat themes and wallpapers. See [Group and channel status](docs/api/group-status.md) and [Chat themes](docs/api/chat-theme.md). |
+| **Stickers, HD media and polls** | Sticker packs, sound stickers and premium sticker metadata; HD dual upload; polls whose options carry images. See [HD and image polls](docs/api/hd-poll.md). |
+| **Reporting** | Spam reporting for messages, chats, groups and channels, with `reportAndBlock` and a report id from every call. See [Reporting](docs/api/report.md). |
+| **iOS compatibility** | Interactive menus fall back to readable text when the account is paired from an iPhone. See [iOS compatibility](docs/api/ios-compat.md). |
 | **Commerce and replies** | Keep in Chat, payment invitations, invoices with attachments, and one parser and router for every interactive reply. |
 | **Advanced Message Inspector** | Any message decoded into type, wrappers, sender LID/PN, context, native flow payloads and media metadata. |
 | **Auth and storage** | Multi-file, single-file and SQLite auth states, and an optional in-memory store. |
@@ -42,9 +49,9 @@
 - **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp) · [Keep in Chat](#keep-in-chat) · [Payment Invitation](#payment-invitation) · [Invoice](#invoice) · [Flow Reply Helpers](#flow-reply-helpers)
 - **Core Modules:** [Rich](#rich) · [Message Compatibility Layer](#message-compatibility-layer-deprecated) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
-- **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md) · [Channels](docs/api/channels.md) · [Media](docs/api/media.md) · [Authentication](docs/api/auth.md) · [Database](docs/api/database.md) · [Interactive](docs/api/interactive.md) · [Plugins](docs/api/plugins.md) · [Monitoring](docs/api/monitoring.md) · [Advanced](docs/api/advanced.md) · [Compatibility](docs/api/compatibility.md) · [Errors](docs/api/errors.md)
+- **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md) · [Channels](docs/api/channels.md) · [Media](docs/api/media.md) · [Authentication](docs/api/auth.md) · [Database](docs/api/database.md) · [Interactive](docs/api/interactive.md) · [Plugins](docs/api/plugins.md) · [Monitoring](docs/api/monitoring.md) · [Advanced](docs/api/advanced.md) · [Compatibility](docs/api/compatibility.md) · [Errors](docs/api/errors.md) · [AI Groups](docs/api/ai-groups.md) · [Interop](docs/api/interop.md) · [Usernames](docs/api/usernames.md) · [iOS compatibility](docs/api/ios-compat.md) · [Group and channel status](docs/api/group-status.md) · [Reporting](docs/api/report.md) · [Chat themes](docs/api/chat-theme.md) · [HD and image polls](docs/api/hd-poll.md)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
-- **Project:** [Feature Inventory](docs/FEATURES.md) · [Changelog](CHANGELOG.md) · [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Vendor updates](docs/vendor-update.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license)
+- **Project:** [Feature Inventory](docs/FEATURES.md) · [Changelog](CHANGELOG.md) · [Compatibility](COMPATIBILITY.md) · [Security](SECURITY.md) · [Vendor updates](docs/vendor-update.md) · [Architecture](#architecture) · [Testing](#testing) · [Versioning](#versioning) · [Contributing](#contributing) · [Disclaimer](#disclaimer) · [License](#license) · [Notice](NOTICE.md)
 
 ---
 
@@ -476,7 +483,7 @@ await sock.sendMessage(jid, Rich.carousel([{ title: 'Card', body: 'One', image: 
 await sock.sendMessage(jid, Rich.ai.table('Plans', ['Plan', 'Price'], [['Pro', '9']]), { quoted: msg })
 ```
 
-`MessageBuilders` (`sock.messageBuilders`), the `Button`, `ButtonV2`, `Carousel` and `AIRich` builders and `sendAdvancedMessage` are deprecated: they keep working in 2.x, warn once, and are removed in v3. See [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
+`MessageBuilders` (`sock.messageBuilders`), the `Button`, `ButtonV2`, `Carousel` and `AIRich` builders and `sendAdvancedMessage` are deprecated: they keep working in 3.x, warn once, and are removed in v4. See [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
 
 ### Message Compatibility Layer (deprecated)
 
@@ -1332,7 +1339,7 @@ Users can be phone-number or LID JIDs; groups get a group mention. Group members
 
 ## Message Builders (Chainable API)
 
-> Deprecated: build these messages with [`Rich`](#rich) (`Rich.buttons`, `Rich.list`, `Rich.carousel`, `Rich.ai`) and send them with `sendMessage`. The builders keep working in 2.x, warn once (`NEO_DEP_BUILDERS`) and are removed in v3; see [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
+> Deprecated: build these messages with [`Rich`](#rich) (`Rich.buttons`, `Rich.list`, `Rich.carousel`, `Rich.ai`) and send them with `sendMessage`. The builders keep working in 3.x, warn once (`NEO_DEP_BUILDERS`) and are removed in v4; see [Migrating to Rich](docs/MIGRATING-TO-RICH.md).
 
 Class-based builder system for interactive messages (Button, ButtonV2, Carousel) and AI Rich Response (AIRich). Available as top-level exports.
 
@@ -1863,15 +1870,22 @@ await sock.communityRevokeInviteCode(communityId);
 The socket is built in layers, each extending the previous one:
 
 ```
-makeSocket              WebSocket, Noise protocol, pre-keys, connection lifecycle
-└─ makeChatsSocket      app state sync, chat modifications, profile
-   └─ makeGroupsSocket  groups and participants
-      └─ makeNewsletterSocket     channels
-         └─ makeMessagesSendSocket  sending, relay, message builders, sendAdvancedMessage
-            └─ makeMessagesRecvSocket  receiving, decryption, retries
-               └─ makeBusinessSocket   catalog and business profile
-                  └─ makeCommunitiesSocket  communities
-                     └─ makeWASocket        public entry point, plugin host
+makeSocket                    WebSocket, Noise protocol, pre-keys, connection lifecycle
+└─ makeChatsSocket            app state sync, chat modifications, profile, identity
+   └─ makeGroupsSocket        groups and participants
+      └─ makeNewsletterSocket   channels
+         └─ makeMessagesSocket    sending, relay, sendPreparedMessage
+            └─ makeMessagesRecvSocket   receiving, decryption, retries
+               └─ makeBusinessSocket      catalog and business profile
+                  └─ makeCommunitiesSocket   communities
+                     └─ makeAIGroupsSocket      AI groups
+                        └─ makeInteropSocket      interop
+                           └─ makeUsernameSocket     usernames
+                              └─ makeIOSCompatSocket    iOS interactive fallback
+                                 └─ makeGroupStatusSocket   group and channel status
+                                    └─ makeReportSocket        spam reporting
+                                       └─ makeChatThemeSocket     chat themes and wallpapers
+                                          └─ makeWASocket            public entry point, plugin host
 ```
 
 Repository layout:
@@ -1879,8 +1893,11 @@ Repository layout:
 | Path | Contents |
 | --- | --- |
 | `src/Socket` | The socket layers above |
+| `src/Rich` | `Rich`, the validated builder for every message type |
+| `src/Rift` | `Rift`, the error catalog, class, formatting and redaction |
+| `src/Signal`, `src/WABinary`, `src/WAM`, `src/WAUSync` | Signal sessions, the binary protocol, metrics and USync queries |
 | `src/Utils` | Messages, media, auth states, crypto helpers and the core modules |
-| `src/Builders` | Chainable `Button`, `ButtonV2`, `Carousel` and `AIRich` builders |
+| `src/Builders` | Chainable `Button`, `ButtonV2`, `Carousel` and `AIRich` builders (deprecated in favour of `Rich`) |
 | `src/Store` | Optional in-memory store |
 | `src/Types` | Type definitions |
 | `WAProto` | Compatibility re-export of the protocol buffers; the library itself imports `protococktail` directly |
@@ -2002,10 +2019,12 @@ npm install github:nabilboubakri23-del/baileys-neo#v3.3.0
 
 Issues and pull requests are welcome.
 
-1. Branch from `main`.
-2. Keep changes focused; add or update a test for every behaviour change.
-3. Update the matching `.d.ts` and `test/types/consumer.ts` for public API changes.
-4. Run `npm test` and `npm run test:types` before opening the pull request.
+1. Branch from `main`; every change lands through a pull request.
+2. Keep changes focused; add or update a test for every behaviour change, and register a new suite in `scripts/run-tests.mjs`.
+3. Update the matching `.d.ts` and `test/types/consumer.ts` for public API changes, and list new APIs in `docs/FEATURES.md` and their `docs/api` page.
+4. Throw `new Rift('CATALOG_CODE', message, { operation, field })` for library errors.
+5. Open each new file with its attribution line (`// Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.`) and add a `CHANGELOG.md` entry.
+6. Run `npm test` and `npm run test:types` before opening the pull request.
 
 ---
 
@@ -2019,4 +2038,8 @@ Use it responsibly and in line with WhatsApp's Terms of Service. Do not use it f
 
 ## License
 
-Baileys-Neo is © 2026 NABIL (NEO) and released under the [GPL-3.0](LICENSE) license. Third-party notices are listed in [NOTICE.md](NOTICE.md).
+Baileys-Neo is Copyright (C) 2026 **NABIL (NEO)** and released under the [GNU General Public License v3.0](LICENSE), with the attribution terms in [NOTICE.md](NOTICE.md).
+
+Copying and reuse are welcome. Any part taken from Baileys-Neo, however small, keeps three things: the repository (`https://github.com/nabilboubakri23-del/baileys-neo`), the source (Baileys-Neo and the original file), and the signature **NABIL (NEO)**. Third-party notices are recorded in [vendor/NOTICES.md](vendor/NOTICES.md).
+
+<p align="center"><sub>Baileys-Neo · NABIL (NEO)</sub></p>

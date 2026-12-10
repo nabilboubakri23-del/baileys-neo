@@ -4,6 +4,22 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## Unreleased
+
+By NABIL (NEO). Merged on `main` after 3.3.0, not yet released.
+
+### Added
+- **Chat themes and wallpapers** (PR #94): `setChatTheme`, `setChatThemeColor`, `clearChatTheme`, `setChatWallpaper`, `applyChatThemeBatch` and `CHAT_THEMES`, the `chat-theme.update` event, and the new top socket layer `makeChatThemeSocket`. Reference: `docs/api/chat-theme.md`.
+- **HD dual upload and image polls** (PR #95): `sendHDMedia`, `buildImagePollContent` and `sendImagePoll`, with their events. Reference: `docs/api/hd-poll.md`.
+- **Reporting** (PR #96): the spam reporting suite as the `makeReportSocket` layer, with `reportAndBlock`, a report id from every call and the `report.sent` event. Reference: `docs/api/report.md`.
+- **Sound stickers and premium sticker metadata** (PR #97): the `soundSticker` content key, `buildSoundStickerContent`, `extractSoundStickerSpec`, `isSoundSticker`, `getSoundStickerAudio` and `isPremiumSticker`.
+
+### Changed
+- Identity and notices: `LICENSE` holds the complete GNU GPL v3.0 text, so the license is detected; `NOTICE.md` names the upstream repositories and sets the attribution terms (GPL-3.0 section 7(b)): any reuse, however small, keeps the repository, the source and the signature NABIL (NEO). The full third-party inventory, MIT notices and WASM fingerprints moved to `vendor/NOTICES.md`.
+- README: highlights, API reference links and the socket layer chain cover every layer up to chat themes; contributing rules and the license section state the attribution terms. `docs/api/README.md` lists every reference page.
+- Deprecation notices name v4 as the removal release: the builders, `sendAdvancedMessage` and `messageCompat` were kept through 3.x.
+- `package.json` description and keywords describe the current library.
+
 ## 3.3.0
 
 Released by NABIL (NEO) on 2026-12-10: four socket layers. Every existing call keeps its shape and its results.

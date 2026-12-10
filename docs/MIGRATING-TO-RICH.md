@@ -2,7 +2,7 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Baileys-Neo builds every message with [`Rich`](api/rich.md) and sends it with `sock.sendMessage`. The older builder APIs keep working through 2.x, emit one `DeprecationWarning` per process, and are removed in v3.0.0.
+Baileys-Neo builds every message with [`Rich`](api/rich.md) and sends it with `sock.sendMessage`. The older builder APIs keep working through 3.x, emit one `DeprecationWarning` per process, and are removed in v4.0.0.
 
 | Deprecated | Warning code | Replacement |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ await sock.sendMessage(jid, Rich.ai.table('Plans', ['Plan', 'Price'], [['Pro', '
 
 ## Results
 
-`sendMessage` resolves to the sent `WAMessage` for Rich content (the builders' `send` resolved to the relay result, and `AIRich.send` to the message id). A group status (`Rich.groupStory`) still resolves to the message id until v3.
+`sendMessage` resolves to the sent `WAMessage` for Rich content (the builders' `send` resolved to the relay result, and `AIRich.send` to the message id). A group status (`Rich.groupStory`) still resolves to the message id until v4.
 
 ## Silencing the notices
 
