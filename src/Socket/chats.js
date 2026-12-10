@@ -378,7 +378,7 @@ export const makeChatsSocket = (config) => {
         const rawInput = typeof input === 'string' ? input.trim() : undefined;
         let target = rawInput;
         let sourceKind = contact ? 'contact' : rawInput ? 'input' : undefined;
-        let username = cleanUsername(contact?.username || key?.participantUsername || key?.remoteJidUsername);
+        let username = cleanUsername(contact?.username);
 
         if (contact) {
             target = contact.id || contact.jid || contact.lid || contact.phoneNumber;
@@ -407,9 +407,11 @@ export const makeChatsSocket = (config) => {
                 }
                 if (!matched && cleanUsername(key?.participantUsername) === token) {
                     matched = key.participantAlt || key.participant;
+                    username = token;
                 }
                 if (!matched && cleanUsername(key?.remoteJidUsername) === token) {
                     matched = key.remoteJidAlt || key.remoteJid;
+                    username = token;
                 }
                 // A single real WhatsApp mention is unambiguous even when its visible
                 // text is a custom label rather than a phone-number token.
@@ -422,12 +424,14 @@ export const makeChatsSocket = (config) => {
             } else if (!target && contextInfo?.quotedMessage) {
                 target = contextInfo.participantAlt || contextInfo.participant;
                 sourceKind = 'quoted';
+                username ||= cleanUsername(contextInfo.participantUsername);
             } else if (!target && mentions.length === 1) {
                 target = mentions[0];
                 sourceKind = 'mention';
             } else if (!target && key) {
                 target = key.participantAlt || key.participant || key.remoteJidAlt || key.remoteJid;
                 sourceKind = 'message-author';
+                username ||= cleanUsername(key.participantUsername || key.remoteJidUsername);
             }
         }
 
