@@ -132,6 +132,16 @@ export type BaileysEventMap = {
     'view-once.pending': { key: WAMessageKey; type: import('../Utils/view-once.js').ViewOnceMediaType; expiresAt: number };
     /** View-once recovery: a view-once that could not be recovered. */
     'view-once.failed': { key?: WAMessageKey; error: Rift };
+    /** Payments (`sock.requestPayment`): a payment request was sent. */
+    'payment.requested': { jid: string; key: WAMessageKey; amount1000: number; currency: string; from: string; expiryTimestamp: number };
+    /** Payments (`sock.sendPayment`): a payment against a request was sent. */
+    'payment.sent': { jid: string; key: WAMessageKey; requestKey: WAMessageKey };
+    /** Payments (`sock.declinePaymentRequest`): a request you received was declined. */
+    'payment.declined': { jid: string; key: WAMessageKey; requestKey: WAMessageKey };
+    /** Payments (`sock.cancelPaymentRequest`): a request you sent was cancelled. */
+    'payment.cancelled': { jid: string; key: WAMessageKey; requestKey: WAMessageKey };
+    /** Payments (`sock.sendPaymentInvite`): an invite to WhatsApp payments was sent. */
+    'payment.invite': { jid: string; key: WAMessageKey; serviceType: number; expiryTimestamp: number };
     'channel-status.sent': { id: string; channelJid: string; message: proto.IMessage };
     'channel-status.receive': {
         id: string;

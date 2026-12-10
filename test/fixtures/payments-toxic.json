@@ -1,0 +1,156 @@
+{
+	"source": "xhclintohn/Baileys 1.9.6 src/Socket/payment.ts, run with stubbed imports; messageSecret replaced by its length",
+	"expiryTimestamp": 1798761600,
+	"payloads": {
+		"requestUSD": {
+			"secretBytes": 32,
+			"requestPaymentMessage": {
+				"currencyCodeIso4217": "USD",
+				"amount1000": 10500,
+				"requestFrom": "212600000000@s.whatsapp.net",
+				"expiryTimestamp": 1798761600,
+				"amount": {
+					"value": 1050,
+					"offset": 2,
+					"currencyCode": "USD"
+				},
+				"noteMessage": {
+					"extendedTextMessage": {
+						"text": "lunch"
+					}
+				},
+				"background": {
+					"id": "DEFAULT",
+					"placeholderArgb": 4293980400
+				}
+			}
+		},
+		"requestJPY": {
+			"secretBytes": 32,
+			"requestPaymentMessage": {
+				"currencyCodeIso4217": "JPY",
+				"amount1000": 1500000,
+				"requestFrom": "212600000000@s.whatsapp.net",
+				"expiryTimestamp": 1798761600,
+				"amount": {
+					"value": 1500,
+					"offset": 0,
+					"currencyCode": "JPY"
+				},
+				"background": {
+					"id": "DEFAULT",
+					"placeholderArgb": 4293980400
+				}
+			}
+		},
+		"requestKWD": {
+			"secretBytes": 32,
+			"requestPaymentMessage": {
+				"currencyCodeIso4217": "KWD",
+				"amount1000": 1234,
+				"requestFrom": "212600000000@s.whatsapp.net",
+				"expiryTimestamp": 1798761600,
+				"amount": {
+					"value": 1234,
+					"offset": 3,
+					"currencyCode": "KWD"
+				},
+				"background": {
+					"id": "BG1",
+					"placeholderArgb": 4278190335
+				}
+			}
+		},
+		"requestINR": {
+			"secretBytes": 32,
+			"requestPaymentMessage": {
+				"currencyCodeIso4217": "INR",
+				"amount1000": 250000,
+				"requestFrom": "212600000000@s.whatsapp.net",
+				"expiryTimestamp": 1798761600,
+				"amount": {
+					"value": 25000,
+					"offset": 2,
+					"currencyCode": "INR"
+				},
+				"noteMessage": {
+					"extendedTextMessage": {
+						"text": "rent share"
+					}
+				},
+				"background": {
+					"id": "DEFAULT",
+					"placeholderArgb": 4293980400
+				}
+			}
+		},
+		"send": {
+			"secretBytes": 32,
+			"sendPaymentMessage": {
+				"requestMessageKey": {
+					"remoteJid": "212611111111@s.whatsapp.net",
+					"fromMe": false,
+					"id": "3EB0REQUEST"
+				},
+				"noteMessage": {
+					"extendedTextMessage": {
+						"text": "paid"
+					}
+				},
+				"background": {
+					"id": "DEFAULT",
+					"placeholderArgb": 4293980400
+				},
+				"transactionData": "TXN-1"
+			}
+		},
+		"sendBare": {
+			"secretBytes": 32,
+			"sendPaymentMessage": {
+				"requestMessageKey": {
+					"remoteJid": "212611111111@s.whatsapp.net",
+					"fromMe": false,
+					"id": "3EB0REQUEST"
+				},
+				"background": {
+					"id": "DEFAULT",
+					"placeholderArgb": 4293980400
+				}
+			}
+		},
+		"decline": {
+			"secretBytes": 32,
+			"declinePaymentRequestMessage": {
+				"key": {
+					"remoteJid": "212611111111@s.whatsapp.net",
+					"fromMe": false,
+					"id": "3EB0REQUEST"
+				}
+			}
+		},
+		"cancel": {
+			"secretBytes": 32,
+			"cancelPaymentRequestMessage": {
+				"key": {
+					"remoteJid": "212611111111@s.whatsapp.net",
+					"fromMe": true,
+					"id": "3EB0MINE"
+				}
+			}
+		},
+		"invite": {
+			"secretBytes": 32,
+			"paymentInviteMessage": {
+				"serviceType": 3,
+				"expiryTimestamp": 1798761600
+			}
+		},
+		"inviteFbpay": {
+			"secretBytes": 32,
+			"paymentInviteMessage": {
+				"serviceType": 1,
+				"expiryTimestamp": 1798761600
+			}
+		}
+	}
+}

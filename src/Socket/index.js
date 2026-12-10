@@ -2,15 +2,16 @@
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
 import { createPluginHost } from '../Utils/plugins.js';
 import { normalizeLogger } from '../Utils/logger.js';
-import { makeChatThemeSocket } from './chat-theme.js';
-// export the last socket layer: Chat Theme sits above Group/Channel Status
+// Baileys-Neo (NABIL): Payments is the top layer now, above Chat Theme
+import { makePaymentSocket } from './payments.js';
+// export the last socket layer: Payments sits above Chat Theme, which sits above Group/Channel Status
 const makeWASocket = (config) => {
     const newConfig = {
         ...DEFAULT_CONNECTION_CONFIG,
         ...config,
         logger: normalizeLogger(config?.logger)
     };
-    const sock = makeChatThemeSocket(newConfig);
+    const sock = makePaymentSocket(newConfig);
     // the socket layers copy each other with `...sock`, which turns getters into the
     // value they had when the socket was created; define the live ones on the final object
     const { creds } = sock.authState;

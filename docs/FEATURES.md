@@ -29,6 +29,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
 | Media | Upload, download, thumbnails, stickers (packs, sound and premium), albums, FFmpeg, link previews | 49 | 49 | 0 | 0 |
 | View-once | Recovery of view-once media from its keys or a copy from the sender | 5 | 5 | 0 | 0 |
+| Payments | Payment requests, payments, declines, cancels and invites, with builders and events | 12 | 12 | 0 | 0 |
 | Groups | Groups and communities, LID / phone number pairs | 45 | 45 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
@@ -37,7 +38,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 12 | 12 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
-| **Total** | | **365** | **365** | **0** | **0** |
+| **Total** | | **377** | **377** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -536,6 +537,32 @@ Reference: [View-once recovery](api/view-once.md). Tests: `test/view-once.test.m
 | `getViewOnceMedia` | utils | Yes | Yes | No | Complete |
 | `isViewOnceMessage` | utils | Yes | Yes | No | Complete |
 | `VIEW_ONCE_MEDIA_TYPES` | utils | Yes | Yes | No | Complete |
+
+## Payments
+
+Request a payment, pay a request, decline or cancel one, and invite a contact to WhatsApp payments.
+Amounts are integers in thousandths checked against the ISO 4217 minor unit of the currency; every
+check is a Rift with its operation and field, every send an event, and the payloads come from
+builders that work without a socket. The layer is the top one, above Chat wallpaper and themes.
+
+Reference: [Payments](api/payments.md). Tests: `test/payments.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `requestPayment` | sock | Yes | Yes | No | Complete |
+| `sendPayment` | sock | Yes | Yes | No | Complete |
+| `declinePaymentRequest` | sock | Yes | Yes | No | Complete |
+| `cancelPaymentRequest` | sock | Yes | Yes | No | Complete |
+| `sendPaymentInvite` | sock | Yes | Yes | No | Complete |
+| `buildRequestPaymentMessage` | utils | Yes | Yes | No | Complete |
+| `buildSendPaymentMessage` | utils | Yes | Yes | No | Complete |
+| `buildDeclinePaymentRequestMessage` | utils | Yes | Yes | No | Complete |
+| `buildCancelPaymentRequestMessage` | utils | Yes | Yes | No | Complete |
+| `getCurrencyDecimals` | utils | Yes | Yes | No | Complete |
+| `ISO_4217_CURRENCIES` | utils | Yes | Yes | No | Complete |
+| `PAYMENT_LIMITS` | utils | Yes | Yes | No | Complete |
+
+Exports: `bindPaymentSuite`, `makePaymentSocket` (from `src/Socket/payments.js`).
 
 ## Reporting
 
