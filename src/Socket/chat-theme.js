@@ -61,11 +61,7 @@ const assertChatJid = (op, jid) => {
     }
     const ok = isJidGroup(jid) || isPnUser(jid) || isLidUser(jid) || isJidNewsletter(jid)
     if (!ok) {
-        throw new Rift('INVALID_JID', `${op}: jid must be a user, group or newsletter`, {
-            operation: op,
-            field: 'jid',
-            jid
-        })
+        throw new Rift('INVALID_JID', `${op}: jid must be a user, group or newsletter`, { operation: op, field: 'jid', jid })
     }
 }
 
@@ -124,26 +120,16 @@ export const makeChatThemeSocket = (config) => {
         let themeSetting
         if (typeof theme === 'string') {
             if (!theme.trim()) {
-                throw new Rift('INVALID_ARGUMENT', 'setChatTheme: theme id must be a non-empty string', {
-                    operation: 'setChatTheme',
-                    field: 'theme'
-                })
+                throw new Rift('INVALID_ARGUMENT', 'setChatTheme: theme id must be a non-empty string', { operation: 'setChatTheme', field: 'theme' })
             }
             if (!CHAT_THEME_SET.has(theme) && options.strictPresets) {
-                throw new Rift('INVALID_ARGUMENT', `setChatTheme: unknown preset "${theme}". Use CHAT_THEMES or pass strictPresets: false`, {
-                    operation: 'setChatTheme',
-                    field: 'theme',
-                    data: { known: CHAT_THEMES }
-                })
+                throw new Rift('INVALID_ARGUMENT', `setChatTheme: unknown preset "${theme}"`, { operation: 'setChatTheme', field: 'theme', data: { known: CHAT_THEMES } })
             }
             themeSetting = { colorSchemeId: theme }
         } else if (theme && typeof theme === 'object') {
             themeSetting = theme
         } else {
-            throw new Rift('INVALID_ARGUMENT', 'setChatTheme: theme must be a preset string or setting object', {
-                operation: 'setChatTheme',
-                field: 'theme'
-            })
+            throw new Rift('INVALID_ARGUMENT', 'setChatTheme: theme must be a preset string or setting object', { operation: 'setChatTheme', field: 'theme' })
         }
 
         const id = await relayTheme(jid, themeSetting, options)
@@ -167,10 +153,7 @@ export const makeChatThemeSocket = (config) => {
         const dark = toArgb(colorOptions.backgroundDarkArgb ?? colorOptions.colorDark)
 
         if (light === undefined && dark === undefined) {
-            throw new Rift('INVALID_ARGUMENT', 'setChatThemeColor: provide backgroundLightArgb/colorLight or backgroundDarkArgb/colorDark', {
-                operation: 'setChatThemeColor',
-                field: 'colorOptions'
-            })
+            throw new Rift('INVALID_ARGUMENT', 'setChatThemeColor: provide a light or dark background colour', { operation: 'setChatThemeColor', field: 'colorOptions' })
         }
 
         const backgroundLightArgb = light ?? dark
@@ -214,10 +197,7 @@ export const makeChatThemeSocket = (config) => {
     const setChatWallpaper = async (jid, image, options = {}) => {
         assertChatJid('setChatWallpaper', jid)
         if (image == null) {
-            throw new Rift('INVALID_ARGUMENT', 'setChatWallpaper: image is required', {
-                operation: 'setChatWallpaper',
-                field: 'image'
-            })
+            throw new Rift('INVALID_ARGUMENT', 'setChatWallpaper: image is required', { operation: 'setChatWallpaper', field: 'image' })
         }
 
         const dimLevel =
@@ -241,10 +221,7 @@ export const makeChatThemeSocket = (config) => {
                     ? image
                     : null
             if (!media) {
-                throw new Rift('INVALID_ARGUMENT', 'setChatWallpaper: image must be a Buffer, { url }, { stream }, or pre-uploaded media', {
-                    operation: 'setChatWallpaper',
-                    field: 'image'
-                })
+                throw new Rift('INVALID_ARGUMENT', 'setChatWallpaper: image must be a Buffer, { url }, { stream } or uploaded media', { operation: 'setChatWallpaper', field: 'image' })
             }
 
             const { mediaKey, encFilePath, fileSha256, fileEncSha256 } = await encryptedStream(
@@ -294,16 +271,10 @@ export const makeChatThemeSocket = (config) => {
      */
     const applyChatThemeBatch = async (jids, spec) => {
         if (!Array.isArray(jids) || jids.length === 0) {
-            throw new Rift('INVALID_ARGUMENT', 'applyChatThemeBatch: jids must be a non-empty array', {
-                operation: 'applyChatThemeBatch',
-                field: 'jids'
-            })
+            throw new Rift('INVALID_ARGUMENT', 'applyChatThemeBatch: jids must be a non-empty array', { operation: 'applyChatThemeBatch', field: 'jids' })
         }
         if (!spec || typeof spec !== 'object' || !spec.kind) {
-            throw new Rift('INVALID_ARGUMENT', 'applyChatThemeBatch: spec.kind is required (preset|solid|wallpaper|clear)', {
-                operation: 'applyChatThemeBatch',
-                field: 'spec.kind'
-            })
+            throw new Rift('INVALID_ARGUMENT', 'applyChatThemeBatch: spec.kind is required', { operation: 'applyChatThemeBatch', field: 'spec.kind' })
         }
 
         const delayMs =
@@ -328,10 +299,7 @@ export const makeChatThemeSocket = (config) => {
                         id = await clearChatTheme(jid, spec.options)
                         break
                     default:
-                        throw new Rift('INVALID_ARGUMENT', `applyChatThemeBatch: unknown kind "${spec.kind}"`, {
-                            operation: 'applyChatThemeBatch',
-                            field: 'spec.kind'
-                        })
+                        throw new Rift('INVALID_ARGUMENT', `applyChatThemeBatch: unknown kind "${spec.kind}"`, { operation: 'applyChatThemeBatch', field: 'spec.kind' })
                 }
                 results.push({ jid, ok: true, id })
             } catch (error) {
