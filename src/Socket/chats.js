@@ -349,79 +349,131 @@ export const makeChatsSocket = (config) => {
         });
     };
     /**
-     * Resolve an explicit user target from a JID, international phone number,
-     * contact-like object, or WhatsApp message. Message targets prefer a real
-     * mention, then a quoted sender, then the message author.
+     * Resolve the complete identity information currently available for a user.
+     * Accepts a JID, international number, contact/participant object, mention token,
+     * quoted message, or message author. Missing WhatsApp data stays undefined.
      */
-    const findUserId = async (input, context) => {
-        const source = input && typeof input === 'object' && input.key ? input : context;
-        const contact = input && typeof input === 'object' && !input.key ? input : undefined;
-        let target = typeof input === 'string' ? input.trim() : undefined;
-        if (contact) {
-            target = contact.id || contact.jid || contact.lid || contact.phoneNumber;
-        }
-
-        const readContextInfo = (content) => {
-            if (!content || typeof content !== 'object') return undefined;
-            for (const value of Object.values(content)) {
-                if (!value || typeof value !== 'object') continue;
+    const resolveIdentity = async (input, context) => {
+        const isMessage = value => !!(value && typeof value === 'object' && value.key);
+        const source = isMessage(input) ? input : context;
+        const contact = input && typeof input === 'object' && !isMessage(input) ? input : undefined;
+        const readContextInfo = (root) => {
+            const visited = new WeakSet();
+            const visit = value => {
+                if (!value || typeof value !== 'object' || visited.has(value)) return undefined;
+                visited.add(value);
                 if (value.contextInfo) return value.contextInfo;
-                const nested = readContextInfo(value.message);
-                if (nested) return nested;
-            }
-            return undefined;
+                for (const child of Object.values(value)) {
+                    const found = visit(child);
+                    if (found) return found;
+                }
+                return undefined;
+            };
+            return visit(root);
         };
         const contextInfo = readContextInfo(source?.message);
         const key = source?.key;
         const mentions = Array.isArray(contextInfo?.mentionedJid) ? contextInfo.mentionedJid : [];
+        const supplied = typeof input === 'string' ? input.trim() : undefined;
+        let target = contact
+            ? contact.id || contact.jid || contact.lid || contact.phoneNumber
+            : supplied;
+        let sourceType = contact ? 'contact' : 'jid';
 
-        if (!target || target.startsWith('@')) {
-            const token = target?.slice(1).toLowerCase();
-            let mentioned;
-            if (token && mentions.length) {
-                const digits = token.replace(/\D/g, '');
-                mentioned = mentions.find(jid => {
-                    const decoded = typeof jid === 'string' ? jidDecode(jid) : undefined;
-                    return decoded && (digits ? decoded.user === digits : false);
-                });
-                if (!mentioned && mentions.length === 1) mentioned = mentions[0];
+        if (typeof target === 'string' && target.startsWith('@')) {
+            const token = target.slice(1).toLowerCase();
+            const digits = token.replace(/\D/g, '');
+            const mention = mentions.find(entry => {
+                const jid = typeof entry === 'string' ? entry : entry?.jid || entry?.id;
+                const username = String(entry?.username || entry?.userName || '').replace(/^@/, '').toLowerCase();
+                const decoded = typeof jid === 'string' ? jidDecode(jid) : undefined;
+                return (digits && decoded?.user === digits) || username === token;
+            });
+            const mentionJid = typeof mention === 'string' ? mention : mention?.jid || mention?.id;
+            const participantUsername = String(key?.participantUsername || '').replace(/^@/, '').toLowerCase();
+            const remoteUsername = String(key?.remoteJidUsername || '').replace(/^@/, '').toLowerCase();
+            const keyMatch = participantUsername === token
+                ? key?.participantAlt || key?.participant
+                : remoteUsername === token ? key?.remoteJidAlt || key?.remoteJid : undefined;
+            target = mentionJid || keyMatch;
+            sourceType = mentionJid ? 'mention' : 'username';
+        }
+
+        if (!target && source) {
+            if (contextInfo?.quotedMessage) {
+                target = contextInfo.participantAlt || contextInfo.participant || contextInfo.remoteJidAlt || contextInfo.remoteJid;
+                sourceType = 'quoted';
             }
-            if (!mentioned && token && key) {
-                const participantUsername = String(key.participantUsername || '').replace(/^@/, '').toLowerCase();
-                const remoteUsername = String(key.remoteJidUsername || '').replace(/^@/, '').toLowerCase();
-                if (participantUsername === token) mentioned = key.participantAlt || key.participant;
-                else if (remoteUsername === token) mentioned = key.remoteJidAlt || key.remoteJid;
+            if (!target && mentions.length === 1) {
+                const entry = mentions[0];
+                target = typeof entry === 'string' ? entry : entry?.jid || entry?.id;
+                sourceType = 'mention';
             }
-            target = mentioned ||
-                (!target && contextInfo?.quotedMessage ? contextInfo.participant || contextInfo.remoteJid : undefined) ||
-                (!target && mentions.length === 1 ? mentions[0] : undefined) ||
-                (!target && key ? key.participantAlt || key.participant || key.remoteJidAlt || key.remoteJid : undefined);
+            if (!target && key) {
+                target = key.participantAlt || key.participant || key.remoteJidAlt || key.remoteJid;
+                sourceType = 'message';
+            }
         }
 
         if (typeof target !== 'string' || !target.trim()) {
-            throw new Rift('INVALID_ARGUMENT', 'findUserId needs a phone number, user JID, mention, contact, or message', { operation: 'findUserId', field: 'id' });
+            throw new Rift('INVALID_ARGUMENT', 'resolveIdentity needs a phone number, user JID, mention, contact, participant, or message', { operation: 'resolveIdentity', field: 'id' });
         }
         target = target.trim();
         if (!target.includes('@')) {
             const digits = target.replace(/^\+/, '').replace(/[\s().-]/g, '');
             if (!/^[1-9]\d{6,14}$/.test(digits)) {
-                throw new Rift('INVALID_JID', 'findUserId requires an international phone number (country code included) or a WhatsApp user JID', { operation: 'findUserId', field: 'id' });
+                throw new Rift('INVALID_JID', 'resolveIdentity requires an international phone number, WhatsApp user JID, or a username present in the supplied message context', { operation: 'resolveIdentity', field: 'id' });
             }
             target = `${digits}@s.whatsapp.net`;
+            sourceType = 'phone-number';
         }
+
         const jid = jidDecode(target) ? jidNormalizedUser(target) : undefined;
         if (!jid) {
-            throw new Rift('INVALID_JID', `findUserId could not resolve a WhatsApp user from ${target}`, { operation: 'findUserId', field: 'id' });
+            throw new Rift('INVALID_JID', `resolveIdentity could not resolve a WhatsApp user from ${target}`, { operation: 'resolveIdentity', field: 'id' });
         }
+
+        let phoneNumber;
+        let lid;
         if (isPnUser(jid) || isHostedPnUser(jid)) {
-            const lid = await signalRepository.lidMapping.getLIDForPN(jid);
-            return { phoneNumber: jid, lid: lid ? jidNormalizedUser(lid) : undefined };
+            phoneNumber = jid;
+            const mapped = await signalRepository.lidMapping.getLIDForPN(jid);
+            lid = mapped ? jidNormalizedUser(mapped) : undefined;
         }
-        if (isLidUser(jid) || isHostedLidUser(jid)) {
-            const pn = await signalRepository.lidMapping.getPNForLID(jid);
-            return { phoneNumber: pn ? jidNormalizedUser(pn) : undefined, lid: jid };
+        else if (isLidUser(jid) || isHostedLidUser(jid)) {
+            lid = jid;
+            const mapped = await signalRepository.lidMapping.getPNForLID(jid);
+            phoneNumber = mapped ? jidNormalizedUser(mapped) : undefined;
         }
-        throw new Rift('INVALID_JID', `findUserId needs a phone number or LID user jid, got ${target}`, { operation: 'findUserId', field: 'id' });
+        else {
+            throw new Rift('INVALID_JID', `resolveIdentity needs a phone number or LID user JID, got ${target}`, { operation: 'resolveIdentity', field: 'id' });
+        }
+
+        const username = contact?.username || contextInfo?.participantUsername ||
+            key?.participantUsername || key?.remoteJidUsername || undefined;
+        return {
+            id: jid,
+            jid,
+            phoneNumber,
+            lid,
+            username: username ? String(username).replace(/^@/, '') : undefined,
+            name: contact?.name || contact?.pushName || source?.pushName || undefined,
+            notify: contact?.notify || contact?.verifiedName || undefined,
+            verifiedName: contact?.verifiedName || undefined,
+            imgUrl: contact?.imgUrl,
+            status: contact?.status,
+            admin: contact?.admin,
+            isAdmin: contact?.isAdmin,
+            isSuperAdmin: contact?.isSuperAdmin,
+            source: sourceType
+        };
+    };
+    /**
+     * Backward-compatible identity pair helper. Use resolveIdentity() for the complete profile.
+     */
+    const findUserId = async (input, context) => {
+        const identity = await resolveIdentity(input, context);
+        return { phoneNumber: identity.phoneNumber, lid: identity.lid };
     };
     const updateProfileName = async (name) => {
         if (typeof name !== 'string' || !name.trim()) {
@@ -1316,6 +1368,7 @@ export const makeChatsSocket = (config) => {
         updateProfileStatus,
         updateProfileName,
         findUserId,
+        resolveIdentity,
         updateBlockStatus,
         updateDisableLinkPreviewsPrivacy,
         updateCallPrivacy,
