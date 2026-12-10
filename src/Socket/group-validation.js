@@ -6,7 +6,7 @@
  * before a stanza is sent instead of coming back as an unexplained server error.
  */
 import { Rift } from '../Rift/index.js';
-import { getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, isLidUser, isPnUser, jidDecode } from '../WABinary/index.js';
+import { getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isJidGroup, isLidUser, isPnUser, jidDecode } from '../WABinary/index.js';
 export const PARTICIPANT_ACTIONS = ['add', 'remove', 'promote', 'demote'];
 export const REQUEST_ACTIONS = ['approve', 'reject'];
 export const GROUP_SETTINGS = ['announcement', 'not_announcement', 'locked', 'unlocked'];
@@ -90,8 +90,8 @@ export const assertInviteMessage = (method, inviteMessage) => {
  */
 export const parseGroupParticipant = ({ attrs }) => ({
     id: attrs.jid,
-    phoneNumber: isLidUser(attrs.jid) && isPnUser(attrs.phone_number) ? attrs.phone_number : undefined,
-    lid: isPnUser(attrs.jid) && isLidUser(attrs.lid) ? attrs.lid : undefined,
+    phoneNumber: (isLidUser(attrs.jid) || isHostedLidUser(attrs.jid)) && (isPnUser(attrs.phone_number) || isHostedPnUser(attrs.phone_number)) ? attrs.phone_number : undefined,
+    lid: (isPnUser(attrs.jid) || isHostedPnUser(attrs.jid)) && (isLidUser(attrs.lid) || isHostedLidUser(attrs.lid)) ? attrs.lid : undefined,
     username: attrs.participant_username || attrs.username || undefined,
     admin: (attrs.type || null)
 });
