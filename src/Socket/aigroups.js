@@ -119,10 +119,7 @@ export const makeAIGroupsSocket = (config) => {
     const aiGroupAddBot = async (jid, botUser = DEFAULT_AI_BOT_USER) => {
         assertGroupJid('aiGroupAddBot', jid)
         if (typeof botUser !== 'string' || !botUser.trim()) {
-            throw new Rift('INVALID_ARGUMENT', 'aiGroupAddBot: botUser must be a non-empty string (id without @bot)', {
-                operation: 'aiGroupAddBot',
-                field: 'botUser'
-            })
+            throw new Rift('INVALID_ARGUMENT', 'aiGroupAddBot: botUser must be a non-empty string (id without @bot)', { operation: 'aiGroupAddBot', field: 'botUser' })
         }
         const botJid = botUser.includes('@') ? botUser : `${botUser}@bot`
         const result = await aiGroupQuery(jid, 'set', [
@@ -168,10 +165,7 @@ export const makeAIGroupsSocket = (config) => {
             assertText('aiGroupCreate', 'subject', subject)
             assertOptionalParticipants('aiGroupCreate', participants)
             if (participants && !Array.isArray(participants)) {
-                throw new Rift('INVALID_ARGUMENT', 'aiGroupCreate: participants must be an array', {
-                    operation: 'aiGroupCreate',
-                    field: 'participants'
-                })
+                throw new Rift('INVALID_ARGUMENT', 'aiGroupCreate: participants must be an array', { operation: 'aiGroupCreate', field: 'participants' })
             }
 
             const key = generateMessageIDV2()
@@ -244,10 +238,7 @@ export const makeAIGroupsSocket = (config) => {
         aiGroupRemoveBot: async (jid, botUser = DEFAULT_AI_BOT_USER) => {
             assertGroupJid('aiGroupRemoveBot', jid)
             if (typeof botUser !== 'string' || !botUser.trim()) {
-                throw new Rift('INVALID_ARGUMENT', 'aiGroupRemoveBot: botUser must be a non-empty string (id without @bot)', {
-                    operation: 'aiGroupRemoveBot',
-                    field: 'botUser'
-                })
+                throw new Rift('INVALID_ARGUMENT', 'aiGroupRemoveBot: botUser must be a non-empty string (id without @bot)', { operation: 'aiGroupRemoveBot', field: 'botUser' })
             }
             const botJid = botUser.includes('@') ? botUser : `${botUser}@bot`
             // a bot jid is not a phone, LID or group jid, so it goes through its own stanza instead of
