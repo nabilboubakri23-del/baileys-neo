@@ -112,7 +112,8 @@ const usyncContacts = (entries) => ({
 	assert.deepEqual(await sock.findUserId({ lid: '123456@lid' }), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'contact-like objects accept a known LID')
 	const usernameMessage = { key: { participant: '123456@lid', participantUsername: 'neo_user' }, pushName: 'Neo User' }
 	assert.deepEqual(await sock.findUserId('@neo_user', usernameMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a username already attached to a WhatsApp message resolves through its associated JID')
-	const identity = await sock.resolveIdentity('@neo_user', usernameMessage)
+	const identity = await sock.identity('@neo_user', usernameMessage)
+	assert.deepEqual(await sock.identity(usernameMessage), await sock.resolveIdentity(usernameMessage), 'identity is the concise alias of resolveIdentity')
 	const numericMention = await sock.resolveIdentity('@212633333333', usernameMessage)
 	assert.equal(numericMention.phoneNumber, '212633333333@s.whatsapp.net', 'a numeric @target is normalized as an international phone number')
 	assert.equal(numericMention.number, '212633333333', 'the digits-only phone number is available for bot formatting')
