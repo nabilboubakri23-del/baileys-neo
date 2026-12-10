@@ -83,7 +83,7 @@ npm pack --dry-run
 npm pack
 ```
 
-Confirm that the npm pack file list contains every required vendor runtime file, license, WASM binary and data file, and contains no `node_modules/`. Check package root, `WAProto`, declared wildcard subpaths, dynamic imports and `require()` behavior on supported Node versions. Optional peers such as `music-metadata` must remain optional and must load only when the related feature is called.
+Confirm that the npm pack file list contains every required vendor runtime file, license, WASM binary and generated data module, and contains no `node_modules/`. Declarations under `vendor/` are published only when a `package.json` `imports` alias or the published type graph reaches them: the `files` array excludes them by default and re-includes the ones that are needed, so a new declaration that is required must be added to that list. Check package root, `WAProto`, declared wildcard subpaths, dynamic imports and `require()` behavior on supported Node versions. Optional peers such as `music-metadata` must remain optional and must load only when the related feature is called.
 
 ## Run tests and an independent consumer install
 

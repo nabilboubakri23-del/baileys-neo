@@ -4,6 +4,11 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## Unreleased
+
+### Changed
+- Package contents only: vendor declaration files that the published type graph does not reach, and the five `protococktail` data JSON mirrors that duplicate their generated JavaScript, are no longer published. The tarball drops from 4,276,228 to 3,307,392 bytes and the unpacked package from 23,950,560 to 18,650,045 bytes. Runtime files, licenses, WASM assets and `NOTICE.md` are unchanged.
+
 ## 3.0.1
 
 Prepared for release on 2026-12-10: completes the independence migration while preserving the v3.0.0 public API.
