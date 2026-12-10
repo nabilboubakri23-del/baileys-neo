@@ -90,9 +90,9 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
                 target = matched;
                 sourceKind = 'mention';
             } else if (!target && contextInfo?.quotedMessage) {
-                target = contextInfo.participant || contextInfo.participantAlt;
+                target = contextInfo.participant || contextInfo.participantAlt || contextInfo.remoteJid || contextInfo.remoteJidAlt;
                 sourceKind = 'quoted';
-                username ||= cleanUsername(contextInfo.participantUsername);
+                username ||= cleanUsername(contextInfo.participantUsername || contextInfo.remoteJidUsername);
             } else if (!target && mentions.length === 1) {
                 target = mentions[0];
                 sourceKind = 'mention';
@@ -128,7 +128,7 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
         } else if (sourceKind === 'quoted') {
             // Never combine a quoted sender's LID with the command sender's PN.
             // Only the quoted context's own primary/alternate identifiers are aliases.
-            candidates.push(contextInfo?.participantAlt, contextInfo?.participant);
+            candidates.push(contextInfo?.participantAlt, contextInfo?.participant, contextInfo?.remoteJidAlt, contextInfo?.remoteJid);
         } else if (sourceKind === 'message-author') {
             candidates.push(key?.participantAlt, key?.participant, key?.remoteJidAlt, key?.remoteJid);
         }
