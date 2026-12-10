@@ -492,7 +492,7 @@ export const makeChatsSocket = (config) => {
         }
         const phoneDigits = phoneNumber ? jidDecode(phoneNumber)?.user : undefined;
         if (!username && key) {
-            const messageAliases = [key.participant, key.participantAlt, key.remoteJid, key.remoteJidAlt]
+            const messageAliases = [key.participant, key.participantAlt, key.remoteJid, key.remoteJidAlt, phoneNumber, lid]
                 .map(normalizeCandidate).filter(Boolean);
             if (messageAliases.includes(normalizedTarget)) {
                 username = cleanUsername(key.participantUsername || key.remoteJidUsername);
