@@ -31,7 +31,7 @@ export interface ResolvedIdentity {
     imgUrl?: string | null;
     status?: string;
     /** How the target was selected: input, contact, mention, quoted, or message-author. */
-    source: 'input' | 'contact' | 'mention' | 'quoted' | 'message-author';
+    source: 'input' | 'contact' | 'mention' | 'quoted' | 'message-author' | 'username';
     /** True when at least one recognized WhatsApp user identifier is available. */
     resolved: boolean;
 }
@@ -88,6 +88,10 @@ export declare const makeChatsSocket: (config: SocketConfig) => ReturnType<typeo
     resolveIdentity: (input?: IdentityInput, context?: WAMessage) => Promise<ResolvedIdentity>;
     /** Backward-compatible resolver returning only the phone-number/LID pair. */
     findUserId: (input?: IdentityInput, context?: WAMessage) => Promise<{ phoneNumber?: string; lid?: string }>;
+    /** Resolve a WhatsApp username to its JID through the USync contact protocol. */
+    findUserByUsername: (username: string, pin?: string) => Promise<{ jid: string; contact: boolean } | null>;
+    /** Fetch usernames for known JIDs in one USync request. */
+    fetchContactUsernames: (...jids: string[]) => Promise<Array<{ id: string; username?: string | null }>>;
     updateBlockStatus: (jid: string, action: "block" | "unblock") => Promise<void>;
     updateDisableLinkPreviewsPrivacy: (isPreviewsDisabled: boolean) => Promise<void>;
     updateCallPrivacy: (value: WAPrivacyCallValue) => Promise<void>;
