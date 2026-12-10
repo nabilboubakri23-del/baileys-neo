@@ -154,6 +154,58 @@ const usyncContacts = (entries) => ({
 	ok('findUserId: both directions, 400 for a group jid')
 }
 
+// 2c Linked Identity: username lookup and batch username fetch through USync
+{
+    const usernameJid = '100000000099@lid'
+    const server = createMockServer({
+        respond: (node) => {
+            if (node.attrs.xmlns !== 'usync') return undefined
+            const usync = node.content?.find(child => child.tag === 'usync')
+            const queryNode = usync?.content?.find(child => child.tag === 'query')
+            const protocol = queryNode?.content?.[0]?.tag
+            const listNode = usync?.content?.find(child => child.tag === 'list')
+            const requested = listNode?.content?.[0]
+            if (protocol === 'contact') {
+                return [{
+                    tag: 'usync', attrs: {}, content: [{
+                        tag: 'list', attrs: {}, content: [{
+                            tag: 'user', attrs: { jid: usernameJid }, content: [
+                                { tag: 'contact', attrs: { type: 'in' } }
+                            ]
+                        }]
+                    }]
+                }]
+            }
+            if (protocol === 'username') {
+                return [{
+                    tag: 'usync', attrs: {}, content: [{
+                        tag: 'list', attrs: {}, content: [{
+                            tag: 'user', attrs: { jid: requested?.attrs?.jid || usernameJid }, content: [
+                                { tag: 'username', attrs: {}, content: 'neo_123' }
+                            ]
+                        }]
+                    }]
+                }]
+            }
+            return undefined
+        }
+    })
+    const { sock } = server
+    const identity = await sock.resolveIdentity('@neo_123')
+    assert.equal(identity.id, usernameJid)
+    assert.equal(identity.lid, usernameJid)
+    assert.equal(identity.phoneNumber, undefined)
+    assert.equal(identity.username, 'neo_123')
+    assert.equal(identity.source, 'username')
+    assert.equal(identity.resolved, true)
+    assert.deepEqual(await sock.findUserByUsername('neo_123'), { jid: usernameJid, contact: true })
+    const usernames = await sock.fetchContactUsernames(usernameJid)
+    assert.equal(usernames[0]?.id, usernameJid)
+    assert.equal(usernames[0]?.username, 'neo_123')
+    await server.close()
+    ok('Linked Identity: username-to-JID lookup and batched username fetch')
+}
+
 // 3 requestPairingCode: validated input, companion_hello stanza, creds updated
 {
 	const server = createMockServer({ registered: false, config: { browser: Browsers.ubuntu('Chrome') } })
