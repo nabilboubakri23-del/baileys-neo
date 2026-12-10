@@ -38,6 +38,9 @@ const HOSTED_LID = '100000000044@hosted.lid'
 	}
 	assert.deepEqual(getGroupMetadataLidPnPairs(metadata), [{ lid: ALICE_LID, pn: ALICE }, { lid: BOB_LID, pn: BOB }, { lid: CAROL_LID, pn: CAROL }])
 	assert.deepEqual(getGroupMetadataLidPnPairs(undefined), [])
+	assert.deepEqual(getGroupMetadataLidPnPairs({
+		id: GROUP, participants: [{ id: '100000000044@hosted.lid', phoneNumber: '212644444444@hosted' }]
+	}), [{ lid: '100000000044@hosted.lid', pn: '212644444444@hosted' }], 'group metadata exposes hosted identity pairs')
 
 	const notification = {
 		tag: 'notification',
