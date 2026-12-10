@@ -399,6 +399,34 @@ Reference: [AI Groups](api/ai-groups.md). Tests: `test/ai-groups.test.mjs`.
 | `aiGroupHasBot` | sock | Yes | Yes | No | Complete |
 | `aiGroupListBots` | sock | Yes | Yes | No | Complete |
 
+## Interop
+
+Interop is WhatsApp's bridge to third-party messaging services. The layer sits above AI Groups, so every socket exposes the integrator list, the opt-in and opt-out calls, external user resolution, reachability settings and the privacy calls. Each method sends an `iq` in the `w:interop`, `tos`, `spam` or `privacy` namespace, except `initInterop`, which runs the setup steps in order and reports what happened instead of throwing.
+
+Reference: [Interop](api/interop.md). Tests: `test/interop.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `fetchIntegrators` | sock | Yes | Yes | No | Complete |
+| `listOptedInIntegrators` | sock | Yes | Yes | No | Complete |
+| `optInIntegrators` | sock | Yes | Yes | No | Complete |
+| `optOutIntegrators` | sock | Yes | Yes | No | Complete |
+| `acceptInteropTOS` | sock | Yes | Yes | No | Complete |
+| `initInterop` | sock | Yes | Yes | No | Complete |
+| `resolveInteropUsers` | sock | Yes | Yes | No | Complete |
+| `resolveInteropUser` | sock | Yes | Yes | No | Complete |
+| `resolveIntegratorId` | sock | Yes | Yes | No | Complete |
+| `getReachabilitySettings` | sock | Yes | Yes | No | Complete |
+| `setReachabilitySettings` | sock | Yes | Yes | No | Complete |
+| `blockInteropUser` | sock | Yes | Yes | No | Complete |
+| `unblockInteropUser` | sock | Yes | Yes | No | Complete |
+| `reportInteropSpam` | sock | Yes | Yes | No | Complete |
+| `trustInteropContact` | sock | Yes | Yes | No | Complete |
+| `INTEGRATOR_BIRDYCHAT` | sock | Yes | Yes | No | Complete |
+| `INTEGRATOR_HAIKET` | sock | Yes | Yes | No | Complete |
+| `INTEROP_BATCH_MAX` | sock | Yes | Yes | No | Complete |
+| `KNOWN_INTEGRATORS` | sock | Yes | Yes | No | Complete |
+
 ## Channels
 
 Newsletters (channels) and status.
