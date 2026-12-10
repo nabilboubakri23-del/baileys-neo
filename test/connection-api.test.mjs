@@ -86,7 +86,7 @@ const usyncContacts = (entries) => ({
 	assert.deepEqual(await sock.findUserId('212633333333@s.whatsapp.net'), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' })
 	assert.deepEqual(await sock.findUserId('123456@lid'), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' })
 	await rejectsWith(sock.findUserId('120363000000@g.us'), 400, /phone number or LID/)
-	assert.deepEqual(await sock.findUserId('+212 633-333-333'), { phoneNumber: '212633333333@s.whatsapp.net', lid: undefined }, 'formatted international number is normalized without guessing a country code')
+	assert.deepEqual(await sock.findUserId('+212 644-444-444'), { phoneNumber: '212644444444@s.whatsapp.net', lid: undefined }, 'formatted international number is normalized without guessing a country code')
 	const mentionMessage = {
 		key: { remoteJid: '120363000000000@g.us', participant: '212633333333@s.whatsapp.net' },
 		message: { extendedTextMessage: { text: 'inspect @target', contextInfo: { mentionedJid: ['123456@lid'] } } }
