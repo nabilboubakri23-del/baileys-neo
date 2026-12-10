@@ -106,6 +106,13 @@ const usyncContacts = (entries) => ({
 	const usernameMessage = { key: { participant: '123456@lid', participantUsername: 'neo_user' }, pushName: 'Neo User' }
 	assert.deepEqual(await sock.findUserId('@neo_user', usernameMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a username already attached to a WhatsApp message resolves through its associated JID')
 	const identity = await sock.resolveIdentity('@neo_user', usernameMessage)
+	const freshUsernameMessage = {
+		key: { participant: '777777@lid', participantAlt: '212677777777@s.whatsapp.net', participantUsername: 'fresh_user' },
+		pushName: 'Fresh User'
+	}
+	const freshUsernameIdentity = await sock.resolveIdentity('@fresh_user', freshUsernameMessage)
+	assert.equal(freshUsernameIdentity.phoneNumber, '212677777777@s.whatsapp.net', 'a username-matched message author reuses its explicit alternate PN without waiting for a stored mapping')
+	assert.equal(freshUsernameIdentity.name, 'Fresh User')
 	const numericMention = await sock.resolveIdentity('@212633333333', usernameMessage)
 	assert.equal(numericMention.phoneNumber, '212633333333@s.whatsapp.net', 'a numeric @target is normalized as an international phone number')
 	assert.equal(numericMention.username, undefined, 'an unrelated message username is not attached to an explicit phone target')
