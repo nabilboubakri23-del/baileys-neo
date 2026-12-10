@@ -10,9 +10,11 @@ By NABIL (NEO). Merged on `main` after 3.4.0, not yet released.
 
 ### Added
 - **View-once recovery**: `handleViewOnce`, `downloadViewOnceMessage`, `getViewOnceMedia`, `isViewOnceMessage` and `VIEW_ONCE_MEDIA_TYPES`. A view-once is downloaded from its keys when present, otherwise recovered from a copy the sender shared: same sender by LID or phone number (alt ids and the LID mapping store), same chat, same media type, and the same file when its SHA-256 is known (`verified`). Bounded memory (copies per sender, byte budget, TTL), messages handled in arrival order, `recover`, `listPending`, `getStats`, `clearCache`, `idle`, `stop`, the `view-once.recovered`, `view-once.pending` and `view-once.failed` events, and a pluggable downloader. Based on the view-once handler of xhclintohn/Baileys (MIT), redesigned. Reference: `docs/api/view-once.md`; tests: `test/view-once.test.mjs`.
+- **Pairing in one call**: `startPairing`, `isPairingActive` and `normalizePhoneNumber`. Pairs a socket (or a socket factory) by pairing code or QR code and resolves when the connection opens: E.164 number and custom code checked first, `ALREADY_PAIRED` for a linked auth state, one pairing per socket and per number (`CONFLICT`), the same code requested again after a reconnect, the restart after pairing followed by the socket's own reconnect or a new socket from the factory, `timeoutMs`, `AbortSignal`, a bounded restart budget, and Rift errors (`TIMED_OUT`, `CANCELLED`, `QR_EXPIRED`, `PAIRING_FAILED`). Listeners, timers and locks are always released, and a failed code pairing clears the `creds.me` it wrote. Based on the pairing helper (`src/Utils/pairing.ts`) of xhclintohn/Baileys (MIT), redesigned. Reference: `docs/api/pairing.md`; tests: `test/start-pairing.test.mjs`.
 - Rift code `VIEW_ONCE_UNRECOVERABLE` (404, media, in the `MEDIA_DOWNLOAD_FAILED` family): 69 codes.
 
 ### Changed
+- `normalizePhoneNumber`, used by `requestPairingCode` and `onWhatsApp`, moved from the socket to `src/Utils/pairing.js` and is exported; behaviour unchanged. An invalid custom pairing code now names its field (`customPairingCode`).
 - `NOTICE.md` and `vendor/NOTICES.md` list xhclintohn/Baileys with its copyright and MIT notice.
 
 ## 3.4.0

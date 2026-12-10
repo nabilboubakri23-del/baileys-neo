@@ -29,6 +29,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
 | Media | Upload, download, thumbnails, stickers (packs, sound and premium), albums, FFmpeg, link previews | 49 | 49 | 0 | 0 |
 | View-once | Recovery of view-once media from its keys or a copy from the sender | 5 | 5 | 0 | 0 |
+| Pairing | Linking an auth state by code or QR in one call, with timeout, cancellation and cleanup | 3 | 3 | 0 | 0 |
 | Groups | Groups and communities, LID / phone number pairs | 45 | 45 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
@@ -37,7 +38,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 12 | 12 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
-| **Total** | | **365** | **365** | **0** | **0** |
+| **Total** | | **368** | **368** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -536,6 +537,21 @@ Reference: [View-once recovery](api/view-once.md). Tests: `test/view-once.test.m
 | `getViewOnceMedia` | utils | Yes | Yes | No | Complete |
 | `isViewOnceMessage` | utils | Yes | Yes | No | Complete |
 | `VIEW_ONCE_MEDIA_TYPES` | utils | Yes | Yes | No | Complete |
+
+## Pairing
+
+Linking a new auth state to an account in one call, by pairing code or QR code, through the restart
+WhatsApp asks for after pairing (the socket's own reconnect, or a new socket from a factory). Every
+argument is checked first, one pairing runs per socket and per number, and a timeout, an abort or a
+close ends it with one Rift; listeners, timers and locks are always released.
+
+Reference: [Pairing](api/pairing.md). Tests: `test/start-pairing.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `startPairing` | utils | Yes | Yes | No | Complete |
+| `isPairingActive` | utils | Yes | Yes | No | Complete |
+| `normalizePhoneNumber` | utils | Yes | Yes | No | Complete |
 
 ## Reporting
 
