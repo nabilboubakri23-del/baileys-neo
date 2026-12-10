@@ -45,8 +45,8 @@ export declare const makeChatsSocket: (config: SocketConfig) => ReturnType<typeo
     removeProfilePicture: (jid: string) => Promise<void>;
     updateProfileStatus: (status: string) => Promise<void>;
     updateProfileName: (name: string) => Promise<void>;
-    /** Baileys-Neo (NABIL): both ids of a user (phone number and LID) from either one. */
-    findUserId: (id: string) => Promise<{ phoneNumber?: string; lid?: string }>;
+    /** Resolve a number, JID, contact, mention, quoted sender, or message author to its known phone-number/LID pair. */
+    findUserId: (input?: string | WAMessage | { id?: string; jid?: string; lid?: string; phoneNumber?: string }, context?: WAMessage) => Promise<{ phoneNumber?: string; lid?: string }>;
     updateBlockStatus: (jid: string, action: "block" | "unblock") => Promise<void>;
     updateDisableLinkPreviewsPrivacy: (isPreviewsDisabled: boolean) => Promise<void>;
     updateCallPrivacy: (value: WAPrivacyCallValue) => Promise<void>;

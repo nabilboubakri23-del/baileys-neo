@@ -86,6 +86,22 @@ const usyncContacts = (entries) => ({
 	assert.deepEqual(await sock.findUserId('212633333333@s.whatsapp.net'), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' })
 	assert.deepEqual(await sock.findUserId('123456@lid'), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' })
 	await rejectsWith(sock.findUserId('120363000000@g.us'), 400, /phone number or LID/)
+	const [formattedNumber] = await roundTrip(server, () => sock.findUserId('+212 644-444-444'), usyncContacts([]))
+	assert.deepEqual(formattedNumber, { phoneNumber: '212644444444@s.whatsapp.net', lid: undefined }, 'formatted international number is normalized without guessing a country code')
+	const mentionMessage = {
+		key: { remoteJid: '120363000000000@g.us', participant: '212633333333@s.whatsapp.net' },
+		message: { extendedTextMessage: { text: 'inspect @target', contextInfo: { mentionedJid: ['123456@lid'] } } }
+	}
+	assert.deepEqual(await sock.findUserId('@target', mentionMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a WhatsApp mention resolves through its actual mentioned JID')
+	const quotedMessage = {
+		key: { remoteJid: '120363000000000@g.us', participant: '212633333333@s.whatsapp.net' },
+		message: { extendedTextMessage: { text: 'command', contextInfo: { participant: '123456@lid', quotedMessage: { conversation: 'target' } } } }
+	}
+	assert.deepEqual(await sock.findUserId(quotedMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a quoted sender is selected from message context')
+	assert.deepEqual(await sock.findUserId({ key: { remoteJid: '120363000000000@g.us', participant: '123456@lid' } }), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a message object resolves its author')
+	assert.deepEqual(await sock.findUserId({ lid: '123456@lid' }), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'contact-like objects accept a known LID')
+	const usernameMessage = { key: { participant: '123456@lid', participantUsername: 'neo_user' } }
+	assert.deepEqual(await sock.findUserId('@neo_user', usernameMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a username already attached to a WhatsApp message resolves through its associated JID')
 	await server.close()
 	ok('findUserId: both directions, 400 for a group jid')
 }

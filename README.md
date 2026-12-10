@@ -1251,12 +1251,18 @@ Invalid combinations (two view once modes, `isLottie` on a photo, `ai` in a grou
 
 **Content names from other forks.** Code written for other Baileys forks keeps working: `{ keep, type }`, `{ paymentInviteServiceType }`, `{ image | document, invoiceNote }`, `{ text, requestPaymentFrom }` and `flowReply` with `paramsJson` are translated to the Baileys-Neo shape. See [COMPATIBILITY.md](COMPATIBILITY.md#parity-with-other-forks).
 
-**Find both ids of a user**
+**Resolve a user target**
+
+`findUserId` accepts an international number, a PN/LID JID, a contact-like object, or a WhatsApp message. When given a message, it prefers an explicit mention, then the quoted sender, then the message author.
 
 ```js
-await sock.findUserId('2126xxxxxxxx@s.whatsapp.net') // { phoneNumber, lid }
-await sock.findUserId('1234567890@lid')               // same shape; unknown id is undefined
+await sock.findUserId('+212 600-000-000')
+await sock.findUserId('@target', message) // uses contextInfo.mentionedJid
+await sock.findUserId(message)            // mention, quoted sender, or message author
+await sock.findUserId({ lid: '1234567890@lid' })
 ```
+
+It returns `{ phoneNumber, lid }`; an unknown counterpart remains `undefined`. A username is resolved only when WhatsApp has already attached its corresponding JID to the supplied message. Neither this helper nor Toxic's username USync protocol can discover a hidden phone number from a username or an unknown LID; no identity is guessed.
 
 ### Button Icons
 
