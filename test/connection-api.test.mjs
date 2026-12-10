@@ -103,6 +103,13 @@ const usyncContacts = (entries) => ({
 	const usernameMessage = { key: { participant: '123456@lid', participantUsername: 'neo_user' }, pushName: 'Neo User' }
 	assert.deepEqual(await sock.findUserId('@neo_user', usernameMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a username already attached to a WhatsApp message resolves through its associated JID')
 	const identity = await sock.resolveIdentity('@neo_user', usernameMessage)
+	const numericMention = await sock.resolveIdentity('@212633333333', usernameMessage)
+	assert.equal(numericMention.phoneNumber, '212633333333@s.whatsapp.net', 'a numeric @target is normalized as an international phone number')
+	assert.equal(numericMention.username, undefined, 'an unrelated message username is not attached to an explicit phone target')
+	const unknownIdentity = await sock.resolveIdentity('999999@lid')
+	assert.equal(unknownIdentity.lid, '999999@lid')
+	assert.equal(unknownIdentity.phoneNumber, undefined, 'an unknown LID never fabricates a phone number')
+	assert.equal(unknownIdentity.resolved, true, 'a known LID is a valid partial identity')
 	assert.deepEqual({
 		id: identity.id, jid: identity.jid, phoneNumber: identity.phoneNumber, lid: identity.lid,
 		username: identity.username, mention: identity.mention, mentionJid: identity.mentionJid,
