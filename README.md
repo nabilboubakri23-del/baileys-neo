@@ -61,6 +61,8 @@ Audio duration metadata uses the optional `music-metadata` peer, declared at `^1
 npm install music-metadata@^11.16.1
 ```
 
+Baileys Core WASM is loaded lazily. Package imports and non-crypto utilities do not read the WASM files. Call `await ensureCrypto()` before constructing a socket or using synchronous Core-backed APIs: `Curve.*`, `md5`, `hkdf`, `signedKeyPair`, `initAuthCreds`, `makeNoiseHandler`, `makeLtHashGenerator`, `newLTHashState`, `LT_HASH_ANTI_TAMPERING`, `messageSecretCrypto`, `wasmMessageSecretCrypto`, `nodeMessageSecretCrypto`, and `encryptMediaRetryRequest`. Async auth-state creation, media-key derivation, reporting-token generation, and app-state crypto initialize WASM when needed. Keep `vendor/baileys-core/dist/wasm/` in deployments and bundler output.
+
 ## Installation
 
 Install a tagged release straight from GitHub:
@@ -111,9 +113,10 @@ const sock = makeWASocket({ auth: state, logger })
 Use `createConsoleLogger()` to route logs to the standard console methods. If no logger is supplied, logging is silent.
 
 ```js
-import makeWASocket, { useMultiFileAuthState, Browsers, Rich, createConsoleLogger } from 'baileys-neo'
+import makeWASocket, { useMultiFileAuthState, Browsers, Rich, createConsoleLogger, ensureCrypto } from 'baileys-neo'
 
 async function start() {
+  await ensureCrypto() // required before synchronous crypto in socket setup
   const { state, saveCreds } = await useMultiFileAuthState('./session')
 
   const sock = makeWASocket({

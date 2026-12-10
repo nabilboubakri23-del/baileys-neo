@@ -22,9 +22,13 @@
 // native flow, carousel, payments, Keep in Chat, interactive as template) are marked `visual` in the
 // report: confirm them on the receiving phone before recording them in COMPATIBILITY.md.
 // Use dedicated test numbers: automated traffic can get a number restricted.
+import { ensureCrypto } from '../../src/index.js'
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import makeWASocket, { Browsers, DisconnectReason, getContentType, inspectMessage, jidNormalizedUser, useSingleFileAuthState, WAMessageStatus } from '../../src/index.js'
+
+await ensureCrypto()
+
 
 const env = process.env
 if (!env.NEO_LIVE_SESSION || !(env.NEO_LIVE_JID || env.NEO_LIVE_RECEIVER_SESSION)) {

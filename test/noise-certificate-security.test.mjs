@@ -1,6 +1,10 @@
 // Noise certificate-chain regression coverage for Baileys-Neo (NABIL (NEO)).
+import { ensureCrypto } from '../src/index.js'
 import assert from 'node:assert/strict'
 import { proto, verifyNoiseCertificateChain, Curve } from '../src/index.js'
+
+await ensureCrypto()
+
 
 const root = Curve.generateKeyPair()
 const intermediate = Curve.generateKeyPair()

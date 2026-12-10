@@ -2,6 +2,7 @@
 import { createHmac } from 'crypto';
 import { proto } from '#vendor/protococktail';
 import { hkdf } from './crypto.js';
+import { ensureCrypto } from './crypto-wasm.js';
 const reportingFields = [
     { f: 1 },
     {
@@ -239,11 +240,12 @@ export const getMessageReportingToken = async (msgProtobuf, message, key) => {
     }
     const from = key.fromMe ? key.remoteJid : key.participant || key.remoteJid;
     const to = key.fromMe ? key.participant || key.remoteJid : key.remoteJid;
-    const reportingSecret = generateMsgSecretKey(ENC_SECRET_REPORT_TOKEN, key.id, from, to, msgSecret);
     const content = extractReportingTokenContent(msgProtobuf, compiledReportingFields);
     if (!content || content.length === 0) {
         return null;
     }
+    await ensureCrypto();
+    const reportingSecret = generateMsgSecretKey(ENC_SECRET_REPORT_TOKEN, key.id, from, to, msgSecret);
     const reportingToken = createHmac('sha256', reportingSecret).update(content).digest().subarray(0, 16);
     return {
         tag: 'reporting',

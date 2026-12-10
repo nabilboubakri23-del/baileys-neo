@@ -10,6 +10,7 @@ import { ACCOUNT_RESTRICTED_TEXT, aesDecryptCTR, aesEncryptGCM, cleanMessage, Cu
 import { makeLockManager } from '../Utils/lock-manager.js';
 import { getGroupNotificationLidPnPairs } from '../Utils/lid-pn.js';
 import { makeOfflineNodeProcessor } from '../Utils/offline-node-processor.js';
+import { ensureCrypto } from '../Utils/crypto-wasm.js';
 import { buildAckStanza } from '../Utils/stanza-ack.js';
 import { commitTcTokenWithIndex, isTcTokenExpired, readTcTokenIndex, resolveIssuanceJid, resolveTcTokenJid, storeTcTokensFromIqResult, TC_TOKEN_INDEX_KEY } from '../Utils/tc-token-utils.js';
 import { areJidsSameUser, binaryNodeToString, getAllBinaryNodeChildren, getBinaryNodeChild, getBinaryNodeChildBuffer, getBinaryNodeChildren, getBinaryNodeChildString, getBinaryNodeChildUInt, isHostedLidUser, isHostedPnUser, isJidGroup, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidDecode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary/index.js';
@@ -1006,6 +1007,7 @@ export const makeMessagesRecvSocket = (config) => {
                 }
                 break;
             case 'link_code_companion_reg':
+                await ensureCrypto();
                 const linkCodeCompanionReg = getBinaryNodeChild(node, 'link_code_companion_reg');
                 const ref = toRequiredBuffer(getBinaryNodeChildBuffer(linkCodeCompanionReg, 'link_code_pairing_ref'));
                 const primaryIdentityPublicKey = toRequiredBuffer(getBinaryNodeChildBuffer(linkCodeCompanionReg, 'primary_identity_pub'));

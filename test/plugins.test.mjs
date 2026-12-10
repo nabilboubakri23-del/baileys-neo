@@ -3,14 +3,18 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import makeWASocket, {
+
 	createMessageCompat,
 	createPluginHost,
 	definePlugin,
 	getRegisteredPlugins,
 	initAuthCreds,
 	registerPlugin,
-	unregisterPlugin
+	unregisterPlugin,
+	ensureCrypto
 } from '../src/index.js'
+
+await ensureCrypto()
 
 const ok = name => console.log('ok', name)
 const tick = () => new Promise(resolve => setImmediate(resolve))

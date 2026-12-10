@@ -2,8 +2,10 @@
 // Mock WhatsApp server for API tests. Builds a real socket with makeWASocket (autoConnect off),
 // captures every stanza the socket sends as a decoded BinaryNode, and answers queries with
 // nodes the test supplies. No network, no pairing.
-import makeWASocket, { initAuthCreds } from '../../src/index.js'
+import makeWASocket, { ensureCrypto, initAuthCreds } from '../../src/index.js'
 import { decodeBinaryNode } from '../../src/WABinary/index.js'
+
+await ensureCrypto()
 
 export const silentLogger = {
 	level: 'silent',

@@ -1,6 +1,6 @@
 // Maintained by NABIL (NEO) for Baileys-Neo, GPL-3.0. Based on WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { processAppStatePatch, processAppStateSnapshot } from '#vendor/baileys-core';
+import { ensureCrypto, getBaileysCore } from './crypto-wasm.js';
 import { proto } from '#vendor/protococktail';
 import { downloadExternalPatch, LTHashMismatchError } from './chat-utils.js';
 import { toNumber } from './generics.js';
@@ -15,6 +15,8 @@ const reconcileBatch = (batch, indexValueMap) => {
     return { version: Number(batch.version), hash: Buffer.from(batch.hash), indexValueMap };
 };
 export const applyAppStatePage = async (name, page, initial, getKeys, options, host, verification, minimumVersion = initial.version) => {
+    await ensureCrypto();
+    const core = getBaileysCore('applyAppStatePage');
     const keyIds = new Set();
     const addKey = (keyId) => {
         if (keyId?.id?.length)
@@ -79,7 +81,7 @@ export const applyAppStatePage = async (name, page, initial, getKeys, options, h
     };
     if (page.snapshot) {
         const snapshot = page.snapshot;
-        readBatch(toNumber(snapshot.version?.version), () => processAppStateSnapshot(name, proto.SyncdSnapshot.encode(snapshot).finish(), keys, verification.snapshot), true);
+        readBatch(toNumber(snapshot.version?.version), () => core.processAppStateSnapshot(name, proto.SyncdSnapshot.encode(snapshot).finish(), keys, verification.snapshot), true);
     }
     for (const patch of patches) {
         const previousMacs = new Map();
@@ -92,7 +94,7 @@ export const applyAppStatePage = async (name, page, initial, getKeys, options, h
             if (value)
                 previousMacs.set(id, value);
         }
-        readBatch(toNumber(patch.version?.version), () => processAppStatePatch(name, proto.SyncdPatch.encode(patch).finish(), BigInt(state.version), state.hash, keys, previousMacs, verification.patch));
+        readBatch(toNumber(patch.version?.version), () => core.processAppStatePatch(name, proto.SyncdPatch.encode(patch).finish(), BigInt(state.version), state.hash, keys, previousMacs, verification.patch));
     }
     return { state, mutations };
 };

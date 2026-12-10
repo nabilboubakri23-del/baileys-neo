@@ -58,7 +58,8 @@ export const SUITES = [
 	'plugins-api',
 	'monitoring-api',
 	'advanced-api',
-	'compatibility-api'
+	'compatibility-api',
+	'wasm-lazy'
 ]
 
 const root = fileURLToPath(new URL('..', import.meta.url))

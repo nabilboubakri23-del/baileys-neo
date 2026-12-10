@@ -98,6 +98,8 @@ export const RIFT_CODES = Object.freeze({
     HTTP_ERROR: entry(502, 'operation', true, 'HTTP request failed', 'retry later'),
     RATE_LIMITED: entry(429, 'rate-limit', true, 'Rate limited by WhatsApp', 'slow down and retry later', { retryAfter: 60000 }),
     // internal
+    WASM_ASSET_MISSING: entry(500, 'dependency', false, 'Baileys Core WASM assets are missing', 're-install baileys-neo or configure your bundler to copy the vendor WASM assets'),
+    CRYPTO_NOT_INITIALIZED: entry(500, 'dependency', false, 'Baileys Core WASM is not initialized', 'call await ensureCrypto() before synchronous crypto operations'),
     INTERNAL: entry(500, 'internal', false, 'Internal error', 'report it with the cause'),
     UNKNOWN: entry(500, 'internal', false, 'Unknown error', 'report it with the cause')
 });

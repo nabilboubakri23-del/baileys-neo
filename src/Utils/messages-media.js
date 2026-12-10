@@ -11,6 +11,7 @@ import { URL } from 'url';
 import { DEFAULT_ORIGIN, MEDIA_HKDF_KEY_MAPPING, MEDIA_PATH_MAP } from '../Defaults/index.js';
 import { getBinaryNodeChild, getBinaryNodeChildBuffer, jidNormalizedUser } from '../WABinary/index.js';
 import { aesDecryptGCM, aesEncryptGCM, hkdf } from './crypto.js';
+import { ensureCrypto } from './crypto-wasm.js';
 import { generateMessageIDV2 } from './generics.js';
 import { extractVideoThumb } from './ffmpeg.js';
 import { getImageProcessingLibrary } from './media-image.js';
@@ -63,6 +64,7 @@ export async function getMediaKeys(buffer, mediaType) {
     if (!buffer) {
         throw new Rift('INVALID_ARGUMENT', 'Cannot derive from empty media key', { operation: 'getMediaKeys', field: 'mediaKey' });
     }
+    await ensureCrypto();
     if (typeof buffer === 'string') {
         buffer = Buffer.from(buffer.replace('data:;base64,', ''), 'base64');
     }

@@ -18,9 +18,12 @@ import {
 	parseKeepInChat,
 	parsePaymentMessage,
 	PaymentServiceType,
-	proto
+	proto,
+	ensureCrypto
 } from '../src/index.js'
 import processMessage, { cleanMessage, isRealMessage } from '../src/Utils/process-message.js'
+
+await ensureCrypto()
 
 const ok = name => console.log('ok', name)
 const roundTrip = message => proto.Message.decode(proto.Message.encode(proto.Message.fromObject(message)).finish())
