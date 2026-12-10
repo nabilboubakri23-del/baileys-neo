@@ -210,6 +210,19 @@ if (result?.exists) await sock.sendMessage(result.jid, { text: 'Hello' })
 
 Resolves a phone number jid to its LID, or a LID to its phone number jid, from the local mapping: `{ phoneNumber, lid }`. A side that is not known yet is `undefined`. Throws 400 for a group, channel or other jid.
 
+### Linked identity
+
+Use `resolveIdentity(input?, context?)` to return the complete identity information currently available for a user. It accepts a phone number, PN/LID JID, contact or group participant, message, quoted sender, or WhatsApp mention.
+
+```js
+const identity = await sock.resolveIdentity(message)
+console.log(identity.phoneNumber, identity.lid, identity.username, identity.mention)
+```
+
+The result includes `id`, `jid`, `phoneNumber`, `lid`, `username`, `mention`, `mentionJid`, `name`, `notify`, `verifiedName`, `imgUrl`, `status`, `source`, and `resolved`. Fields not supplied by WhatsApp, the input, or the local mapping remain `undefined`. The resolver never invents a phone number for an unknown LID. Existing `findUserId(input, context)` remains backward-compatible and returns only `{ phoneNumber, lid }`.
+
+`findUserByUsername(username, pin?)` looks up a WhatsApp username through the USync contact protocol. `fetchContactUsernames(...jids)` retrieves usernames for multiple known JIDs in one USync request.
+
 ## Versions
 
 ### `fetchLatestWaWebVersion(options?)` and `fetchLatestBaileysVersion(options?)`
