@@ -1493,14 +1493,18 @@ export const makeMessagesRecvSocket = (config) => {
                     if (altServer === 'lid') {
                         const existingPn = await signalRepository.lidMapping.getPNForLID(alt);
                         if (existingPn !== primaryJid) {
-                            await signalRepository.lidMapping.storeLIDPNMappings([{ lid: alt, pn: primaryJid }]);
+                            const pair = { lid: alt, pn: primaryJid };
+                            await signalRepository.lidMapping.storeLIDPNMappings([pair]);
+                            ev.emit('lid-mapping.update', pair);
                             await signalRepository.migrateSession(primaryJid, alt);
                         }
                     }
                     else {
                         const existingLid = await signalRepository.lidMapping.getLIDForPN(alt);
                         if (existingLid !== primaryJid) {
-                            await signalRepository.lidMapping.storeLIDPNMappings([{ lid: primaryJid, pn: alt }]);
+                            const pair = { lid: primaryJid, pn: alt };
+                            await signalRepository.lidMapping.storeLIDPNMappings([pair]);
+                            ev.emit('lid-mapping.update', pair);
                             await signalRepository.migrateSession(alt, primaryJid);
                         }
                     }
@@ -1709,7 +1713,9 @@ export const makeMessagesRecvSocket = (config) => {
                             .withLock({ namespace: 'lid-migration', id: pn }, async () => {
                             const existingPn = await signalRepository.lidMapping.getPNForLID(lid);
                             if (jidDecode(existingPn ?? undefined)?.user !== callerPnUser) {
-                                await signalRepository.lidMapping.storeLIDPNMappings([{ lid, pn }]);
+                                const pair = { lid, pn };
+                                await signalRepository.lidMapping.storeLIDPNMappings([pair]);
+                                ev.emit('lid-mapping.update', pair);
                             }
                             await signalRepository.migrateSession(callerPn, lid);
                         })
