@@ -28,6 +28,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Errors | Rift: codes, retry advice, account, disconnect reason, colored output | 3 | 3 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
 | Media | Upload, download, thumbnails, stickers (packs, sound and premium), albums, FFmpeg, link previews | 49 | 49 | 0 | 0 |
+| View-once | Recovery of view-once media from its keys or a copy from the sender | 5 | 5 | 0 | 0 |
 | Groups | Groups and communities, LID / phone number pairs | 45 | 45 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
@@ -36,7 +37,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 12 | 12 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
-| **Total** | | **360** | **360** | **0** | **0** |
+| **Total** | | **365** | **365** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -519,6 +520,23 @@ Reference: [HD dual upload and image polls](api/hd-poll.md). Tests: `test/hd-pol
 | `sendImagePoll` | utils | Yes | Yes | No | Complete |
 | `buildImagePollContent` | utils | Yes | Yes | No | Complete |
 | `hashPollOptionImage` | utils | Yes | Yes | No | Complete |
+## View-once recovery
+
+Every view-once picture, video, round video and voice note downloaded when its keys are present,
+and recovered from a copy the sender shared when they are not. A copy counts only from the same
+sender (by LID or phone number), in the same chat, of the same type, and of the same file when its
+SHA-256 is known. Memory is bounded; every outcome is an event, every failure a Rift.
+
+Reference: [View-once recovery](api/view-once.md). Tests: `test/view-once.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `handleViewOnce` | utils | Yes | Yes | No | Complete |
+| `downloadViewOnceMessage` | utils | Yes | Yes | No | Complete |
+| `getViewOnceMedia` | utils | Yes | Yes | No | Complete |
+| `isViewOnceMessage` | utils | Yes | Yes | No | Complete |
+| `VIEW_ONCE_MEDIA_TYPES` | utils | Yes | Yes | No | Complete |
+
 ## Reporting
 
 Reporting a chat the way the official app does: a spam stanza per message, the server's report id

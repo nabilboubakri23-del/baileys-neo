@@ -123,6 +123,7 @@ The socket option `sessionId` (a string) is carried by every connection error of
 | `MEDIA_DOWNLOAD_FAILED` | 502 | media | yes |  | retry, or request a re-upload |
 | `MEDIA_INTEGRITY_FAILED` | 422 | media | yes | `MEDIA_DOWNLOAD_FAILED` | download it again; if it repeats, request a re-upload |
 | `MEDIA_URL_REJECTED` | 403 | media | no | `MEDIA_DOWNLOAD_FAILED` | nothing to fix; the message points outside WhatsApp media servers and was not fetched |
+| `VIEW_ONCE_UNRECOVERABLE` | 404 | media | no | `MEDIA_DOWNLOAD_FAILED` | it arrived without keys and no copy from the sender matched; ask the sender to send it again |
 | `MEDIA_REUPLOAD_FAILED` | 404 | media | no |  | the media is gone from the sender device |
 | `MEDIA_TOO_LARGE` | 413 | media | no |  | send a smaller file |
 | `MEDIA_PROCESSING_FAILED` | 500 | media | no |  | check the file; data holds the details |
@@ -174,7 +175,7 @@ v3 removes Boom. `@hapi/boom` is no longer a dependency, and errors no longer ha
 
 | | Boom | Rift |
 | --- | --- | --- |
-| Stable code per error | no, a status only | 68 codes, typed |
+| Stable code per error | no, a status only | 69 codes, typed |
 | WhatsApp disconnect reasons | `Unknown` for 440, 515 | precise code, `disconnectReason`, retry advice tested against the reconnect policy |
 | Which call and argument | no | `operation`, `field` |
 | Server errors | status only | `ITEM_NOT_FOUND`, `NOT_ALLOWED`, `NOT_AUTHORIZED` ... in a family |

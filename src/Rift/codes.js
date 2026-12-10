@@ -71,6 +71,7 @@ export const RIFT_CODES = Object.freeze({
     MEDIA_DOWNLOAD_FAILED: entry(502, 'media', true, 'Media download failed', 'retry, or request a re-upload'),
     MEDIA_INTEGRITY_FAILED: entry(422, 'media', true, 'Media failed its integrity check', 'download it again; if it repeats, request a re-upload', { parent: 'MEDIA_DOWNLOAD_FAILED' }),
     MEDIA_URL_REJECTED: entry(403, 'media', false, 'Media address rejected', 'nothing to fix; the message points outside WhatsApp media servers and was not fetched', { parent: 'MEDIA_DOWNLOAD_FAILED' }),
+    VIEW_ONCE_UNRECOVERABLE: entry(404, 'media', false, 'View-once media could not be recovered', 'it arrived without keys and no copy from the sender matched; ask the sender to send it again', { parent: 'MEDIA_DOWNLOAD_FAILED' }),
     MEDIA_REUPLOAD_FAILED: entry(404, 'media', false, 'Media re-upload failed', 'the media is gone from the sender device'),
     MEDIA_TOO_LARGE: entry(413, 'media', false, 'Media too large', 'send a smaller file'),
     MEDIA_PROCESSING_FAILED: entry(500, 'media', false, 'Media processing failed', 'check the file; data holds the details'),
