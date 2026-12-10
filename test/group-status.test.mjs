@@ -113,6 +113,79 @@ const statusNode = (attrs = {}, message = { conversation: 'hello channel' }) => 
 	ok('sendGroupMusicStatus: video and music metadata validation')
 }
 
+// 5b a full music status carries every field into embeddedMusic, artwork key included
+{
+	const e2e = createE2EServer()
+	const sock = e2e.sock
+	const events = []
+	sock.ev.on('group-status.sent', (payload) => events.push(payload))
+	const before = e2e.sent.length
+	const sha = Buffer.alloc(32, 1)
+	const mediaKey = Buffer.alloc(32, 2)
+	const sent = await sock.sendGroupMusicStatus(GROUP, {
+		video: Buffer.from('fake mp4 payload for the music status test'),
+		caption: 'listen to this',
+		music: {
+			songId: 'S1',
+			title: 'Track',
+			author: 'Artist',
+			artistAttribution: 'Artist Official',
+			isExplicit: true,
+			songStartTimeInMs: 1500,
+			durationMs: 30000,
+			artworkUrl: 'https://example.invalid/art.jpg',
+			artworkDirectPath: '/v/t62/art',
+			sha,
+			mediaKey
+		}
+	})
+	const [delivered] = await e2e.delivered(before)
+	const inner = delivered.message.groupStatusMessageV2.message
+	const video = inner.videoMessage
+	assert.ok(video, 'the status carries a videoMessage')
+	assert.equal(video.caption, 'listen to this')
+	const annotation = video.annotations?.[0]
+	assert.ok(annotation, 'the video carries a music annotation')
+	assert.equal(annotation.embeddedAction, true)
+	const embedded = annotation.embeddedContent.embeddedMusic
+	assert.equal(embedded.songId, 'S1')
+	assert.equal(embedded.title, 'Track')
+	assert.equal(embedded.author, 'Artist')
+	assert.equal(embedded.artistAttribution, 'Artist Official')
+	assert.equal(embedded.isExplicit, true)
+	assert.equal(Number(embedded.musicSongStartTimeInMs), 1500)
+	assert.equal(Number(embedded.overlapDurationInMs), 30000)
+	// the bundled proto has no artworkUrl field, so it cannot reach the wire; the direct path and keys can
+	assert.equal(embedded.artworkDirectPath, '/v/t62/art')
+	assert.deepEqual(Buffer.from(embedded.artworkSha256), sha, 'sha lands in artworkSha256')
+	assert.deepEqual(Buffer.from(embedded.artworkMediaKey), mediaKey, 'mediaKey lands in artworkMediaKey')
+	const attributions = video.contextInfo.statusAttributions
+	const music = attributions.find((entry) => entry.type === StatusAttributionType.MUSIC)
+	assert.ok(music, 'the MUSIC attribution rides along')
+	assert.equal(music.music.songId, 'S1')
+	assert.equal(music.music.title, 'Track')
+	assert.equal(music.music.authorName, 'Artist')
+	assert.ok(attributions.some((entry) => entry.type === StatusAttributionType.GROUP_STATUS), 'the GROUP_STATUS attribution is still there')
+	assert.equal(events.length, 1)
+	assert.equal(events[0].jid, GROUP)
+	assert.equal(events[0].sourceType, StatusSourceType.VIDEO)
+	assert.deepEqual(events[0].music, { songId: 'S1', title: 'Track', author: 'Artist' })
+	assert.equal(sent.key.remoteJid, GROUP)
+
+	// the longer names keep working
+	const beforeAlias = e2e.sent.length
+	await sock.sendGroupMusicStatus(GROUP, {
+		video: Buffer.from('second payload'),
+		music: { songId: 'S2', title: 'T2', author: 'A2', artworkSha256: sha, artworkMediaKey: mediaKey }
+	})
+	const [aliasDelivered] = await e2e.delivered(beforeAlias)
+	const aliasEmbedded = aliasDelivered.message.groupStatusMessageV2.message.videoMessage.annotations[0].embeddedContent.embeddedMusic
+	assert.deepEqual(Buffer.from(aliasEmbedded.artworkSha256), sha, 'artworkSha256 still works')
+	assert.deepEqual(Buffer.from(aliasEmbedded.artworkMediaKey), mediaKey, 'artworkMediaKey still works')
+	await e2e.close()
+	ok('sendGroupMusicStatus: full send fills embeddedMusic, sha and mediaKey included')
+}
+
 // 6 sendChannelStatus posts the plaintext status stanza and emits its event
 {
 	const e2e = createE2EServer()

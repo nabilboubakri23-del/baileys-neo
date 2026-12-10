@@ -43,8 +43,12 @@ export type GroupMusicStatusMusic = {
     artworkDirectPath?: string;
     artworkUrl?: string;
     artworkSha256?: Uint8Array | Buffer | string;
+    /** Alias of artworkSha256. */
+    sha?: Uint8Array | Buffer | string;
     artworkEncSha256?: Uint8Array | Buffer | string;
     artworkMediaKey?: Uint8Array | Buffer | string;
+    /** Alias of artworkMediaKey. */
+    mediaKey?: Uint8Array | Buffer | string;
 };
 
 export type GroupMusicStatusContent = {
