@@ -14,10 +14,11 @@
  *   isHostedPnUser: (jid: string) => boolean,
  *   isLidUser: (jid: string) => boolean,
  *   isHostedLidUser: (jid: string) => boolean,
+ *   findUserByUsername?: (username: string) => Promise<{ jid: string; contact: boolean } | null>,
  *   Rift: new (...args: any[]) => Error
  * }} dependencies
  */
-export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalizedUser, isPnUser, isHostedPnUser, isLidUser, isHostedLidUser, Rift }) => {
+export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalizedUser, isPnUser, isHostedPnUser, isLidUser, isHostedLidUser, findUserByUsername, Rift }) => {
     return async (input, context) => {
         const isMessage = (value) => Boolean(value && typeof value === 'object' && value.key);
         const source = isMessage(input) ? input : context;
@@ -54,7 +55,8 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
             let matched;
             if (token) {
                 const digits = token.replace(/\D/g, '');
-                if (digits) {
+                const numericToken = /^[+\d\s().-]+$/.test(token) && digits.length > 0;
+                if (numericToken) {
                     matched = mentions.find((jid) => {
                         const decoded = typeof jid === 'string' ? jidDecode(jid) : undefined;
                         return decoded?.user === digits;
@@ -80,15 +82,23 @@ export const makeIdentityResolver = ({ signalRepository, jidDecode, jidNormalize
                 }
                 // A single mention can identify a custom textual @username, but must
                 // never override an explicit numeric target that did not match it.
-                if (!matched && !digits && mentions.length === 1) matched = mentions[0];
-                if (!matched && digits) {
-                    target = `${digits}@s.whatsapp.net`;
+                if (!matched && !numericToken && mentions.length === 1) matched = mentions[0];
+                if (!matched && !numericToken && mentions.length !== 1 && findUserByUsername) {
+                    const result = await findUserByUsername(token);
+                    if (result?.jid) {
+                        matched = result.jid;
+                        sourceKind = 'username';
+                        username = token;
+                    }
+                }
+                if (!matched && numericToken) {
+                    target = digits + '@s.whatsapp.net';
                     sourceKind = 'input';
                 }
             }
             if (matched) {
                 target = matched;
-                sourceKind = 'mention';
+                if (sourceKind !== 'username') sourceKind = 'mention';
             } else if (!target && contextInfo?.quotedMessage) {
                 target = contextInfo.participant || contextInfo.participantAlt || contextInfo.remoteJid || contextInfo.remoteJidAlt;
                 sourceKind = 'quoted';
