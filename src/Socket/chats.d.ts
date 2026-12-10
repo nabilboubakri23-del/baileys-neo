@@ -2,7 +2,7 @@
 import { makeSocket } from './socket.js';
 import type { Rift } from '../Rift/index.js';
 import { proto } from '#vendor/protococktail';
-import type { BotListInfo, CacheStore, ChatModification, MessageUpsertType, SocketConfig, WABusinessProfile, WAMediaUpload, WAMessage, WAPatchCreate, WAPresence, WAPrivacyCallValue, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Types/index.js';
+import type { BotListInfo, CacheStore, ChatModification, MessageUpsertType, SocketConfig, WABusinessProfile, WAMediaUpload, WAMessage, WAMessageAddressingMode, WAPatchCreate, WAPresence, WAPrivacyCallValue, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Types/index.js';
 import type { QuickReplyAction } from '../Types/Bussines.js';
 import type { LabelActionBody } from '../Types/Label.js';
 import { type BinaryNode } from '../WABinary/index.js';
@@ -24,6 +24,8 @@ export interface ResolvedIdentity {
     mention?: string;
     /** JID suitable for the mentions array in sendMessage. */
     mentionJid?: string;
+    /** Addressing mode of the message/chat, when provided by WhatsApp. */
+    addressingMode?: WAMessageAddressingMode;
     /** Contact name or message push name, when available. */
     name?: string;
     notify?: string;
