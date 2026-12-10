@@ -8,7 +8,7 @@ import { DEFAULT_CACHE_TTLS, KEY_BUNDLE_TYPE, MIN_PREKEY_COUNT, PLACEHOLDER_MAX_
 import { DisconnectReason, ReachoutTimelockEnforcementType, WAMessageStatus, WAMessageStubType } from '../Types/index.js';
 import { ACCOUNT_RESTRICTED_TEXT, aesDecryptCTR, aesEncryptGCM, cleanMessage, Curve, decodeMediaRetryNode, decodeMessageNode, decryptMessageAddon, decryptMessageNode, delay, derivePairingCodeKey, encodeBigEndian, encodeSignedDeviceIdentity, extractAddressingContext, extractE2ESessionFromRetryReceipt, getCallStatusFromNode, getHistoryMsg, getNextPreKeys, getStatusFromReceiptType, handleIdentityChange, hkdf, makeAddonParentLookup, MISSING_KEYS_ERROR_TEXT, NACK_REASONS, NO_MESSAGE_FOUND_ERROR_TEXT, SERVER_ERROR_CODES, toNumber, unixTimestampSeconds, xmppPreKey, xmppSignedPreKey } from '../Utils/index.js';
 import { makeLockManager } from '../Utils/lock-manager.js';
-import { getGroupNotificationLidPnPairs } from '../Utils/lid-pn.js';
+import { collectLidPnPairs, getGroupNotificationLidPnPairs } from '../Utils/lid-pn.js';
 import { makeOfflineNodeProcessor } from '../Utils/offline-node-processor.js';
 import { buildAckStanza } from '../Utils/stanza-ack.js';
 import { commitTcTokenWithIndex, isTcTokenExpired, readTcTokenIndex, resolveIssuanceJid, resolveTcTokenJid, storeTcTokensFromIqResult, TC_TOKEN_INDEX_KEY } from '../Utils/tc-token-utils.js';
@@ -348,16 +348,17 @@ export const makeMessagesRecvSocket = (config) => {
                 for (const update of updates) {
                     const lid = update?.jid;
                     const addedProfiles = Array.isArray(update?.added_profiles) ? update.added_profiles : [];
-                    const mappings = [];
-                    for (const profile of addedProfiles) {
-                        const pn = typeof profile === 'string' ? profile : (profile?.pn ?? profile?.jid ?? null);
-                        if (lid && pn) {
-                            const mapping = { lid, pn };
-                            ev.emit('lid-mapping.update', mapping);
-                            mappings.push(mapping);
-                        }
+                    const mappings = collectLidPnPairs(addedProfiles.map(profile => ({
+                        lid,
+                        pn: typeof profile === 'string' ? profile : (profile?.pn ?? profile?.jid ?? undefined)
+                    })));
+                    if (mappings.length === 0) continue;
+                    try {
+                        await signalRepository.lidMapping.storeLIDPNMappings(mappings);
+                        for (const mapping of mappings) ev.emit('lid-mapping.update', mapping);
+                    } catch (error) {
+                        logger.warn({ error, count: mappings.length }, 'failed to store linked-profile LID / PN mappings');
                     }
-                    await signalRepository.lidMapping.storeLIDPNMappings(mappings);
                 }
                 break;
             default:
@@ -1493,14 +1494,18 @@ export const makeMessagesRecvSocket = (config) => {
                     if (altServer === 'lid') {
                         const existingPn = await signalRepository.lidMapping.getPNForLID(alt);
                         if (existingPn !== primaryJid) {
-                            await signalRepository.lidMapping.storeLIDPNMappings([{ lid: alt, pn: primaryJid }]);
+                            const pair = { lid: alt, pn: primaryJid };
+                            await signalRepository.lidMapping.storeLIDPNMappings([pair]);
+                            ev.emit('lid-mapping.update', pair);
                             await signalRepository.migrateSession(primaryJid, alt);
                         }
                     }
                     else {
                         const existingLid = await signalRepository.lidMapping.getLIDForPN(alt);
                         if (existingLid !== primaryJid) {
-                            await signalRepository.lidMapping.storeLIDPNMappings([{ lid: primaryJid, pn: alt }]);
+                            const pair = { lid: primaryJid, pn: alt };
+                            await signalRepository.lidMapping.storeLIDPNMappings([pair]);
+                            ev.emit('lid-mapping.update', pair);
                             await signalRepository.migrateSession(alt, primaryJid);
                         }
                     }
@@ -1709,7 +1714,9 @@ export const makeMessagesRecvSocket = (config) => {
                             .withLock({ namespace: 'lid-migration', id: pn }, async () => {
                             const existingPn = await signalRepository.lidMapping.getPNForLID(lid);
                             if (jidDecode(existingPn ?? undefined)?.user !== callerPnUser) {
-                                await signalRepository.lidMapping.storeLIDPNMappings([{ lid, pn }]);
+                                const pair = { lid, pn };
+                                await signalRepository.lidMapping.storeLIDPNMappings([pair]);
+                                ev.emit('lid-mapping.update', pair);
                             }
                             await signalRepository.migrateSession(callerPn, lid);
                         })

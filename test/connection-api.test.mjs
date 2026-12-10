@@ -89,21 +89,131 @@ const usyncContacts = (entries) => ({
 	const [formattedNumber] = await roundTrip(server, () => sock.findUserId('+212 644-444-444'), usyncContacts([]))
 	assert.deepEqual(formattedNumber, { phoneNumber: '212644444444@s.whatsapp.net', lid: undefined }, 'formatted international number is normalized without guessing a country code')
 	const mentionMessage = {
-		key: { remoteJid: '120363000000000@g.us', participant: '212633333333@s.whatsapp.net' },
+		key: { remoteJid: '120363000000000@g.us', participant: '212644444444@s.whatsapp.net' },
 		message: { extendedTextMessage: { text: 'inspect @target', contextInfo: { mentionedJid: ['123456@lid'] } } }
 	}
 	assert.deepEqual(await sock.findUserId('@target', mentionMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a WhatsApp mention resolves through its actual mentioned JID')
 	const quotedMessage = {
-		key: { remoteJid: '120363000000000@g.us', participant: '212633333333@s.whatsapp.net' },
-		message: { extendedTextMessage: { text: 'command', contextInfo: { participant: '123456@lid', quotedMessage: { conversation: 'target' } } } }
+		key: { remoteJid: '120363000000000@g.us', participant: '212644444444@s.whatsapp.net' },
+		message: { extendedTextMessage: { text: 'command', contextInfo: { participant: '123456@lid', participantAlt: '212633333333@s.whatsapp.net', quotedMessage: { conversation: 'target' } } } }
 	}
-	assert.deepEqual(await sock.findUserId(quotedMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a quoted sender is selected from message context')
+	assert.deepEqual(await sock.findUserId(quotedMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a quoted sender uses its own LID mapping, never the command sender PN')
+	const quotedIdentity = await sock.resolveIdentity(quotedMessage)
+	assert.equal(quotedIdentity.phoneNumber, '212633333333@s.whatsapp.net')
+	assert.equal(quotedIdentity.source, 'quoted')
 	assert.deepEqual(await sock.findUserId({ key: { remoteJid: '120363000000000@g.us', participant: '123456@lid' } }), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a message object resolves its author')
 	assert.deepEqual(await sock.findUserId({ lid: '123456@lid' }), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'contact-like objects accept a known LID')
-	const usernameMessage = { key: { participant: '123456@lid', participantUsername: 'neo_user' } }
+	const usernameMessage = { key: { participant: '123456@lid', participantUsername: 'neo_user' }, pushName: 'Neo User' }
 	assert.deepEqual(await sock.findUserId('@neo_user', usernameMessage), { phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid' }, 'a username already attached to a WhatsApp message resolves through its associated JID')
+	const identity = await sock.resolveIdentity('@neo_user', usernameMessage)
+	const freshUsernameMessage = {
+		key: { participant: '777777@lid', participantAlt: '212677777777@s.whatsapp.net', participantUsername: 'fresh_user' },
+		pushName: 'Fresh User'
+	}
+	const freshUsernameIdentity = await sock.resolveIdentity('@fresh_user', freshUsernameMessage)
+	assert.equal(freshUsernameIdentity.phoneNumber, '212677777777@s.whatsapp.net', 'a username-matched message author reuses its explicit alternate PN without waiting for a stored mapping')
+	assert.equal(freshUsernameIdentity.name, 'Fresh User')
+	const numericMention = await sock.resolveIdentity('@212633333333', usernameMessage)
+	assert.equal(numericMention.phoneNumber, '212633333333@s.whatsapp.net', 'a numeric @target is normalized as an international phone number')
+	assert.equal(numericMention.username, undefined, 'an unrelated message username is not attached to an explicit phone target')
+	await sock.signalRepository.lidMapping.storeLIDPNMappings([{ lid: '654321@lid', pn: '212644444444@s.whatsapp.net' }])
+	const unrelatedMentionMessage = {
+		key: { remoteJid: '120363000000000@g.us', participant: '212644444444@s.whatsapp.net' },
+		message: { extendedTextMessage: { text: 'inspect @target', contextInfo: { mentionedJid: ['123456@lid'] } } }
+	}
+	const explicitOtherNumber = await sock.resolveIdentity('@212644444444', unrelatedMentionMessage)
+	assert.equal(explicitOtherNumber.phoneNumber, '212644444444@s.whatsapp.net', 'an explicit number is never replaced by an unrelated single mention')
+	assert.equal(explicitOtherNumber.lid, '654321@lid', 'the explicit number keeps its own stored LID rather than the mentioned user LID')
+	const authorIdentity = await sock.resolveIdentity({
+		key: {
+			remoteJid: '120363000000000@g.us',
+			participant: '123456@lid',
+			participantAlt: '212633333333@s.whatsapp.net'
+		},
+		pushName: 'Alice'
+	})
+	assert.equal(authorIdentity.id, '123456@lid', 'the original LID remains the primary message identity')
+	assert.equal(authorIdentity.phoneNumber, '212633333333@s.whatsapp.net')
+	assert.equal(authorIdentity.name, 'Alice')
+	const unknownIdentity = await sock.resolveIdentity('999999@lid')
+	assert.equal(unknownIdentity.lid, '999999@lid')
+	assert.equal(unknownIdentity.phoneNumber, undefined, 'an unknown LID never fabricates a phone number')
+	assert.equal(unknownIdentity.resolved, true, 'a known LID is a valid partial identity')
+	assert.deepEqual({
+		id: identity.id, jid: identity.jid, phoneNumber: identity.phoneNumber, lid: identity.lid,
+		username: identity.username, mention: identity.mention, mentionJid: identity.mentionJid,
+		name: identity.name, source: identity.source, resolved: identity.resolved
+	}, {
+		id: '123456@lid', jid: '123456@lid', phoneNumber: '212633333333@s.whatsapp.net', lid: '123456@lid',
+		username: 'neo_user', mention: '@212633333333', mentionJid: '212633333333@s.whatsapp.net',
+		name: 'Neo User', source: 'username', resolved: true
+	}, 'rich resolver returns identifiers, mention data, username, display name and resolution provenance')
+	const contactIdentity = await sock.resolveIdentity({
+		id: '123456@lid', username: 'neo_user', name: 'Neo Contact',
+		notify: 'Neo Notify', verifiedName: 'Neo Verified', imgUrl: null, status: 'Available'
+	})
+	assert.equal(contactIdentity.phoneNumber, '212633333333@s.whatsapp.net')
+	assert.equal(contactIdentity.name, 'Neo Contact')
+	assert.equal(contactIdentity.notify, 'Neo Notify')
+	assert.equal(contactIdentity.verifiedName, 'Neo Verified')
+	assert.equal(contactIdentity.username, 'neo_user')
+	assert.equal(contactIdentity.imgUrl, null)
+	assert.equal(contactIdentity.status, 'Available')
 	await server.close()
 	ok('findUserId: both directions, 400 for a group jid')
+}
+
+// 2c Linked Identity: username lookup and batch username fetch through USync
+{
+    const usernameJid = '100000000099@lid'
+    const server = createMockServer({
+        respond: (node) => {
+            if (node.attrs.xmlns !== 'usync') return undefined
+            const usync = node.content?.find(child => child.tag === 'usync')
+            const queryNode = usync?.content?.find(child => child.tag === 'query')
+            const protocol = queryNode?.content?.[0]?.tag
+            const listNode = usync?.content?.find(child => child.tag === 'list')
+            const requested = listNode?.content?.[0]
+            if (protocol === 'contact') {
+                return [{
+                    tag: 'usync', attrs: {}, content: [{
+                        tag: 'list', attrs: {}, content: [{
+                            tag: 'user', attrs: { jid: usernameJid }, content: [
+                                { tag: 'contact', attrs: { type: 'in' } }
+                            ]
+                        }]
+                    }]
+                }]
+            }
+            if (protocol === 'username') {
+                return [{
+                    tag: 'usync', attrs: {}, content: [{
+                        tag: 'list', attrs: {}, content: [{
+                            tag: 'user', attrs: { jid: requested?.attrs?.jid || usernameJid }, content: [
+                                { tag: 'username', attrs: {}, content: 'neo_123' }
+                            ]
+                        }]
+                    }]
+                }]
+            }
+            return undefined
+        }
+    })
+    const { sock } = server
+    const identity = await sock.resolveIdentity('@neo_123')
+    assert.equal(identity.id, usernameJid)
+    assert.equal(identity.lid, usernameJid)
+    assert.equal(identity.phoneNumber, undefined)
+    assert.equal(identity.username, 'neo_123')
+    assert.equal(identity.isContact, true)
+    assert.equal(identity.source, 'username')
+    assert.equal(identity.resolved, true)
+    assert.deepEqual(await sock.findUserByUsername('neo_123'), { jid: usernameJid, contact: true })
+    const usernames = await sock.fetchContactUsernames(usernameJid)
+    assert.equal(usernames[0]?.id, usernameJid)
+    assert.equal(usernames[0]?.username, 'neo_123')
+    await server.close()
+    ok('Linked Identity: username-to-JID lookup and batched username fetch')
 }
 
 // 3 requestPairingCode: validated input, companion_hello stanza, creds updated

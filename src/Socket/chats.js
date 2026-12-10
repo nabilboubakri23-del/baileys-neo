@@ -10,6 +10,7 @@ import { applyAppStatePage } from '../Utils/app-state.js';
 import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
 import processMessage from '../Utils/process-message.js';
 import { buildTcTokenFromJid } from '../Utils/tc-token-utils.js';
+import { makeIdentityResolver } from '../Utils/identity-resolver.js';
 import { assertNodeErrorFree, getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidNormalizedUser, reduceBinaryNodeToDictionary, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { USyncQuery, USyncUser } from '../WAUSync/index.js';
 import { makeSocket } from './socket.js';
@@ -348,80 +349,42 @@ export const makeChatsSocket = (config) => {
             ]
         });
     };
-    /**
-     * Resolve an explicit user target from a JID, international phone number,
-     * contact-like object, or WhatsApp message. Message targets prefer a real
-     * mention, then a quoted sender, then the message author.
-     */
+    const findUserByUsername = async (username, pin) => {
+        if (typeof username !== 'string' || !username.trim()) {
+            throw new Rift('INVALID_ARGUMENT', 'findUserByUsername: username must be a non-empty string', { operation: 'findUserByUsername', field: 'username' });
+        }
+        const normalizedUsername = username.trim().replace(/^@/, '').toLowerCase();
+        const user = new USyncUser().withUsername(normalizedUsername);
+        if (typeof pin === 'string' && pin.length > 0) user.withUsernameKey(pin);
+        const result = await sock.executeUSyncQuery(new USyncQuery().withContactProtocol().withUser(user));
+        const entry = result?.list?.[0];
+        return entry?.id ? { jid: jidNormalizedUser(entry.id), contact: Boolean(entry.contact) } : null;
+    };
+    const fetchContactUsernames = async (...jids) => {
+        if (jids.length === 0) return [];
+        const query = new USyncQuery().withUsernameProtocol();
+        for (const jid of jids) {
+            assertJid('fetchContactUsernames', jid);
+            query.withUser(new USyncUser().withId(jidNormalizedUser(jid)));
+        }
+        const result = await sock.executeUSyncQuery(query);
+        return result?.list ?? [];
+    };
+    const resolveIdentity = makeIdentityResolver({
+        signalRepository,
+        jidDecode,
+        jidNormalizedUser,
+        isPnUser,
+        isHostedPnUser,
+        isLidUser,
+        isHostedLidUser,
+        findUserByUsername,
+        Rift
+    });
+    /** Backward-compatible LID/PN pair resolver. */
     const findUserId = async (input, context) => {
-        const source = input && typeof input === 'object' && input.key ? input : context;
-        const contact = input && typeof input === 'object' && !input.key ? input : undefined;
-        let target = typeof input === 'string' ? input.trim() : undefined;
-        if (contact) {
-            target = contact.id || contact.jid || contact.lid || contact.phoneNumber;
-        }
-
-        const readContextInfo = (content) => {
-            if (!content || typeof content !== 'object') return undefined;
-            for (const value of Object.values(content)) {
-                if (!value || typeof value !== 'object') continue;
-                if (value.contextInfo) return value.contextInfo;
-                const nested = readContextInfo(value.message);
-                if (nested) return nested;
-            }
-            return undefined;
-        };
-        const contextInfo = readContextInfo(source?.message);
-        const key = source?.key;
-        const mentions = Array.isArray(contextInfo?.mentionedJid) ? contextInfo.mentionedJid : [];
-
-        if (!target || target.startsWith('@')) {
-            const token = target?.slice(1).toLowerCase();
-            let mentioned;
-            if (token && mentions.length) {
-                const digits = token.replace(/\D/g, '');
-                mentioned = mentions.find(jid => {
-                    const decoded = typeof jid === 'string' ? jidDecode(jid) : undefined;
-                    return decoded && (digits ? decoded.user === digits : false);
-                });
-                if (!mentioned && mentions.length === 1) mentioned = mentions[0];
-            }
-            if (!mentioned && token && key) {
-                const participantUsername = String(key.participantUsername || '').replace(/^@/, '').toLowerCase();
-                const remoteUsername = String(key.remoteJidUsername || '').replace(/^@/, '').toLowerCase();
-                if (participantUsername === token) mentioned = key.participantAlt || key.participant;
-                else if (remoteUsername === token) mentioned = key.remoteJidAlt || key.remoteJid;
-            }
-            target = mentioned ||
-                (!target && contextInfo?.quotedMessage ? contextInfo.participant || contextInfo.remoteJid : undefined) ||
-                (!target && mentions.length === 1 ? mentions[0] : undefined) ||
-                (!target && key ? key.participantAlt || key.participant || key.remoteJidAlt || key.remoteJid : undefined);
-        }
-
-        if (typeof target !== 'string' || !target.trim()) {
-            throw new Rift('INVALID_ARGUMENT', 'findUserId needs a phone number, user JID, mention, contact, or message', { operation: 'findUserId', field: 'id' });
-        }
-        target = target.trim();
-        if (!target.includes('@')) {
-            const digits = target.replace(/^\+/, '').replace(/[\s().-]/g, '');
-            if (!/^[1-9]\d{6,14}$/.test(digits)) {
-                throw new Rift('INVALID_JID', 'findUserId requires an international phone number (country code included) or a WhatsApp user JID', { operation: 'findUserId', field: 'id' });
-            }
-            target = `${digits}@s.whatsapp.net`;
-        }
-        const jid = jidDecode(target) ? jidNormalizedUser(target) : undefined;
-        if (!jid) {
-            throw new Rift('INVALID_JID', `findUserId could not resolve a WhatsApp user from ${target}`, { operation: 'findUserId', field: 'id' });
-        }
-        if (isPnUser(jid) || isHostedPnUser(jid)) {
-            const lid = await signalRepository.lidMapping.getLIDForPN(jid);
-            return { phoneNumber: jid, lid: lid ? jidNormalizedUser(lid) : undefined };
-        }
-        if (isLidUser(jid) || isHostedLidUser(jid)) {
-            const pn = await signalRepository.lidMapping.getPNForLID(jid);
-            return { phoneNumber: pn ? jidNormalizedUser(pn) : undefined, lid: jid };
-        }
-        throw new Rift('INVALID_JID', `findUserId needs a phone number or LID user jid, got ${target}`, { operation: 'findUserId', field: 'id' });
+        const identity = await resolveIdentity(input, context);
+        return { phoneNumber: identity.phoneNumber, lid: identity.lid };
     };
     const updateProfileName = async (name) => {
         if (typeof name !== 'string' || !name.trim()) {
@@ -1315,7 +1278,10 @@ export const makeChatsSocket = (config) => {
         removeProfilePicture,
         updateProfileStatus,
         updateProfileName,
+        resolveIdentity,
         findUserId,
+        findUserByUsername,
+        fetchContactUsernames,
         updateBlockStatus,
         updateDisableLinkPreviewsPrivacy,
         updateCallPrivacy,

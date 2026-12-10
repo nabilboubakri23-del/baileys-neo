@@ -9,19 +9,22 @@
  *
  *   collectLidPnPairs([{ lid: '1@lid', pn: '212600000000@s.whatsapp.net' }]) // [{ lid, pn }]
  */
-import { isLidUser, isPnUser, jidNormalizedUser } from '../WABinary/jid-utils.js';
+import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary/jid-utils.js';
 import { getBinaryNodeChildren } from '../WABinary/generic-utils.js';
 
 /** Valid, de-duplicated `{ lid, pn }` pairs (device parts removed); a pair given in either order is accepted. */
 export const collectLidPnPairs = (candidates) => {
     const pairs = new Map();
+    const isLid = jid => isLidUser(jid) || isHostedLidUser(jid);
+    const isPn = jid => isPnUser(jid) || isHostedPnUser(jid);
     for (const candidate of candidates || []) {
         if (!candidate)
             continue;
         let { lid, pn } = candidate;
-        if (isPnUser(lid) && isLidUser(pn))
+        if (isPn(lid) && isLid(pn))
             [lid, pn] = [pn, lid];
-        if (!isLidUser(lid) || !isPnUser(pn))
+        const validPair = (isLidUser(lid) && isPnUser(pn)) || (isHostedLidUser(lid) && isHostedPnUser(pn));
+        if (!validPair)
             continue;
         lid = jidNormalizedUser(lid);
         pn = jidNormalizedUser(pn);
