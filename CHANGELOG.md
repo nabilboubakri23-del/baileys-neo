@@ -4,6 +4,26 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 3.3.0
+
+Released by NABIL (NEO) on 2026-12-10: four socket layers. Every existing call keeps its shape and its results.
+
+### Added
+- **Interop.** `fetchIntegrators`, `listOptedInIntegrators`, `optInIntegrators`, `optOutIntegrators`, `acceptInteropTOS`, `initInterop`, `resolveInteropUsers`, `resolveInteropUser`, `resolveIntegratorId`, `getReachabilitySettings`, `setReachabilitySettings`, `blockInteropUser`, `unblockInteropUser`, `reportInteropSpam` and `trustInteropContact`, with `INTEGRATOR_BIRDYCHAT`, `INTEGRATOR_HAIKET`, `INTEROP_BATCH_MAX` and `KNOWN_INTEGRATORS` on the socket. Each sends its `w:interop`, `tos`, `spam` or `privacy` stanza (PR #88).
+- **Usernames.** `checkUsername`, `checkUsernameMulti`, `setUsername`, `deleteUsername`, `getMyUsername`, `getUsernameRecommendations`, `setUsernamePin`, `claimUsername` and `normalizeUsername`, plus `setUsernameQueryIds` for when WhatsApp rotates the GraphQL query ids, with `USERNAME_QUERY_IDS`, `USERNAME_CHECK_RESULT` and `USERNAME_SOURCE` on the socket (PR #89).
+- **iOS interactive compatibility.** `sendInteractive`, `sendInteractiveButtons`, `inappsignup`, `inapp_signup` and `formatInteractiveAsText`, with `isIOSDevice`, `getPairedPlatform` and `IOS_PLATFORMS`. On an account paired from an iPhone the call sends a readable text menu that lists every option instead of a payload that shows nothing (PR #90).
+- **Group and channel status.** `sendGroupStatus`, `sendGroupMusicStatus`, `sendGroupStatusBatch`, `deleteGroupStatus`, `sendChannelStatus` and `decodeChannelStatus`, with the `group-status.sent`, `group-status.deleted`, `channel-status.sent` and `channel-status.receive` events and the `StatusSourceType`, `StatusAttributionType` and `MediaKeyDomainE2EE` constants (PR #92).
+- A reference page per layer in `docs/api/`, a section per layer in `docs/FEATURES.md`, and a suite per layer: `test/interop.test.mjs`, `test/usernames.test.mjs`, `test/ios-compat.test.mjs` and `test/group-status.test.mjs`.
+
+### Changed
+- The socket layer chain is now Communities, AI Groups, Interop, Usernames, iOS compatibility, Group and channel status, and `test/repo-hygiene.test.mjs` pins every link.
+
+### Fixed
+- `sendInteractive` sends the interactive shape this library builds (`interactiveButtons`); the earlier `interactive` content key was not one this library handles, so every interactive send fell back to text.
+- `sendInteractive` converts a `{ text, buttonParamsJson }` button into the shorthand the button builder accepts.
+- `deleteGroupStatus` raises `CONNECTION_CLOSED`, a catalog code, instead of an unknown `NOT_CONNECTED`.
+- The username layer no longer redefines `findUserByUsername` and `fetchContactUsernames`; the shipped Chats implementations keep their documented return shapes.
+
 ## 3.2.0
 
 Released by NABIL (NEO) on 2026-12-10: AI group management. Every existing group and socket call keeps its shape and its results.
