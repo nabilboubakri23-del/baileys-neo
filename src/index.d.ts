@@ -12,6 +12,7 @@ export * from './Rich/index.js';
 export * from './Rift/index.js';
 export * from './Ads.js';
 export * from './Store/index.js';
+export type { IdentityInput, ResolvedIdentity } from './Socket/chats.js';
 export type WASocket = ReturnType<typeof makeWASocket>;
 export { makeWASocket };
 export default makeWASocket;
