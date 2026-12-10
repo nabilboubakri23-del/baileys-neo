@@ -88,10 +88,11 @@ export const assertInviteMessage = (method, inviteMessage) => {
  * One participant of a group or community node, with its phone number and LID when the server
  * sends both forms.
  */
+const isLidPnPair = (lid, pn) => (isLidUser(lid) && isPnUser(pn)) || (isHostedLidUser(lid) && isHostedPnUser(pn));
 export const parseGroupParticipant = ({ attrs }) => ({
     id: attrs.jid,
-    phoneNumber: (isLidUser(attrs.jid) || isHostedLidUser(attrs.jid)) && (isPnUser(attrs.phone_number) || isHostedPnUser(attrs.phone_number)) ? attrs.phone_number : undefined,
-    lid: (isPnUser(attrs.jid) || isHostedPnUser(attrs.jid)) && (isLidUser(attrs.lid) || isHostedLidUser(attrs.lid)) ? attrs.lid : undefined,
+    phoneNumber: isLidPnPair(attrs.jid, attrs.phone_number) ? attrs.phone_number : undefined,
+    lid: isLidPnPair(attrs.lid, attrs.jid) ? attrs.lid : undefined,
     username: attrs.participant_username || attrs.username || undefined,
     admin: (attrs.type || null)
 });
