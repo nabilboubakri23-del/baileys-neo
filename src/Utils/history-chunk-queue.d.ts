@@ -78,8 +78,14 @@ export interface HistoryChunkQueueOptions<T = unknown> {
     maxRetryDelayMs?: number;
     /** Time limit of one download in ms; 0 for none. Default 0. */
     downloadTimeoutMs?: number;
-    /** Applied chunks remembered to recognise redeliveries. Default 500. */
+    /** Applied chunks remembered to recognise redeliveries (each by its message id and file). Default 500. */
     rememberCompleted?: number;
+    /**
+     * Longest time in ms a downloaded ordered chunk waits for an earlier chunk of its type that is still
+     * held (downloading or retrying); then it applies anyway, counted in `orderTimeouts`. 0 waits without
+     * limit. Default 60 000.
+     */
+    maxOrderWaitMs?: number;
     /** Sync types applied in `chunkOrder`. Default INITIAL_BOOTSTRAP, FULL, RECENT. */
     orderedSyncTypes?: readonly number[];
     /** Which download errors are retried. Default `isRetryableHistoryError`. */
@@ -96,8 +102,18 @@ export declare const DEFAULT_HISTORY_CHUNK_QUEUE_OPTIONS: Readonly<{
     maxRetryDelayMs: number;
     downloadTimeoutMs: number;
     rememberCompleted: number;
+    maxOrderWaitMs: number;
     orderedSyncTypes: readonly number[];
 }>;
+
+/** Options of `HistoryChunkQueue.stop`. */
+export interface HistoryChunkQueueStopOptions {
+    /**
+     * Let chunks already downloading or downloaded finish and be applied (no retries); queued and
+     * retrying chunks are still cancelled. The socket stops its queue this way. Default false.
+     */
+    finishInFlight?: boolean;
+}
 
 export interface HistoryChunkSummary {
     id?: string;
@@ -126,8 +142,11 @@ export interface HistoryChunkQueueStats {
     retries: number;
     /** Ordered chunks applied after a missing `chunkOrder`. */
     gaps: number;
+    /** Ordered chunks applied before an earlier held chunk because they waited longer than `maxOrderWaitMs`. */
+    orderTimeouts: number;
     /** Most chunks held at once. */
     maxHeld: number;
+    /** Applied chunks remembered for dedupe (at most `rememberCompleted`). */
     remembered: number;
     /** The highest `chunkOrder` applied, by ordered sync type. */
     lastAppliedOrder: Record<string, number>;
@@ -141,11 +160,14 @@ export interface HistoryChunkQueue {
     push<T>(chunk: HistoryChunkInput<T>): Promise<HistoryChunkResult>;
     list(): HistoryChunkSummary[];
     getStats(): HistoryChunkQueueStats;
-    /** Resolves once nothing is held, downloading or applying. */
+    /** Resolves once nothing is held, downloading or applying (a download dropped by `stop()` does not count). */
     idle(): Promise<void>;
     readonly stopped: boolean;
-    /** Cancels every held chunk and waiting producer with a CANCELLED Rift. */
-    stop(reason?: string): void;
+    /**
+     * Stops the queue: waiting producers and chunks not yet downloading are rejected with a CANCELLED
+     * Rift and retry timers cleared; downloads still running are dropped unless `finishInFlight`.
+     */
+    stop(reason?: string, options?: HistoryChunkQueueStopOptions): void;
 }
 
 /** Whether a failed history download can succeed when tried again. */

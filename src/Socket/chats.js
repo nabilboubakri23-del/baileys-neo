@@ -117,7 +117,14 @@ export const makeChatsSocket = (config) => {
     // Baileys-Neo (NABIL): history-sync chunks go through a bounded, ordered queue (dedupe, retries
     // for retryable download errors, backpressure, `messaging-history.chunk` events).
     // `historySyncQueue: false` keeps the inline download of earlier versions.
-    const { background: historyChunkBackground = false, ...historyQueueOptions } = config.historySyncQueue === false ? {} : (config.historySyncQueue ?? {});
+    const historySyncQueueConfig = config.historySyncQueue === false ? {} : (config.historySyncQueue ?? {});
+    if (typeof historySyncQueueConfig !== 'object' || Array.isArray(historySyncQueueConfig)) {
+        throw new Rift('INVALID_ARGUMENT', 'makeWASocket: "historySyncQueue" must be an object or false', { operation: 'makeWASocket', field: 'historySyncQueue' });
+    }
+    const { background: historyChunkBackground = false, ...historyQueueOptions } = historySyncQueueConfig;
+    if (typeof historyChunkBackground !== 'boolean') {
+        throw new Rift('INVALID_ARGUMENT', 'makeWASocket: "historySyncQueue.background" must be a boolean', { operation: 'makeWASocket', field: 'background' });
+    }
     const historySyncQueue = config.historySyncQueue === false
         ? null
         : makeHistoryChunkQueue({
@@ -1262,8 +1269,10 @@ export const makeChatsSocket = (config) => {
         privacySettings = undefined;
     });
     registerSocketEndHandler(() => {
-        // Baileys-Neo (NABIL): cancel queued history chunks and their retry timers with the socket.
-        historySyncQueue?.stop('the socket ended');
+        // Baileys-Neo (NABIL): stop the history chunk queue with the socket: queued chunks and retry
+        // timers are cancelled, but a chunk already downloading or downloaded is still applied, as the
+        // inline download did. The phone already got the hist_sync receipt and will not send it again.
+        historySyncQueue?.stop('the socket ended', { finishInFlight: true });
         if (!config.placeholderResendCache && placeholderResendCache.close) {
             placeholderResendCache.close();
         }

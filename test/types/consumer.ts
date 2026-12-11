@@ -503,6 +503,9 @@ async function historyChunkQueueTypes(sock: WASocket) {
     sock.ev.on('messaging-history.chunk', (event) => void (event.error?.code, event.pending))
     makeWASocket({ auth: undefined as never, historySyncQueue: { background: true, maxQueued: 4 } })
     makeWASocket({ auth: undefined as never, historySyncQueue: false })
-    return [status, stats, isRetryableHistoryError(new Error('x'))]
+    makeWASocket({ auth: undefined as never, historySyncQueue: { maxOrderWaitMs: 0 } })
+    const orderTimeouts: number | undefined = stats?.orderTimeouts
+    queue.stop('done', { finishInFlight: true })
+    return [status, stats, orderTimeouts, isRetryableHistoryError(new Error('x'))]
 }
 void historyChunkQueueTypes

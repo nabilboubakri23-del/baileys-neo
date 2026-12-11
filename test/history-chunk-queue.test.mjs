@@ -66,6 +66,8 @@ const collect = () => {
 	bad({ download, orderedSyncTypes: ['x'] }, 'orderedSyncTypes')
 	bad({ download, onEvent: 1 }, 'onEvent')
 	bad({ download, concurency: 2 }, 'options')
+	bad({ download, maxOrderWaitMs: -1 }, 'maxOrderWaitMs')
+	assert.equal(DEFAULT_HISTORY_CHUNK_QUEUE_OPTIONS.maxOrderWaitMs, 60_000)
 	const queue = makeHistoryChunkQueue({ download })
 	await assert.rejects(queue.enqueue(null), (err) => err.field === 'chunk' && err.operation === 'enqueueHistoryChunk')
 	await assert.rejects(queue.enqueue({ apply() {} }), (err) => err.field === 'notification')
@@ -86,6 +88,14 @@ const collect = () => {
 	assert.equal(isRetryableHistoryError(Object.assign(new Error('reset'), { code: 'ECONNRESET' })), true, 'network error')
 	assert.equal(isRetryableHistoryError(new Error('invalid wire type')), false, 'corrupt payload')
 	assert.equal(isRetryableHistoryError(null), false)
+	const coded = (code) => Object.assign(new Error(code), { code })
+	assert.equal(isRetryableHistoryError(new TypeError('fetch failed', { cause: coded('UND_ERR_SOCKET') })), true, 'fetch failed: socket closed')
+	assert.equal(isRetryableHistoryError(new TypeError('fetch failed', { cause: coded('ECONNRESET') })), true, 'fetch failed: reset')
+	assert.equal(isRetryableHistoryError(new TypeError('fetch failed', { cause: coded('UND_ERR_CONNECT_TIMEOUT') })), true, 'fetch failed: connect timeout')
+	assert.equal(isRetryableHistoryError(coded('ERR_STREAM_PREMATURE_CLOSE')), true, 'stream cut mid-download')
+	assert.equal(isRetryableHistoryError(coded('UND_ERR_BODY_TIMEOUT')), true, 'body timeout')
+	assert.equal(isRetryableHistoryError(coded('Z_DATA_ERROR')), false, 'corrupt compressed data')
+	assert.equal(isRetryableHistoryError(new TypeError('fetch failed', { cause: coded('ERR_INVALID_URL') })), false, 'fetch failed for a reason a retry cannot fix')
 	ok('retry classification: network, timeout, 5xx and 429 retried; 4xx, integrity and corrupt data not')
 }
 
@@ -278,9 +288,15 @@ const collect = () => {
 	assert.equal((await retryable.push({ id: 'd3', notification: fnote, apply })).status, 'applied', 'a failed chunk is not remembered')
 
 	const forgetful = makeHistoryChunkQueue({ rememberCompleted: 1, download: async () => ({}) })
-	await forgetful.push({ id: 'x1', notification: note(T.PUSH_NAME, 0), apply })
-	await forgetful.push({ id: 'x2', notification: note(T.PUSH_NAME, 1), apply })
+	const x1 = note(T.PUSH_NAME, 0), x2 = note(T.PUSH_NAME, 1)
+	await forgetful.push({ id: 'x1', notification: x1, apply })
+	await forgetful.push({ id: 'x2', notification: x2, apply })
 	assert.equal(forgetful.getStats().remembered, 1, 'memory of applied chunks is bounded')
+	// the bound counts chunks: the newest chunk is remembered by its id AND its file
+	assert.equal((await forgetful.push({ id: 'x2', notification: x2, apply })).status, 'duplicate', 'newest chunk by id')
+	assert.equal((await forgetful.push({ id: 'x2-again', notification: { ...x2 }, apply })).status, 'duplicate', 'newest chunk by file')
+	assert.equal((await forgetful.push({ id: 'x1', notification: x1, apply })).status, 'applied', 'the oldest chunk was forgotten, id and file together')
+	assert.equal(forgetful.getStats().remembered, 1)
 	ok('dedupe: by message id and file hash, while held and after applying; bounded memory')
 }
 
@@ -389,6 +405,147 @@ const collect = () => {
 	await sleep(10)
 	assert.equal(sock.historySyncQueue.stopped, true, 'stopped with the socket')
 	ok('socket: historySyncQueue option, null when off, invalid options rejected, stopped on end')
+}
+
+// 14 a gap or a hung earlier chunk never blocks later chunks for good
+{
+	const dl = manualDownload()
+	const applied = []
+	const queue = makeHistoryChunkQueue({ download: dl.download, concurrency: 2, maxOrderWaitMs: 20, logger: silent })
+	const r0 = note(T.RECENT, 0), r1 = note(T.RECENT, 1)
+	const t0 = await queue.enqueue({ notification: r0, apply: () => applied.push(0) })
+	const t1 = await queue.enqueue({ notification: r1, apply: () => applied.push(1) })
+	dl.finish(r1)
+	await sleep(5)
+	assert.deepEqual(applied, [], 'chunk 1 first waits for chunk 0')
+	await t1.done
+	assert.deepEqual(applied, [1], 'then applies once maxOrderWaitMs is over, while chunk 0 still downloads')
+	assert.equal(queue.getStats().orderTimeouts, 1)
+	dl.finish(r0)
+	await t0.done
+	assert.deepEqual(applied, [1, 0], 'the late chunk still applies')
+	// a chunkOrder that never arrives blocks nothing
+	const fast = makeHistoryChunkQueue({ download: async () => ({}) })
+	await fast.push({ notification: note(T.FULL, 0), apply() {} })
+	const gap = await fast.push({ notification: note(T.FULL, 5), apply() {} })
+	assert.equal(gap.status, 'applied', 'chunk 5 applies at once although 1-4 never came')
+	assert.equal(fast.getStats().gaps, 1)
+	assert.equal(fast.getStats().orderTimeouts, 0)
+	// maxOrderWaitMs 0 keeps the strict order
+	const strictDl = manualDownload()
+	const strict = makeHistoryChunkQueue({ download: strictDl.download, concurrency: 2, maxOrderWaitMs: 0 })
+	const s0 = note(T.RECENT, 0), s1 = note(T.RECENT, 1)
+	const order = []
+	const st0 = await strict.enqueue({ notification: s0, apply: () => order.push(0) })
+	const st1 = await strict.enqueue({ notification: s1, apply: () => order.push(1) })
+	strictDl.finish(s1)
+	await sleep(40)
+	assert.deepEqual(order, [], 'no time limit with maxOrderWaitMs 0')
+	strictDl.finish(s0)
+	await Promise.all([st0.done, st1.done])
+	assert.deepEqual(order, [0, 1])
+	ok('order: a gap never blocks; a hung earlier chunk holds later ones at most maxOrderWaitMs')
+}
+
+// 15 stop: a producer woken for a slot is not admitted after stop; idle ignores dropped downloads
+{
+	const dl = manualDownload()
+	let queue
+	queue = makeHistoryChunkQueue({
+		download: dl.download,
+		maxQueued: 1,
+		onEvent: (event) => { if (event.status === 'applied' && event.id === 'w1') queue.stop('socket gone') }
+	})
+	const a = note(T.PUSH_NAME, 0), b = note(T.PUSH_NAME, 1)
+	const ta = await queue.enqueue({ id: 'w1', notification: a, apply() {} })
+	const pb = queue.enqueue({ id: 'w2', notification: b, apply() {} })
+	await sleep(2)
+	assert.equal(queue.getStats().waitingForRoom, 1)
+	dl.finish(a) // frees the slot and wakes w2, then stop() runs before w2 takes it
+	await ta.done
+	await assert.rejects(pb, (err) => Rift.isRift(err, 'CANCELLED') && err.operation === 'enqueueHistoryChunk')
+	assert.equal(queue.getStats().held, 0, 'nothing admitted after stop')
+	assert.equal(dl.state.calls, 1)
+
+	const hung = makeHistoryChunkQueue({ download: () => new Promise(() => {}) })
+	const th = await hung.enqueue({ notification: note(T.RECENT, 0), apply() {} })
+	await sleep(2)
+	hung.stop()
+	await assert.rejects(th.done, (err) => Rift.isRift(err, 'CANCELLED'))
+	await hung.idle() // resolves although the dropped download never settles
+	assert.throws(() => makeHistoryChunkQueue({ download: async () => ({}) }).stop('x', 1), (err) => Rift.isRift(err, 'INVALID_ARGUMENT') && err.field === 'options' && err.operation === 'stopHistoryChunkQueue')
+	ok('stop: no admission after stop for a woken producer; idle does not wait for dropped downloads')
+}
+
+// 16 stop with finishInFlight (the socket's way): in-flight chunks are applied, the rest cancelled
+{
+	const dl = manualDownload()
+	const applied = []
+	const ev = collect()
+	const queue = makeHistoryChunkQueue({ download: dl.download, concurrency: 1, onEvent: ev.onEvent })
+	const a = note(T.RECENT, 0), b = note(T.RECENT, 1)
+	const ta = await queue.enqueue({ id: 'i1', notification: a, apply: () => applied.push('a') })
+	const tb = await queue.enqueue({ id: 'i2', notification: b, apply: () => applied.push('b') })
+	await sleep(2)
+	assert.equal(queue.getStats().downloading, 1)
+	queue.stop('the socket ended', { finishInFlight: true })
+	await assert.rejects(tb.done, (err) => Rift.isRift(err, 'CANCELLED'), 'a chunk not yet downloading is cancelled')
+	let idle = false
+	const idlePromise = queue.idle().then(() => { idle = true })
+	await sleep(2)
+	assert.equal(idle, false, 'idle waits for the chunk still downloading')
+	dl.finish(a)
+	assert.equal((await ta.done).status, 'applied', 'the chunk downloading when the socket ended is still applied')
+	await idlePromise
+	assert.deepEqual(applied, ['a'])
+	assert.equal(dl.state.calls, 1, 'no new download after stop')
+
+	// a failing in-flight download is not retried after stop
+	let calls = 0
+	const flaky = makeHistoryChunkQueue({ retryDelayMs: 1, download: async () => { calls += 1; await sleep(5); throw new Rift('MEDIA_DOWNLOAD_FAILED', 'x', { statusCode: 503 }) } })
+	const tf = await flaky.enqueue({ notification: note(T.RECENT, 0), apply() {} })
+	flaky.stop('end', { finishInFlight: true })
+	await assert.rejects(tf.done, (err) => Rift.isRift(err, 'MEDIA_DOWNLOAD_FAILED'))
+	assert.equal(calls, 1)
+
+	// processMessage: the socket ends while a chunk downloads; messaging-history.set still comes and processMessage resolves
+	const pdl = manualDownload()
+	const pq = makeHistoryChunkQueue({ download: pdl.download })
+	const emitter = new EventEmitter()
+	const sets = []
+	emitter.on('messaging-history.set', (payload) => sets.push(payload))
+	const hist = { syncType: T.RECENT, chunkOrder: 3, fileEncSha256: Buffer.from('mid-sync'), directPath: '/x', mediaKey: Buffer.alloc(32) }
+	const running = processMessage({
+		key: { remoteJid: '212600000000@s.whatsapp.net', fromMe: true, id: 'MID-SYNC' },
+		messageTimestamp: 1700000002,
+		message: { protocolMessage: { type: proto.Message.ProtocolMessage.Type.HISTORY_SYNC_NOTIFICATION, historySyncNotification: hist } }
+	}, {
+		shouldProcessHistoryMsg: true,
+		ev: emitter,
+		creds: { me: { id: '212600000000@s.whatsapp.net' }, processedHistoryMessages: [] },
+		keyStore: { get: async () => ({}), set: async () => {}, transaction: async (fn) => fn() },
+		signalRepository: { lidMapping: { storeLIDPNMappings: async () => {}, getLIDForPN: async () => null, getPNForLID: async () => null } },
+		logger: silent,
+		options: {},
+		getMessage: async () => undefined,
+		historyChunkQueue: pq
+	})
+	await sleep(2)
+	pq.stop('the socket ended', { finishInFlight: true })
+	const [notification] = pdl.pending.keys()
+	pdl.finish(notification, { chats: [], contacts: [], messages: [{ key: { id: 'H9' } }], lidPnMappings: [] })
+	await running
+	assert.equal(sets.length, 1, 'the chunk downloading when the socket ended is emitted')
+	assert.equal(sets[0].chunkOrder, 3)
+	ok('stop with finishInFlight: in-flight chunks applied without retries, the rest cancelled, processMessage resolves')
+}
+
+// 17 the socket option is validated
+{
+	const auth = () => ({ creds: initAuthCreds(), keys: { get: async () => ({}), set: async () => {} } })
+	assert.throws(() => makeWASocket({ auth: auth(), autoConnect: false, logger: silent, historySyncQueue: true }), (err) => Rift.isRift(err, 'INVALID_ARGUMENT') && err.field === 'historySyncQueue' && err.operation === 'makeWASocket')
+	assert.throws(() => makeWASocket({ auth: auth(), autoConnect: false, logger: silent, historySyncQueue: { background: 'yes' } }), (err) => Rift.isRift(err, 'INVALID_ARGUMENT') && err.field === 'background' && err.operation === 'makeWASocket')
+	ok('socket: historySyncQueue must be an object or false, background a boolean')
 }
 
 console.log('ALL PASS history-chunk-queue')

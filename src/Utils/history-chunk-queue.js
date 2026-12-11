@@ -42,12 +42,33 @@ export const DEFAULT_HISTORY_CHUNK_QUEUE_OPTIONS = Object.freeze({
     maxRetryDelayMs: 30_000,
     downloadTimeoutMs: 0,
     rememberCompleted: 500,
+    maxOrderWaitMs: 60_000,
     orderedSyncTypes: ORDERED_SYNC_TYPES
 });
 
 const OPERATION = 'makeHistoryChunkQueue';
 const OPTION_KEYS = new Set([...Object.keys(DEFAULT_HISTORY_CHUNK_QUEUE_OPTIONS), 'download', 'isRetryable', 'onEvent', 'logger']);
 const NOT_RETRYABLE_STATUS = new Set([400, 401, 403, 404, 410, 413, 422]);
+/**
+ * Error codes of a transient network failure, as Node.js and undici (behind `fetch`) set them. `fetch`
+ * throws `TypeError: fetch failed` with the network error as its `cause`, so the cause chain is read.
+ */
+const TRANSIENT_NETWORK_CODES = new Set([
+    'ECONNRESET', 'ECONNREFUSED', 'ECONNABORTED', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN',
+    'UND_ERR_SOCKET', 'UND_ERR_CLOSED', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'ERR_STREAM_PREMATURE_CLOSE'
+]);
+/** How deep the cause chain of a download error is read. */
+const MAX_CAUSE_DEPTH = 5;
+const hasTransientNetworkCause = (error) => {
+    let current = error;
+    for (let depth = 0; depth <= MAX_CAUSE_DEPTH && current && typeof current === 'object'; depth += 1) {
+        if (typeof current.code === 'string' && TRANSIENT_NETWORK_CODES.has(current.code)) return true;
+        const errno = current.data?.errno;
+        if (typeof errno === 'string' && TRANSIENT_NETWORK_CODES.has(errno)) return true;
+        current = current.cause;
+    }
+    return false;
+};
 const NOOP_LOGGER = Object.freeze({ trace() { }, debug() { }, info() { }, warn() { }, error() { } });
 
 /**
@@ -60,6 +81,9 @@ export const isRetryableHistoryError = (error) => {
     if (rift.is('MEDIA_URL_REJECTED', 'MEDIA_INTEGRITY_FAILED', 'INVALID_ARGUMENT', 'CANCELLED')) return false;
     if (NOT_RETRYABLE_STATUS.has(rift.statusCode)) return false;
     if (rift.is('CONNECTION_LOST', 'TIMED_OUT', 'RATE_LIMITED', 'HTTP_ERROR', 'SERVER_UNAVAILABLE')) return true;
+    // Baileys-Neo (NABIL): a dropped connection reaches here as `TypeError: fetch failed` (cause
+    // ECONNRESET, UND_ERR_SOCKET ...) or a stream error mid-download; both can succeed when tried again.
+    if (hasTransientNetworkCause(error)) return true;
     if (rift.is('MEDIA_DOWNLOAD_FAILED')) return rift.statusCode >= 500 || rift.statusCode === 408 || rift.statusCode === 429;
     return rift.retryable === true && rift.category !== 'internal';
 };
@@ -96,6 +120,7 @@ const normalizeOptions = (options) => {
         maxRetryDelayMs: intOption(opts, 'maxRetryDelayMs', 0),
         downloadTimeoutMs: intOption(opts, 'downloadTimeoutMs', 0),
         rememberCompleted: intOption(opts, 'rememberCompleted', 0),
+        maxOrderWaitMs: intOption(opts, 'maxOrderWaitMs', 0),
         orderedSyncTypes: new Set(ordered)
     };
     assertOption(normalized.maxRetryDelayMs >= normalized.retryDelayMs, 'maxRetryDelayMs', '"maxRetryDelayMs" must not be below "retryDelayMs"');
@@ -141,8 +166,10 @@ export const makeHistoryChunkQueue = (options) => {
     /** Chunks the queue holds, by internal sequence number, in arrival order. */
     const chunks = new Map();
     const byKey = new Map();
-    /** Keys of applied chunks, oldest first (insertion order), at most `rememberCompleted`. */
+    /** Dedupe keys of applied chunks (message id and file) to the id of the chunk that had them. */
     const completed = new Map();
+    /** The keys of each remembered applied chunk, oldest first; at most `rememberCompleted` chunks. */
+    const completedChunks = [];
     /** Producers waiting for room. */
     const waiters = [];
     const idleWaiters = [];
@@ -153,7 +180,7 @@ export const makeHistoryChunkQueue = (options) => {
     let downloading = 0;
     let applying = false;
     let stopped = false;
-    const counters = { enqueued: 0, applied: 0, duplicates: 0, failed: 0, cancelled: 0, retries: 0, gaps: 0, maxHeld: 0 };
+    const counters = { enqueued: 0, applied: 0, duplicates: 0, failed: 0, cancelled: 0, retries: 0, gaps: 0, orderTimeouts: 0, maxHeld: 0 };
 
     const emit = (chunk, status, extra = {}) => {
         if (!opts.onEvent) return;
@@ -178,9 +205,14 @@ export const makeHistoryChunkQueue = (options) => {
     const isOrdered = (chunk) => opts.orderedSyncTypes.has(chunk.syncType);
     /** Whether `a` comes before `b` in their sync type's apply order. */
     const before = (a, b) => (a.chunkOrder !== b.chunkOrder ? a.chunkOrder < b.chunkOrder : a.seq < b.seq);
-    /** An ordered chunk applies only when no chunk of its type that comes first is still held. */
+    /**
+     * An ordered chunk applies only when no chunk of its type that comes first is still held. A chunk
+     * that waited longer than `maxOrderWaitMs` for one (a download that hangs) applies anyway, so an
+     * earlier chunk can never hold back the ones after it for good. A chunk that never arrived is not
+     * held, so a gap in `chunkOrder` never blocks anything.
+     */
     const isHeadOfLane = (chunk) => {
-        if (!isOrdered(chunk)) return true;
+        if (!isOrdered(chunk) || chunk.orderWaitExpired) return true;
         for (const other of chunks.values()) {
             if (other !== chunk && other.syncType === chunk.syncType && before(other, chunk)) return false;
         }
@@ -188,13 +220,19 @@ export const makeHistoryChunkQueue = (options) => {
     };
 
     const keysOf = (chunk) => [chunk.id && `id:${chunk.id}`, chunk.fingerprint].filter(Boolean);
+    /** Remembers an applied chunk's keys; the bound counts chunks, not keys (a chunk has up to two). */
     const remember = (chunk) => {
         if (opts.rememberCompleted === 0) return;
-        for (const key of keysOf(chunk)) {
-            completed.delete(key);
-            completed.set(key, chunk.id ?? key);
+        const keys = keysOf(chunk);
+        if (keys.length === 0) return;
+        const owner = chunk.id ?? keys[0];
+        for (const key of keys) completed.set(key, owner);
+        completedChunks.push({ keys, owner });
+        while (completedChunks.length > opts.rememberCompleted) {
+            const oldest = completedChunks.shift();
+            // a key a newer chunk took over stays remembered for that chunk
+            for (const key of oldest.keys) if (completed.get(key) === oldest.owner) completed.delete(key);
         }
-        while (completed.size > opts.rememberCompleted) completed.delete(completed.keys().next().value);
     };
 
     /** Hands a free slot to the producer that has waited longest. */
@@ -211,12 +249,16 @@ export const makeHistoryChunkQueue = (options) => {
         chunk.data = undefined;
         if (chunk.timer) clearTimeout(chunk.timer);
         chunk.timer = undefined;
+        if (chunk.orderTimer) clearTimeout(chunk.orderTimer);
+        chunk.orderTimer = undefined;
         wake();
         return true;
     };
 
+    /** Idle: nothing held, nothing applying, and (until stopped) no download running; a download dropped by stop() does not count. */
+    const isIdle = () => chunks.size === 0 && !applying && (stopped || downloading === 0);
     const checkIdle = () => {
-        if (chunks.size > 0 || downloading > 0 || applying) return;
+        if (!isIdle()) return;
         while (idleWaiters.length) idleWaiters.shift()();
     };
 
@@ -252,7 +294,19 @@ export const makeHistoryChunkQueue = (options) => {
             if (chunk.state !== 'downloading') return; // cancelled by stop() while downloading
             chunk.data = data;
             chunk.state = 'waiting';
-            if (!isHeadOfLane(chunk)) emit(chunk, 'waiting');
+            if (!isHeadOfLane(chunk)) {
+                emit(chunk, 'waiting');
+                if (opts.maxOrderWaitMs > 0) {
+                    chunk.orderTimer = setTimeout(() => {
+                        chunk.orderTimer = undefined;
+                        if (chunk.state !== 'waiting' || isHeadOfLane(chunk)) return;
+                        chunk.orderWaitExpired = true;
+                        counters.orderTimeouts += 1;
+                        logger.warn({ id: chunk.id, syncType: chunk.syncType, chunkOrder: chunk.chunkOrder, waitedMs: opts.maxOrderWaitMs }, 'history chunk applied before an earlier chunk that is still held');
+                        pump();
+                    }, opts.maxOrderWaitMs);
+                }
+            }
         }
         catch (err) {
             if (chunk.state !== 'downloading') return; // cancelled by stop() while downloading
@@ -324,7 +378,10 @@ export const makeHistoryChunkQueue = (options) => {
         }
     };
 
-    /** Starts what can start: downloads up to `concurrency`, heads of their lane first, then the next apply. */
+    /**
+     * Starts what can start: downloads up to `concurrency`, heads of their lane first, then the next
+     * apply. Once stopped no download starts, but chunks stop() let finish are still applied.
+     */
     function pump() {
         if (!stopped) {
             while (downloading < opts.concurrency) {
@@ -340,8 +397,8 @@ export const makeHistoryChunkQueue = (options) => {
                 if (!pick) break;
                 void startDownload(pick);
             }
-            void applyNext();
         }
+        void applyNext();
         checkIdle();
     }
 
@@ -383,6 +440,8 @@ export const makeHistoryChunkQueue = (options) => {
             state: 'queued',
             data: undefined,
             timer: undefined,
+            orderTimer: undefined,
+            orderWaitExpired: false,
             done: deferred()
         };
         const duplicate = () => {
@@ -401,6 +460,9 @@ export const makeHistoryChunkQueue = (options) => {
             waiters.push(waiter);
             await waiter.promise; // rejected with CANCELLED by stop()
             reserved -= 1;
+            // Baileys-Neo (NABIL): woken for a slot, then stop() ran before this producer took it; a chunk
+            // admitted now would never download, and `done` would never settle.
+            if (stopped) throw new Rift('CANCELLED', 'enqueue: the history chunk queue is stopped', { operation: 'enqueueHistoryChunk' });
             const late = duplicate(); // the same chunk may have been admitted while this one waited
             if (late) {
                 wake(); // pass the slot on
@@ -442,15 +504,16 @@ export const makeHistoryChunkQueue = (options) => {
                 cancelled: counters.cancelled,
                 retries: counters.retries,
                 gaps: counters.gaps,
+                orderTimeouts: counters.orderTimeouts,
                 maxHeld: counters.maxHeld,
-                remembered: completed.size,
+                remembered: completedChunks.length,
                 lastAppliedOrder: Object.fromEntries(lastApplied),
                 stopped
             };
         },
         /** Resolves once nothing is queued, downloading, waiting or applying. */
         idle() {
-            if (chunks.size === 0 && downloading === 0 && !applying) return Promise.resolve();
+            if (isIdle()) return Promise.resolve();
             return new Promise((resolve) => idleWaiters.push(resolve));
         },
         /** Whether `stop()` was called. */
@@ -458,23 +521,31 @@ export const makeHistoryChunkQueue = (options) => {
             return stopped;
         },
         /**
-         * Stops the queue: every held chunk and every producer waiting for room is rejected with a
-         * CANCELLED Rift, retry timers are cleared, results of downloads still running are dropped.
+         * Stops the queue: no chunk is admitted or starts downloading any more, every producer waiting
+         * for room and every chunk not yet downloading is rejected with a CANCELLED Rift, and retry timers
+         * are cleared. A download still running is dropped, unless `finishInFlight` is set: then chunks
+         * downloading or downloaded finish and are applied (without retries), as an inline download would.
+         * An apply already running always finishes.
          */
-        stop(reason = 'the history chunk queue was stopped') {
+        stop(reason = 'the history chunk queue was stopped', stopOptions = {}) {
             if (stopped) return;
+            if (stopOptions === null || typeof stopOptions !== 'object') {
+                throw new Rift('INVALID_ARGUMENT', 'stop: "options" must be an object', { operation: 'stopHistoryChunkQueue', field: 'options' });
+            }
+            const finishInFlight = stopOptions.finishInFlight === true;
             stopped = true;
             const error = (chunk) => new Rift('CANCELLED', String(reason), { operation: 'stopHistoryChunkQueue', data: chunk ? { id: chunk.id, syncType: chunk.syncType, chunkOrder: chunk.chunkOrder } : null });
             while (waiters.length) waiters.shift().reject(error(null));
             for (const chunk of [...chunks.values()]) {
                 if (chunk.state === 'applying') continue; // an apply already running finishes; its events are out
+                if (finishInFlight && (chunk.state === 'downloading' || chunk.state === 'waiting')) continue;
                 chunk.state = 'cancelled';
                 release(chunk);
                 counters.cancelled += 1;
                 emit(chunk, 'cancelled');
                 chunk.done.reject(error(chunk));
             }
-            checkIdle();
+            pump(); // applies what finishInFlight kept, then settles idle()
         }
     };
 };
