@@ -52,5 +52,9 @@ export * from './lid-pn.js';
 export * from './interactive-biz.js';
 export * from './hd-poll-helpers.js';
 export * from './view-once.js';
+// Baileys-Neo (NABIL): startPairing, based on toxic-baileys (MIT)
+export * from './pairing.js';
+// Baileys-Neo (NABIL): payment request builders; named so the socket-only helpers stay private
+export { buildRequestPaymentMessage, buildSendPaymentMessage, buildDeclinePaymentRequestMessage, buildCancelPaymentRequestMessage, getCurrencyDecimals, ISO_4217_CURRENCIES, PAYMENT_LIMITS } from './payment-requests.js';
 export * from './history-chunk-queue.js';
 export * from '../runtime-check.js';

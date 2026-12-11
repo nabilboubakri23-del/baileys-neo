@@ -41,6 +41,8 @@ A tap on a button or a list row comes back as a message. These read it in every 
 
 WhatsApp shows these only where its payments service runs (UPI in India, PIX in Brazil); other clients show "unsupported message". See the README under [Payment Invitation](../../README.md#payment-invitation) and [Invoice](../../README.md#invoice).
 
+Payment requests, payments, declines and cancels have their own page: [Payments](payments.md).
+
 | API | Meaning |
 | --- | --- |
 | `buildPaymentInviteMessage({ service, inviteType?, expiry?, expiryTimestamp? })` | `{ paymentInviteMessage }`. `service` by name or value (default UPI); `expiry` in seconds from now. 400 for an unknown service or a non-positive expiry |

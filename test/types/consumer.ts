@@ -3,6 +3,10 @@
 // Nothing here runs; it proves the public types accept the documented usage.
 import makeWASocket, {
     Rich,
+    startPairing,
+    isPairingActive,
+    normalizePhoneNumber,
+    type PairingResult,
     AIRich,
     getCarouselCardsWithoutMedia,
     getInteractiveBizType,
@@ -491,6 +495,21 @@ async function richTypes(sock: WASocket, jid: string, quoted: WAMessage) {
 }
 void richTypes
 
+// Baileys-Neo (NABIL): startPairing on a socket or a factory
+async function pairingTypes(sock: WASocket, auth: Parameters<typeof makeWASocket>[0]['auth']) {
+    const controller = new AbortController()
+    const byCode: PairingResult = await startPairing(sock, { phoneNumber: '+212 600 000 000', signal: controller.signal, onCode: (code, info) => console.log(code, info.phoneNumber) })
+    const open: boolean = byCode.open
+    const jid: string | undefined = byCode.jid
+    const byQr = await startPairing(() => makeWASocket({ auth, autoConnect: false }), { method: 'qr', onQr: async (qr, { count }) => console.log(qr, count), timeoutMs: 120_000 })
+    await byQr.socket.sendMessage(byQr.jid ?? '', { text: 'paired' })
+    const digits: string | undefined = normalizePhoneNumber('+212 600 000 000')
+    const active: boolean = isPairingActive(sock) || isPairingActive('212600000000')
+    // @ts-expect-error method is 'code' or 'qr'
+    await startPairing(sock, { method: 'sms' })
+    void open, jid, digits, active
+}
+void pairingTypes
 // Baileys-Neo (NABIL): history-sync chunk queue
 import { makeHistoryChunkQueue, isRetryableHistoryError } from '../../src/index.js';
 import type { HistoryChunkEvent, HistoryChunkQueueStats } from '../../src/index.js';

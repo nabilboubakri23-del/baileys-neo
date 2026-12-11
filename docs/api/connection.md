@@ -7,7 +7,7 @@ Socket lifecycle, pairing, reconnection and session events. Every API on this pa
 - [Creating a socket](#creating-a-socket): `makeWASocket`, `Browsers`
 - [Lifecycle](#lifecycle): `connect`, `disconnect`, `destroy`, `end`, `logout`, `getStatus`
 - [Reconnection](#reconnection): `defaultReconnectPolicy`
-- [Pairing](#pairing): `requestPairingCode`
+- [Pairing](#pairing): `requestPairingCode`; the whole flow in one call: [`startPairing`](pairing.md)
 - [Events and waiting](#events-and-waiting): `ev`, `waitForConnectionUpdate`, `bindWaitForConnectionUpdate`, `bindWaitForEvent`, `waitForSocketOpen`, `waitForMessage`
 - [Handlers](#handlers): `registerConnectionEndHandler`, `registerSocketEndHandler`, `onUnexpectedError`
 - [Contacts](#contacts): `onWhatsApp`, `findUserId`
@@ -108,6 +108,8 @@ const sock = makeWASocket({
 A policy that throws stops reconnecting and logs the error.
 
 ## Pairing
+
+To pair in one call, with the restart after pairing, a timeout, cancellation and cleanup handled for you, use [`startPairing`](pairing.md). The method below is the low-level step it builds on.
 
 ### `requestPairingCode(phoneNumber, customCode?)`
 

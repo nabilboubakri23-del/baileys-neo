@@ -7,24 +7,14 @@ import { promisify } from 'util';
 import { DEF_CALLBACK_PREFIX, DEF_TAG_PREFIX, INITIAL_PREKEY_COUNT, MIN_PREKEY_COUNT, NOISE_WA_HEADER, PROCESSABLE_HISTORY_TYPES, TimeMs, UPLOAD_TIMEOUT } from '../Defaults/index.js';
 import { QueryIds, ReachoutTimelockEnforcementType } from '../Types/index.js';
 import { DisconnectReason, XWAPaths } from '../Types/index.js';
-import { addTransactionCapability, aesEncryptCTR, bindWaitForConnectionUpdate, buildPairingQRData, bytesToCrockford, configureSuccessfulPairing, Curve, DEF_MEDIA_HOST, defaultReconnectPolicy, derivePairingCodeKey, generateLoginNode, generateMdTagPrefix, generateRegistrationNode, getCodeFromWSError, getCompanionPlatformId, getErrorCodeFromStreamError, getNextPreKeysNode, makeEventBuffer, makeNoiseHandler, promiseTimeout, signedKeyPair, xmppSignedPreKey } from '../Utils/index.js';
+import { addTransactionCapability, aesEncryptCTR, bindWaitForConnectionUpdate, buildPairingQRData, bytesToCrockford, configureSuccessfulPairing, Curve, DEF_MEDIA_HOST, defaultReconnectPolicy, derivePairingCodeKey, generateLoginNode, generateMdTagPrefix, generateRegistrationNode, getCodeFromWSError, getCompanionPlatformId, getErrorCodeFromStreamError, getNextPreKeysNode, makeEventBuffer, makeNoiseHandler, normalizePhoneNumber, promiseTimeout, signedKeyPair, xmppSignedPreKey } from '../Utils/index.js';
 import { makeMutex } from '../Utils/make-mutex.js';
 import { assertNodeErrorFree, binaryNodeToString, encodeBinaryNode, getAllBinaryNodeChildren, getBinaryNodeChild, getBinaryNodeChildren, isLidUser, jidDecode, jidEncode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { BinaryInfo } from '../WAM/BinaryInfo.js';
 import { USyncQuery, USyncUser } from '../WAUSync/index.js';
 import { WebSocketClient } from './Client/index.js';
 import { executeWMexQuery } from './mex.js';
-/**
- * Baileys-Neo (NABIL): an international phone number as digits only, or undefined when it is not one.
- * Spaces, dashes, dots, brackets and one leading + are ignored; E.164 allows 7 to 15 digits.
- */
-const normalizePhoneNumber = (value) => {
-    if (typeof value !== 'string') {
-        return undefined;
-    }
-    const digits = value.trim().replace(/^\+/, '').replace(/[\s\-.()]/g, '');
-    return /^[1-9]\d{6,14}$/.test(digits) ? digits : undefined;
-};
+// Baileys-Neo (NABIL): normalizePhoneNumber now lives in Utils/pairing.js, shared with startPairing
 /**
  * Connects to WA servers and performs:
  * - simple queries (no retry mechanism, wait for connection establishment)
@@ -1089,7 +1079,8 @@ export const makeSocket = (config) => {
             throw new Rift('INVALID_ARGUMENT', 'Pairing needs a phone number in international format, digits only (for example 212600000000)', { operation: 'requestPairingCode', field: 'phoneNumber' });
         }
         if (customPairingCode !== undefined && !/^[A-Za-z0-9]{8}$/.test(customPairingCode)) {
-            throw new Rift('INVALID_ARGUMENT', 'Custom pairing code must be exactly 8 chars', { operation: 'requestPairingCode' });
+            // Baileys-Neo (NABIL): name the argument that was wrong
+            throw new Rift('INVALID_ARGUMENT', 'Custom pairing code must be exactly 8 chars', { operation: 'requestPairingCode', field: 'customPairingCode' });
         }
         if (authState.creds.registered) {
             throw new Rift('ALREADY_PAIRED', 'This session is already paired; log out or use a new auth state to pair again', { operation: 'requestPairingCode' });

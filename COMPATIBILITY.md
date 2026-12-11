@@ -101,6 +101,10 @@ Set `NEO_LIVE_GROUP_JID` to repeat them in a test group, since some interactive 
 | Payment request | `requestPaymentMessage`, `requestPaymentFrom` | Yes | pending | Accounts with WhatsApp payments active (UPI India, PIX Brazil) |
 | ◎ Payment invitation | `paymentInvite`, `paymentInviteServiceType` | Yes | pending | Same as payment request |
 | ◎ Invoice | `invoice`, `invoiceNote` | Yes | pending | Same as payment request; other clients show an unsupported-message placeholder |
+| ◎ Payment request (socket method) | `sock.requestPayment` | Yes | pending | Same as payment request |
+| ◎ Payment | `sock.sendPayment` (`sendPaymentMessage`) | Yes | pending | Same as payment request |
+| ◎ Decline / cancel a request | `sock.declinePaymentRequest`, `sock.cancelPaymentRequest` | Yes | pending | Same as payment request |
+| ◎ Payment invitation (socket method) | `sock.sendPaymentInvite` | Yes | pending | Same as payment request |
 
 `getPaymentSupport(service)` returns the known regions and status of each payment service.
 

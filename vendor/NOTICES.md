@@ -11,7 +11,7 @@ The complete record of third-party code in Baileys-Neo: the upstream copyright a
 | [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) | Copyright (c) 2026 Rajeh Taher/WhiskeySockets | MIT |
 | [raoltech/baileys](https://github.com/raoltech/baileys) | Copyright (C) 2026 raoltech | GPL-3.0 |
 | [itsliaaa/baileys](https://github.com/itsliaaa/baileys) | Copyright (c) Lia Wynn | MIT |
-| [xhclintohn/Baileys](https://github.com/xhclintohn/Baileys) (toxic-baileys) | Copyright (c) 2025 xhclintohn (xh_clinton) / Rajeh Taher/WhiskeySockets | MIT; the view-once handler that `src/Utils/view-once.js` is based on, and the history chunk queue that `src/Utils/history-chunk-queue.js` is based on |
+| [xhclintohn/Baileys](https://github.com/xhclintohn/Baileys) (toxic-baileys) | Copyright (c) 2025 xhclintohn (xh_clinton) / Rajeh Taher/WhiskeySockets | MIT; the view-once handler that `src/Utils/view-once.js` is based on, the pairing helper that `src/Utils/pairing.js` is based on, `src/Socket/payment.ts` that `src/Socket/payments.js` and `src/Utils/payment-requests.js` are based on, and the history chunk queue that `src/Utils/history-chunk-queue.js` is based on |
 
 ## MIT license
 

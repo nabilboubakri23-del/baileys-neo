@@ -21,16 +21,26 @@ Every category has a reference page and a test suite, named under its heading. A
 
 | Category | Scope | APIs | Complete | Partial | Gap |
 | --- | --- | --- | --- | --- | --- |
-| Connection | Socket lifecycle, pairing, reconnection and session events | 24 | 24 | 0 | 0 |
+| Connection | Socket lifecycle, pairing, reconnection and session events | 27 | 27 | 0 | 0 |
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 13 | 0 | 0 |
 | Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat, message types | 50 | 50 | 0 | 0 |
 | Rich | Building every message type | 1 | 1 | 0 | 0 |
 | Errors | Rift: codes, retry advice, account, disconnect reason, colored output | 3 | 3 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
 | Media | Upload, download, thumbnails, stickers (packs, sound and premium), albums, FFmpeg, link previews | 49 | 49 | 0 | 0 |
-| View-once | Recovery of view-once media from its keys or a copy from the sender | 5 | 5 | 0 | 0 |
-| History sync | Bounded, ordered history-sync chunk queue with retries and dedupe | 5 | 5 | 0 | 0 |
 | Groups | Groups and communities, LID / phone number pairs | 45 | 45 | 0 | 0 |
+| AI Groups | Groups that host an AI bot participant: create, metadata, add and remove bots | 14 | 14 | 0 | 0 |
+| Interop | WhatsApp's bridge to third-party messaging services: integrators, opt-in, resolution, privacy | 19 | 19 | 0 | 0 |
+| Usernames | Usernames: check, claim, delete, pin and look up through USync | 13 | 13 | 0 | 0 |
+| iOS interactive compatibility | Readable fallbacks for interactive buttons on iPhone-paired accounts | 8 | 8 | 0 | 0 |
+| Group and channel status | Stories posted into a group or to a channel, and incoming channel statuses | 6 | 6 | 0 | 0 |
+| Chat wallpaper and themes | Per-chat colour themes and wallpapers (presets, colour, picture, reset) | 6 | 6 | 0 | 0 |
+| HD dual upload and image polls | HD dual upload of pictures and videos, and polls with image options | 4 | 4 | 0 | 0 |
+| View-once | Recovery of view-once media from its keys or a copy from the sender | 5 | 5 | 0 | 0 |
+| Pairing | Linking an auth state by code or QR in one call, with timeout, cancellation and cleanup | 3 | 3 | 0 | 0 |
+| Payments | Payment requests, payments, declines, cancels and invites, with builders and events | 12 | 12 | 0 | 0 |
+| History sync | Bounded, ordered history-sync chunk queue with retries and dedupe | 5 | 5 | 0 | 0 |
+| Reporting | Reporting spam, contacts, groups, statuses, channels and events | 12 | 12 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
 | Advanced | Message compatibility layer, inspector, business catalog, raw queries | 27 | 27 | 0 | 0 |
@@ -38,7 +48,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 12 | 12 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
-| **Total** | | **370** | **370** | **0** | **0** |
+| **Total** | | **473** | **473** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -537,6 +547,47 @@ Reference: [View-once recovery](api/view-once.md). Tests: `test/view-once.test.m
 | `getViewOnceMedia` | utils | Yes | Yes | No | Complete |
 | `isViewOnceMessage` | utils | Yes | Yes | No | Complete |
 | `VIEW_ONCE_MEDIA_TYPES` | utils | Yes | Yes | No | Complete |
+
+## Pairing
+
+Linking a new auth state to an account in one call, by pairing code or QR code, through the restart
+WhatsApp asks for after pairing (the socket's own reconnect, or a new socket from a factory). Every
+argument is checked first, one pairing runs per socket and per number, and a timeout, an abort or a
+close ends it with one Rift; listeners, timers and locks are always released.
+
+Reference: [Pairing](api/pairing.md). Tests: `test/start-pairing.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `startPairing` | utils | Yes | Yes | No | Complete |
+| `isPairingActive` | utils | Yes | Yes | No | Complete |
+| `normalizePhoneNumber` | utils | Yes | Yes | No | Complete |
+
+## Payments
+
+Request a payment, pay a request, decline or cancel one, and invite a contact to WhatsApp payments.
+Amounts are integers in thousandths checked against the ISO 4217 minor unit of the currency; every
+check is a Rift with its operation and field, every send an event, and the payloads come from
+builders that work without a socket. The layer is the top one, above Chat wallpaper and themes.
+
+Reference: [Payments](api/payments.md). Tests: `test/payments.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `requestPayment` | sock | Yes | Yes | No | Complete |
+| `sendPayment` | sock | Yes | Yes | No | Complete |
+| `declinePaymentRequest` | sock | Yes | Yes | No | Complete |
+| `cancelPaymentRequest` | sock | Yes | Yes | No | Complete |
+| `sendPaymentInvite` | sock | Yes | Yes | No | Complete |
+| `buildRequestPaymentMessage` | utils | Yes | Yes | No | Complete |
+| `buildSendPaymentMessage` | utils | Yes | Yes | No | Complete |
+| `buildDeclinePaymentRequestMessage` | utils | Yes | Yes | No | Complete |
+| `buildCancelPaymentRequestMessage` | utils | Yes | Yes | No | Complete |
+| `getCurrencyDecimals` | utils | Yes | Yes | No | Complete |
+| `ISO_4217_CURRENCIES` | utils | Yes | Yes | No | Complete |
+| `PAYMENT_LIMITS` | utils | Yes | Yes | No | Complete |
+
+Exports: `bindPaymentSuite`, `makePaymentSocket` (from `src/Socket/payments.js`).
 
 ## History-sync chunk queue
 
