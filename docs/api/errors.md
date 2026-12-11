@@ -145,6 +145,7 @@ The socket option `sessionId` (a string) is carried by every connection error of
 | `NOT_FOUND` | 404 | operation | no |  | check the id or key |
 | `NOT_CONFIGURED` | 428 | operation | no |  | configure it first, as the message says |
 | `HTTP_ERROR` | 502 | operation | yes |  | retry later |
+| `SCHEDULER_QUEUE_FULL` | 429 | rate-limit | yes |  | wait for queued messages to drain |
 | `RATE_LIMITED` | 429 | rate-limit | yes (60 s) |  | slow down and retry later |
 | `INTERNAL` | 500 | internal | no |  | report it with the cause |
 | `UNKNOWN` | 500 | internal | no |  | report it with the cause |

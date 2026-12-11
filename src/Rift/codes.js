@@ -97,6 +97,8 @@ export const RIFT_CODES = Object.freeze({
     NOT_FOUND: entry(404, 'operation', false, 'Not found', 'check the id or key'),
     NOT_CONFIGURED: entry(428, 'operation', false, 'Not configured', 'configure it first, as the message says'),
     HTTP_ERROR: entry(502, 'operation', true, 'HTTP request failed', 'retry later'),
+    // rate-limit
+    SCHEDULER_QUEUE_FULL: entry(429, 'rate-limit', true, 'Outbound send queue full', 'wait for queued messages to drain'),
     RATE_LIMITED: entry(429, 'rate-limit', true, 'Rate limited by WhatsApp', 'slow down and retry later', { retryAfter: 60000 }),
     // internal
     INTERNAL: entry(500, 'internal', false, 'Internal error', 'report it with the cause'),

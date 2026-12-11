@@ -23,7 +23,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | --- | --- | --- | --- | --- | --- |
 | Connection | Socket lifecycle, pairing, reconnection and session events | 27 | 27 | 0 | 0 |
 | Authentication | Auth states, credentials, encryption at rest, migration | 13 | 13 | 0 | 0 |
-| Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat, message types | 50 | 50 | 0 | 0 |
+| Messaging | Sending, receiving, receipts, presence, polls, edits, Keep in Chat, message types | 51 | 51 | 0 | 0 |
 | Rich | Building every message type | 1 | 1 | 0 | 0 |
 | Errors | Rift: codes, retry advice, account, disconnect reason, colored output | 3 | 3 | 0 | 0 |
 | Interactive | Native flow, lists, carousels, flow replies, AI rich responses, payments | 62 | 62 | 0 | 0 |
@@ -48,7 +48,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 12 | 12 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
-| **Total** | | **473** | **473** | **0** | **0** |
+| **Total** | | **474** | **474** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -134,7 +134,7 @@ Reference: [Authentication](api/auth.md). Tests: `test/auth-api.test.mjs`, `test
 
 Sending, receiving, receipts, presence, polls, edits, Keep in Chat.
 
-Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`, `test/message-pipeline.test.mjs`.
+Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`, `test/message-pipeline.test.mjs`, `test/outbound-scheduler.test.mjs`.
 
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -153,6 +153,7 @@ Reference: [Messaging](api/messaging.md). Tests: `test/messaging-api.test.mjs`, 
 | `applyMessageFlags` | Utils | Yes | Yes | No | Complete |
 | `buildKeepInChatMessage` | Utils | Yes | Yes | No | Complete |
 | `cleanMessage` | Utils | Yes | Yes | No | Complete |
+| `createOutboundSendScheduler` | Utils | Yes | Yes | No | Complete |
 | `decryptEventResponse` | Utils | Yes | Yes | No | Complete |
 | `decryptPollVote` | Utils | Yes | Yes | No | Complete |
 | `detectMessageTypes` | Utils | Yes | Yes | No | Complete |

@@ -18,6 +18,7 @@ import makeWASocket, {
     createExternalAdReply,
     createMediaEngine,
     createMediaEngineFromSocket,
+    createOutboundSendScheduler,
     createSocketHealthMonitor,
     formatInspection,
     buildAdvancedMessage,
@@ -56,6 +57,8 @@ import makeWASocket, {
     type InteractiveButton,
     type MediaEngineEvent,
     type SocketHealthSnapshot,
+    type OutboundSendScheduler,
+    type OutboundSchedulerEvent,
     type MessageInspection,
     type AdvancedMessageSpec,
     type BaileysPlugin,
@@ -288,6 +291,22 @@ function socketHealth(sock: ReturnType<typeof makeWASocket>) {
     return [healthy, latency]
 }
 void socketHealth
+
+// Outbound Message Scheduler (unreleased)
+function outboundScheduler(sock: ReturnType<typeof makeWASocket>, jid: string, content: AnyMessageContent) {
+    const scheduler: OutboundSendScheduler = createOutboundSendScheduler(sock, {
+        maxConcurrent: 3,
+        minIntervalMs: 25,
+        maxQueueSize: 300,
+        onEvent: (event: OutboundSchedulerEvent) => void event.queueSize
+    })
+    const sent: Promise<WAMessage | undefined> = scheduler.send(jid, content)
+    scheduler.configure({ maxConcurrent: 4 })
+    scheduler.pause().resume()
+    const snapshot = scheduler.snapshot()
+    return [sent, snapshot, scheduler.drain(), scheduler.close({ drain: true })]
+}
+void outboundScheduler
 
 // Advanced Message Inspector (v2.9.0)
 function messageInspector(sock: ReturnType<typeof makeWASocket>) {

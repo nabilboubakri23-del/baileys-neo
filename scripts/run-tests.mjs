@@ -19,6 +19,7 @@ export const SUITES = [
 	'logger',
 	'optional-audio',
 	'media-engine',
+	'outbound-scheduler',
 	'media-matrix',
 	'socket-health',
 	'message-inspector',
