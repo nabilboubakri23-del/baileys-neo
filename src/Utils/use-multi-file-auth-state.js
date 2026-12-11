@@ -1,6 +1,7 @@
 // Modified by NABIL (NEO) for Baileys-Neo, GPL-3.0. Upstream: raoltech/baileys and WhiskeySockets/Baileys (see NOTICE.md).
 import { Rift } from '../Rift/index.js';
-import { Mutex } from '#vendor/async-mutex';
+// Baileys-Neo (NABIL): the per-file locks live in file-locks.js, shared with startSessionCleanup
+import { acquireFileLock } from './file-locks.js';
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { proto } from '#vendor/protococktail';
@@ -22,27 +23,6 @@ export class AuthFileCorruptError extends Rift {
         this.cause = cause;
     }
 }
-// One mutex per file path. The map is pruned on every release so a long-lived
-// process iterating over many distinct keys doesn't accumulate entries
-// indefinitely.
-const fileLocks = new Map();
-const acquireFileLock = async (path) => {
-    let entry = fileLocks.get(path);
-    if (!entry) {
-        entry = { mutex: new Mutex(), refCount: 0 };
-        fileLocks.set(path, entry);
-    }
-    entry.refCount++;
-    const release = await entry.mutex.acquire();
-    return () => {
-        release();
-        entry.refCount--;
-        // Drop the entry only when the last caller leaves and the map still holds it.
-        if (entry.refCount === 0 && fileLocks.get(path) === entry) {
-            fileLocks.delete(path);
-        }
-    };
-};
 // '\\' is a path separator on Windows, so it has to be escaped like '/'
 /**
  * Record types whose name is a prefix of another type's name. Files are named

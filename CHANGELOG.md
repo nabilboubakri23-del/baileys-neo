@@ -4,6 +4,16 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 3.7.0
+
+Released by NABIL (NEO) on 2026-12-11: session cleanup. Every existing call keeps its shape and its results.
+
+### Added
+- **Session cleanup**: `startSessionCleanup(folder, options)` cleans a `useMultiFileAuthState` folder right away and then every 6 hours (`intervalMs`), on a timer that does not keep the process alive; `cleanSessionFolder(folder)` runs once. It removes leftover `.tmp` files, `.bak` copies whose main file exists, and sessions, group sender keys, sender-key memory and device lists not written for 30 days (`staleAfterMs`), which WhatsApp rebuilds on the next message. It never removes `creds.json`, identity keys, pre-keys, app-state keys and versions, LID mappings, tctokens, the account's own sessions or unknown files, and does nothing in a folder without `creds.json`. Deletions take the same per-file lock as the auth state's writes. Tests: `test/session-cleanup.test.mjs`.
+
+### Changed
+- The per-file locks of `useMultiFileAuthState` moved to the internal `src/Utils/file-locks.js`, shared with the cleanup. Behaviour is unchanged.
+
 ## 3.6.0
 
 Released by NABIL (NEO) on 2026-12-11: the one-time startup banner. Every existing call keeps its shape and its results.
