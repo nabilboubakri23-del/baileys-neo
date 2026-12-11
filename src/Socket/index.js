@@ -2,10 +2,13 @@
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
 import { createPluginHost } from '../Utils/plugins.js';
 import { normalizeLogger } from '../Utils/logger.js';
+// Baileys-Neo (NABIL): the one-time startup banner, printed before anything else the socket logs
+import { showBanner } from '../Utils/banner.js';
 // Baileys-Neo (NABIL): Payments is the top layer now, above Chat Theme
 import { makePaymentSocket } from './payments.js';
 // export the last socket layer: Payments sits above Chat Theme, which sits above Group/Channel Status
 const makeWASocket = (config) => {
+    showBanner();
     const newConfig = {
         ...DEFAULT_CONNECTION_CONFIG,
         ...config,
