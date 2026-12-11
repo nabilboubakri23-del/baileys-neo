@@ -52,4 +52,6 @@ export * from './lid-pn.js';
 export * from './interactive-biz.js';
 export * from './hd-poll-helpers.js';
 export * from './view-once.js';
+// Baileys-Neo (NABIL): startPairing, based on toxic-baileys (MIT)
+export * from './pairing.js';
 export * from '../runtime-check.js';
