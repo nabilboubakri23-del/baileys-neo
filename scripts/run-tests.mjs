@@ -59,6 +59,7 @@ export const SUITES = [
 	'hd-poll-helpers',
 	'view-once',
 	'start-pairing',
+	'payments',
 	'sound-sticker',
 	'report',
 	'account-api',

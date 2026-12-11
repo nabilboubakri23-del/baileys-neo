@@ -31,3 +31,4 @@ One page per category of the [Feature Inventory](../FEATURES.md). Each page list
 | HD media and image polls | [hd-poll.md](hd-poll.md) | `test/hd-poll-helpers.test.mjs` |
 | View-once recovery | [view-once.md](view-once.md) | `test/view-once.test.mjs` |
 | Pairing | [pairing.md](pairing.md) | `test/start-pairing.test.mjs` |
+| Payments | [payments.md](payments.md) | `test/payments.test.mjs` |
