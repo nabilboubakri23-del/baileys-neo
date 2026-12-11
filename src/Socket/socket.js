@@ -1086,13 +1086,16 @@ export const makeSocket = (config) => {
             throw new Rift('ALREADY_PAIRED', 'This session is already paired; log out or use a new auth state to pair again', { operation: 'requestPairingCode' });
         }
         const pairingCode = customPairingCode ?? bytesToCrockford(randomBytes(5));
+        const previous = { pairingCode: authState.creds.pairingCode, me: authState.creds.me };
         authState.creds.pairingCode = pairingCode;
         authState.creds.me = {
             id: jidEncode(digits, 's.whatsapp.net'),
             name: '~'
         };
         ev.emit('creds.update', authState.creds);
-        await sendNode({
+        // companion_hello is an RPC: wait for the reply, so a refused request (bad-request,
+        // rate-overlimit, ...) rejects instead of handing back a code that can never link.
+        await query({
             tag: 'iq',
             attrs: {
                 to: S_WHATSAPP_NET,
@@ -1137,6 +1140,15 @@ export const makeSocket = (config) => {
                     ]
                 }
             ]
+        }).catch(error => {
+            // Without this the next connection would see creds.me and log in with credentials
+            // that were never registered. Leave the creds alone if a later call replaced them.
+            if (authState.creds.pairingCode === pairingCode && authState.creds.me?.id === jidEncode(digits, 's.whatsapp.net')) {
+                authState.creds.pairingCode = previous.pairingCode;
+                authState.creds.me = previous.me;
+                ev.emit('creds.update', authState.creds);
+            }
+            throw error;
         });
         return authState.creds.pairingCode;
     };
