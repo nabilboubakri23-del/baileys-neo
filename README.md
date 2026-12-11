@@ -51,7 +51,7 @@
 - **Authentication:** [Single File Auth State](#single-file-auth-state) · [Encrypted Auth State](#encrypted-auth-state) · [SQLite Auth State](#sqlite-auth-state)
 - **Media:** [Image Processing](#image-processing) · [FFmpeg](#ffmpeg)
 - **Messaging:** [Standard Messages](#standard-messages) · [Advanced Messages](#advanced-messages) · [Message Options](#message-options) · [Status WhatsApp](#status-whatsapp) · [Keep in Chat](#keep-in-chat) · [Payment Invitation](#payment-invitation) · [Invoice](#invoice) · [Flow Reply Helpers](#flow-reply-helpers)
-- **Core Modules:** [Rich](#rich) · [Message Compatibility Layer](#message-compatibility-layer-deprecated) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
+- **Core Modules:** [Rich](#rich) · [Message Compatibility Layer](#message-compatibility-layer-deprecated) · [Plugin Architecture](#plugin-architecture) · [Unified Media Engine](#unified-media-engine) · [Outbound Message Scheduler](#outbound-message-scheduler) · [Socket Health Monitor](#socket-health-monitor) · [Advanced Message Inspector](#advanced-message-inspector)
 - **Builders and AI:** [Message Builders](#message-builders-chainable-api) · [AI Rich Response Messages](#ai-rich-response-messages)
 - **API Reference:** [Overview](docs/api/README.md) · [Connection](docs/api/connection.md) · [Messaging](docs/api/messaging.md) · [Groups and Communities](docs/api/groups.md) · [Account and Chats](docs/api/account.md) · [Channels](docs/api/channels.md) · [Media](docs/api/media.md) · [Authentication](docs/api/auth.md) · [Database](docs/api/database.md) · [Interactive](docs/api/interactive.md) · [Plugins](docs/api/plugins.md) · [Monitoring](docs/api/monitoring.md) · [Advanced](docs/api/advanced.md) · [Compatibility](docs/api/compatibility.md) · [Errors](docs/api/errors.md) · [AI Groups](docs/api/ai-groups.md) · [Interop](docs/api/interop.md) · [Usernames](docs/api/usernames.md) · [iOS compatibility](docs/api/ios-compat.md) · [Group and channel status](docs/api/group-status.md) · [Reporting](docs/api/report.md) · [Chat themes](docs/api/chat-theme.md) · [HD and image polls](docs/api/hd-poll.md) · [View-once](docs/api/view-once.md) · [Pairing](docs/api/pairing.md) · [Payments](docs/api/payments.md) · [History sync](docs/api/history-chunk-queue.md)
 - **APIs:** [Newsletter API](#newsletter-api) · [Community API](#community-api) · [In-Memory Store](#in-memory-store)
@@ -697,6 +697,32 @@ await sock.relayMessage(channelJid, channelCopy, {})
 | `reupload(message)` | Ask the sender's device to re-upload media |
 
 `createMediaEngine({ upload, reupload, send, defaults, limits, concurrency, maxAlbumItems, onEvent })` builds the same engine without a socket. Hooks receive `prepare:*`, `download:*` and `reupload:*` stages; a hook that throws is logged and never breaks delivery.
+
+### Outbound Message Scheduler
+
+`createOutboundSendScheduler(sock)` is an opt-in pacing layer for bots that send bursts of messages. It bounds the waiting queue, sends up to four messages concurrently across different chats by default, and always keeps messages to the same chat in FIFO order. Tune it at creation or while it is running; `sock.sendMessage` itself is unchanged.
+
+```js
+import makeWASocket, { createOutboundSendScheduler } from 'baileys-neo'
+
+const sock = makeWASocket({ auth: state })
+const sender = createOutboundSendScheduler(sock, {
+  maxConcurrent: 3,       // independent chats in flight; maximum 256
+  minIntervalMs: 40,      // minimum spacing between starting sends
+  maxQueueSize: 500       // waiting sends; overflow raises SCHEDULER_QUEUE_FULL
+})
+
+await Promise.all([
+  sender.send('212600000000@s.whatsapp.net', { text: 'First' }),
+  sender.send('212611111111@s.whatsapp.net', { text: 'Second' })
+])
+
+sender.configure({ maxConcurrent: 5, minIntervalMs: 20 }) // adjust throughput at runtime
+console.log(sender.snapshot())
+await sender.close({ drain: true }) // stop after pending work is sent
+```
+
+`pause()`, `resume()` and `drain()` control queued work; `close()` stops accepting sends and, by default, discards only items still waiting (in-flight sends finish). Queue overflow is explicit backpressure (`SCHEDULER_QUEUE_FULL`), not a dropped message. This scheduler does not bypass WhatsApp limits or make an individual network round trip faster: start with conservative settings, monitor failures, and raise concurrency only when the account and connection handle it well. Direct `sock.sendMessage(...)` retains its existing behavior.
 
 ### Socket Health Monitor
 

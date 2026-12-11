@@ -2,9 +2,9 @@
 
 Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
-Sending, receiving, receipts, presence, polls, events, edits and Keep in Chat. Every API on this page is covered by `test/messaging-api.test.mjs` and `test/message-pipeline.test.mjs`. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md). A socket method that needs a paired session throws 428 (`Not authenticated`) without one.
+Sending, receiving, receipts, presence, polls, events, edits and Keep in Chat. Every API on this page is covered by `test/messaging-api.test.mjs`, `test/message-pipeline.test.mjs` or its dedicated suite. Errors are Rift errors with a stable code and retry advice; see [Errors](errors.md). A socket method that needs a paired session throws 428 (`Not authenticated`) without one.
 
-- [Sending](#sending): `sendMessage`, `sendPreparedMessage`, `relayMessage`, `sendStatusMentions`
+- [Sending](#sending): `sendMessage`, `createOutboundSendScheduler`, `sendPreparedMessage`, `relayMessage`, `sendStatusMentions`
 - [Message types](#message-types): `MESSAGE_TYPES`, `MESSAGE_MODIFIERS`, `MESSAGE_ENTRY_POINTS`, `detectMessageTypes`, `getMessageTypeEntry`
 - [Receipts](#receipts): `sendReceipt`, `sendReceipts`, `readMessages`
 - [Presence and calls](#presence-and-calls): `sendPresenceUpdate`, `presenceSubscribe`, `rejectCall`
@@ -35,6 +35,28 @@ Builds, encrypts and sends a message. `content` takes one of the shapes in the R
 Returns the sent `WAMessage` (its `key.id` is the stanza id). Throws 400 for content it cannot build, 428 when the socket is not open, and the media errors (502, 504) for an upload that fails.
 
 A content object that names two message types (for example `text` and `location`) sends the first one in the order of [Messages](../MESSAGES.md) and logs a warning.
+
+### `createOutboundSendScheduler(sock, options?)`
+
+Creates an optional bounded queue around `sock.sendMessage`. The direct socket API is unchanged. Sends to each individual `jid` remain FIFO; sends to other chats may run at the same time, up to `maxConcurrent`.
+
+| Option | Default | Meaning |
+| --- | ---: | --- |
+| `maxConcurrent` | `4` | In-flight sends across different chats; valid range 1–256 |
+| `minIntervalMs` | `0` | Minimum spacing between starting any two messages, across all chats |
+| `maxQueueSize` | `1000` | Maximum waiting messages; in-flight sends do not count |
+| `onEvent` | — | Optional metrics callback; callback failures are contained |
+
+The returned scheduler provides `send(jid, content, options?)`, `configure(patch)`, `pause()`, `resume()`, `drain()`, `close({ drain? })` and `snapshot()`. `configure()` changes concurrency, spacing or capacity at runtime without discarding work. `pause()` stops new starts but lets current sends finish. `close({ drain: true })` sends waiting work before closing; the default `close()` rejects only waiting items with `CANCELLED`, lets in-flight work finish, and stops accepting new sends. A full waiting queue rejects immediately with `SCHEDULER_QUEUE_FULL` (429) instead of silently dropping a message.
+
+```js
+const sender = createOutboundSendScheduler(sock, { maxConcurrent: 3, minIntervalMs: 40, maxQueueSize: 500 })
+await sender.send(jid, { text: 'Hello' })
+sender.configure({ maxConcurrent: 5, minIntervalMs: 20 })
+await sender.close({ drain: true })
+```
+
+This controls local queueing and throughput, not network latency or WhatsApp's server-side limits. Use conservative settings; raising concurrency too far can increase server rejections. Batch-recipient sends are not accepted by the scheduler because its ordering guarantee is per one chat.
 
 ### `sendPreparedMessage(jid, message, options?)`
 
