@@ -1,19 +1,26 @@
 # Baileys-Neo npm release. Maintained by NABIL (NEO).
-# Publishes the tagged commit to npm when a GitHub release is published, and only then:
-# pushing to main or merging a pull request never publishes anything.
+# Publishes to npm from two places, and only when package.json names a version npm
+# does not have yet: a published GitHub release, and a push to main. The version check
+# makes both idempotent, so a merge that does not bump the version publishes nothing,
+# and a release of a version main already published is a no-op.
 # Authentication is OIDC trusted publishing (id-token: write); no npm token is stored here.
 name: Publish
 
 on:
   release:
     types: [published]
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
   id-token: write
 
+# One publish at a time across every trigger, so a release and a push cannot race
+# and both see the same version as unpublished.
 concurrency:
-  group: publish-${{ github.event.release.tag_name }}
+  group: publish
   cancel-in-progress: false
 
 jobs:
@@ -24,7 +31,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.release.tag_name }}
+          # A release publishes its tag; a push to main publishes main.
+          ref: ${{ github.event.release.tag_name || github.ref }}
 
       - uses: actions/setup-node@v5
         with:
@@ -36,6 +44,7 @@ jobs:
       # NABIL (NEO): the release tag and package.json must name the same version,
       # so a mistyped tag fails here instead of publishing the wrong version.
       - name: Check the tag matches package.json
+        if: github.event_name == 'release'
         run: |
           set -euo pipefail
           tag="${{ github.event.release.tag_name }}"
