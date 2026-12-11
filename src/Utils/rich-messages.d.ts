@@ -168,6 +168,10 @@ export declare const generateCodeBlockContent: (code: string, quoted?: RichQuote
 export declare const generateCodeBlockContentV2: (code: string, quoted?: RichQuotedMessage, options?: CodeBlockV2Options) => RichMessageResult;
 export declare const generateLinkContent: (text: string, links: RichLink[], quoted?: RichQuotedMessage, options?: LinkOptions) => RichMessageResult;
 export declare const generateLinkContentV2: (text: string, links: RichLink[], quoted?: RichQuotedMessage, options?: LinkV2Options) => RichMessageResult;
+/** Options of `generateHtmlContent`: a heading above the page and a footer below it. */
+export type HtmlOptions = { footer?: string; headerText?: string };
+/** A rich response whose section is an HTML page; `title` becomes the heading submessage. */
+export declare const generateHtmlContent: (html: string, title?: string, quoted?: RichQuotedMessage, options?: HtmlOptions) => RichMessageResult;
 export declare const generateRichMessageContent: (submessages: RichSubMessage[], quoted?: RichQuotedMessage) => RichMessageResult;
 export declare const generateUnifiedResponseContent: (quoted: RichQuotedMessage | undefined, captured: CapturedUnifiedResponse) => RichMessageResult;
 /** Pull the unified response out of a received AI rich message; `null` when it has none. */

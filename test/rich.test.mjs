@@ -155,6 +155,31 @@ process.on('warning', (warning) => warnings.push(warning))
 	ok('AI rich content takes the quoted message from sendMessage; unknown kinds are refused')
 }
 
+// 2b the HTML kind: the page travels in the HTML primitive section, through sendMessage
+{
+	const e2e = createE2EServer()
+	const { sock } = e2e
+	const plain = (message) => proto.Message.toObject(message, { longs: Number, enums: Number })
+	const page = '<style>body{color:#fff}</style><div id="game">play</div>'
+
+	const content = Rich.ai.html(page, { title: 'Game', footer: 'NABIL (NEO)' })
+	assert.deepEqual(Object.keys(content), ['aiRich'], 'html content is plain sendMessage content')
+
+	const from = e2e.sent.length
+	await sock.sendMessage(PEER, content)
+	const [{ message }] = await e2e.delivered(from)
+	const rich = plain(message).botForwardedMessage.message.richResponseMessage
+	assert.deepEqual(rich.submessages.map((item) => item.messageText), ['Game', 'NABIL (NEO)'], 'title above, footer below')
+	const decoded = JSON.parse(Buffer.from(rich.unifiedResponse.data, 'base64').toString('utf8'))
+	assert.equal(decoded.sections[0].view_model.primitive.__typename, 'GenAIaeacdsnwHtmlPrimitive', 'the section is the HTML primitive')
+	assert.equal(decoded.sections[0].view_model.primitive.payload, page, 'the page travels byte for byte')
+
+	await assert.rejects(sock.sendMessage(PEER, { aiRich: { html: {} } }), badRequest(/html/))
+	await assert.rejects(sock.sendMessage(PEER, { aiRich: { html: { html: '', options: {} } } }), badRequest(/html/))
+	await e2e.close()
+	ok('Rich.ai.html sends the page in the HTML primitive section')
+}
+
 // 3 validation before anything is sent
 {
 	assert.throws(() => Rich.text(''), badRequest(/text: "text" must be a non-empty string/))

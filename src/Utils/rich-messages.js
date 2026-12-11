@@ -82,6 +82,32 @@ const generateCodeBlockContent = (code, quoted, options = {}) => {
     return buildRich({ profile: 'v1', quoted, submessages });
 };
 
+/**
+ * A rich response whose single section is an HTML page: the shape WhatsApp renders inside the
+ * bubble. `title` (or `options.headerText`) becomes a text submessage above the page, `options.footer`
+ * one below it, and the page itself travels in the `GenAIaeacdsnwHtmlPrimitive` section, which is
+ * where the client reads it from.
+ */
+const generateHtmlContent = (html, title, quoted, options = {}) => {
+    assertText('generateHtmlContent', 'html', html);
+    if (!html.trim()) fail('generateHtmlContent', 'html must not be empty');
+    const { footer, headerText } = options;
+    const heading = typeof headerText === 'string' && headerText ? headerText : title;
+    if (heading !== undefined && heading !== null && heading !== '' && typeof heading !== 'string') {
+        fail('generateHtmlContent', 'title must be a string');
+    }
+    const submessages = [];
+    if (heading) submessages.push({ messageType: RichSubMessageType.TEXT, messageText: heading });
+    if (footer) submessages.push({ messageType: RichSubMessageType.TEXT, messageText: String(footer) });
+    const sections = [{
+        view_model: {
+            primitive: { __typename: 'GenAIaeacdsnwHtmlPrimitive', payload: html, trusted_sources: [] },
+            __typename: 'GenAISingleLayoutViewModel'
+        }
+    }];
+    return buildRich({ profile: 'v1', quoted, submessages, sections });
+};
+
 const generateRichMessageContent = (submessages, quoted) => {
     assertArray('generateRichMessageContent', 'submessages', submessages);
     return buildRich({ profile: 'v1', quoted, submessages });
@@ -329,7 +355,7 @@ export {
     generateTableContent, generateTableContentV2, generateListContent,
     generateCodeBlockContent, generateCodeBlockContentV2,
     generateLinkContent, generateLinkContentV2,
-    generateRichMessageContent, generateUnifiedResponseContent, captureUnifiedResponse,
+    generateHtmlContent, generateRichMessageContent, generateUnifiedResponseContent, captureUnifiedResponse,
     generateLatexContent, generateLatexImageContent, generateLatexInlineImageContent,
     toTableMetadataV2,
     CodeHighlightType, RichSubMessageType,

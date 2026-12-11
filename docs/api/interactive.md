@@ -68,6 +68,7 @@ Messages in the shape of a Meta AI answer: tables, lists, highlighted code, link
 | `sendLink(jid, text, links, quoted?, { footer?, citations?, proofs? })` | `generateLinkContent` | Text with inline links and optional sources |
 | `sendLinkV2(jid, text, links, quoted?, { footer?, searchEngine? })` | `generateLinkContentV2` | Text with search citations and a sources list |
 | `sendLatex(jid, quoted, { text?, expressions, headerText?, footer? })` | `generateLatexContent` | LaTeX with already hosted images (`{ latexExpression, url, width, height }`) |
+| `sendHtml` | `generateHtmlContent(html, title?, quoted?, { headerText?, footer? })` | An HTML page in the bubble: `title` above it, `footer` below it, the page in the `GenAIaeacdsnwHtmlPrimitive` section |
 | `sendLatexImage(jid, quoted, options, renderLatexToPng, uploadFn)` | `generateLatexImageContent(quoted, options, uploadFn, renderLatexToPng)` | Renders each expression to PNG, uploads it, sends LaTeX |
 | `sendLatexInlineImage(jid, quoted, options, renderLatexToPng, uploadFn)` | `generateLatexInlineImageContent(quoted, options, uploadFn, renderLatexToPng)` | The same, as inline images |
 | `sendRichMessage(jid, submessages, quoted?)` | `generateRichMessageContent` | Your own submessages |

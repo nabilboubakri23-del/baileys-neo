@@ -254,6 +254,7 @@ Reference: [Interactive Messages](api/interactive.md). Tests: `test/interactive-
 | `FLOW_REPLY_KINDS` | Utils | Yes | Yes | No | Complete |
 | `generateCodeBlockContent` | Utils | Yes | Yes | No | Complete |
 | `generateCodeBlockContentV2` | Utils | Yes | Yes | No | Complete |
+| `generateHtmlContent` | Utils | Yes | Yes | No | Complete |
 | `generateLatexContent` | Utils | Yes | Yes | No | Complete |
 | `generateLatexImageContent` | Utils | Yes | Yes | No | Complete |
 | `generateLatexInlineImageContent` | Utils | Yes | Yes | No | Complete |

@@ -95,6 +95,7 @@ Validated builders take these in their last argument:
 | `Rich.ai.code(code, { language?, title?, footer? }?)`, `Rich.ai.codeV2(code, options?)` | Code block |
 | `Rich.ai.link(text, links, options?)`, `Rich.ai.linkV2(text, links, options?)` | Text with link cards |
 | `Rich.ai.latex(options)` | LaTeX block |
+| `Rich.ai.html(html, { title?, footer?, headerText? }?)` | An HTML page inside the bubble: `title` above it, `footer` below it, the page in the `GenAIaeacdsnwHtmlPrimitive` section |
 | `Rich.ai.response(submessages)` | A response made of submessages |
 
 LaTeX rendered to an image needs a renderer and an upload, so it stays on `sock.sendLatexImage` and `sock.sendLatexInlineImage`.

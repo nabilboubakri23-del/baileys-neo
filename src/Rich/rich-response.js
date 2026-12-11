@@ -8,7 +8,7 @@
  *
  *   await sock.sendMessage(jid, Rich.ai.table('Plans', ['Plan', 'Price'], [['Pro', '9']]))
  */
-import { generateCodeBlockContent, generateCodeBlockContentV2, generateLatexContent, generateLinkContent, generateLinkContentV2, generateListContent, generateRichMessageContent, generateTableContent, generateTableContentV2 } from '../Utils/rich-messages.js';
+import { generateCodeBlockContent, generateCodeBlockContentV2, generateHtmlContent, generateLatexContent, generateLinkContent, generateLinkContentV2, generateListContent, generateRichMessageContent, generateTableContent, generateTableContentV2 } from '../Utils/rich-messages.js';
 import { fail, isPlainObject, requireArray, requireString } from './shared.js';
 
 /** Each kind and the generator that builds it, given the fields and the quoted message. */
@@ -21,6 +21,7 @@ const GENERATORS = {
     link: ({ text, links, options }, quoted) => generateLinkContent(text, links, quoted, options),
     linkV2: ({ text, links, options }, quoted) => generateLinkContentV2(text, links, quoted, options),
     latex: ({ options }, quoted) => generateLatexContent(quoted, options),
+    html: ({ html, title, options }, quoted) => generateHtmlContent(html, title, quoted, options),
     response: ({ submessages }, quoted) => generateRichMessageContent(submessages, quoted)
 };
 
@@ -102,6 +103,15 @@ export const ai = Object.freeze({
     linkV2: (text, links, options) => content('linkV2', { text, links, options: optionsOf('linkV2', options) }),
     /** A LaTeX block (`generateLatexContent` options). */
     latex: (options) => content('latex', { options: optionsOf('latex', options) }),
+    /**
+     * An HTML page inside the bubble: `title` is the heading above it, `footer` the line below it.
+     * The page runs on the phone; nothing here executes it.
+     */
+    html: (html, options) => {
+        requireString({ type: 'html', html }, 'html');
+        const fields = optionsOf('html', options);
+        return content('html', { html, title: fields.title, options: fields });
+    },
     /** A response made of submessages (`generateRichMessageContent`). */
     response: (submessages) => {
         requireArray({ type: 'response', submessages }, 'submessages', 1, 100);
@@ -111,6 +121,7 @@ export const ai = Object.freeze({
 
 /** Spec builders for `sendAdvancedMessage` (`table`, `code`), producing the same content as `Rich.ai`. */
 export const AI_SPECS = {
+    html: spec => ai.html(spec.html, { title: spec.title, footer: spec.footer, headerText: spec.headerText }),
     table: spec => ai.table(spec.title, spec.headers, spec.rows, { footer: spec.footer, headerText: spec.headerText }),
     code: spec => {
         requireString(spec, 'code');
