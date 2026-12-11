@@ -98,6 +98,7 @@ export const RIFT_CODES = Object.freeze({
     NOT_CONFIGURED: entry(428, 'operation', false, 'Not configured', 'configure it first, as the message says'),
     HTTP_ERROR: entry(502, 'operation', true, 'HTTP request failed', 'retry later'),
     // rate-limit
+    // Baileys-Neo (NABIL): local backpressure of the outbound send scheduler (PR #105); not a WhatsApp rate limit.
     SCHEDULER_QUEUE_FULL: entry(429, 'rate-limit', true, 'Outbound send queue full', 'wait for queued messages to drain'),
     RATE_LIMITED: entry(429, 'rate-limit', true, 'Rate limited by WhatsApp', 'slow down and retry later', { retryAfter: 60000 }),
     // internal
