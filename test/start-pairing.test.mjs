@@ -329,4 +329,71 @@ const rejects = async (promise, code, field) => {
 	ok('50 aborted runs leave no listener; the 60 s timers are cleared (the test exits at once)')
 }
 
+// 14 checks around the factory: abort while it runs, a number locked meanwhile, refused sockets ended, a
+// destroyed socket refused, a Rift from the factory reported as PAIRING_FAILED
+{
+	const controller = new AbortController()
+	let release
+	const slow = makeFakeSocket({ autoConnect: true })
+	const pending = startPairing(() => new Promise((resolve) => { release = () => resolve(slow) }), { phoneNumber: NUMBER, signal: controller.signal })
+	await settle()
+	assert.equal(isPairingActive(NUMBER), true, 'the number is held while the factory runs')
+	await rejects(startPairing(async () => makeFakeSocket(), { phoneNumber: NUMBER }), 'CONFLICT')
+	controller.abort()
+	release()
+	await rejects(pending, 'CANCELLED')
+	assert.equal(slow.calls.end, 1, 'the socket made after the abort is ended')
+	assert.equal(slow.listeners(), 0)
+	assert.equal(isPairingActive(NUMBER), false)
+
+	const busy = makeFakeSocket()
+	const first = startPairing(busy, { method: 'qr' })
+	await rejects(startPairing(async () => busy, { method: 'qr' }), 'CONFLICT')
+	assert.equal(busy.calls.end, 0, 'a factory socket another pairing holds is left to it')
+	assert.equal(busy.listeners(), 1)
+	busy.pairSuccess()
+	busy.open()
+	await first
+
+	const dead = makeFakeSocket({ status: 'destroyed' })
+	await rejects(startPairing(dead, { method: 'qr', timeoutMs: 60_000 }), 'SOCKET_DESTROYED')
+	assert.equal(dead.listeners(), 0)
+	assert.equal(isPairingActive(dead), false)
+
+	const factoryError = await rejects(startPairing(async () => { throw new Rift('INVALID_ARGUMENT', 'bad config', { operation: 'makeWASocket', field: 'auth' }) }, { method: 'qr' }), 'PAIRING_FAILED')
+	assert.equal(factoryError.cause.code, 'INVALID_ARGUMENT')
+	ok('factory: abort while it runs, number held, a busy socket left alone, destroyed socket refused, its errors wrapped')
+}
+
+// 15 a code request cut by its connection closing does not end the pairing; the next QR asks again
+{
+	const sock = makeFakeSocket()
+	let calls = 0
+	const real = sock.requestPairingCode
+	sock.requestPairingCode = async (...args) => {
+		calls += 1
+		if (calls === 1) {
+			sock.status = 'closing'
+			throw new Rift('CONNECTION_CLOSED', 'Connection Closed', { operation: 'sendRawMessage' })
+		}
+		return real(...args)
+	}
+	const codes = []
+	const pairing = startPairing(sock, { phoneNumber: NUMBER, onCode: (code) => codes.push(code) })
+	sock.qr()
+	await settle()
+	sock.close(new Rift('CONNECTION_CLOSED', 'Connection Terminated', { operation: 'connect' }))
+	await settle()
+	sock.status = 'connecting'
+	sock.qr()
+	await settle()
+	assert.equal(calls, 2, 'asked again on the next connection')
+	assert.deepEqual(codes, ['ABCD1234'])
+	sock.pairSuccess()
+	sock.open()
+	const result = await pairing
+	assert.equal(result.code, 'ABCD1234')
+	ok('a code request ended by its connection closing is retried after the reconnect')
+}
+
 console.log('ALL PASS start-pairing')

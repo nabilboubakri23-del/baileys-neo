@@ -46,7 +46,7 @@ Resolves with:
 | `jid` | The account without its device, `212600000000@s.whatsapp.net` |
 | `lid` | The account's LID, when WhatsApp sent it |
 | `code` | The pairing code (`'code'`) |
-| `open` | `true` when the connection opened; `false` when pairing finished but a socket created with `autoConnect: true` (no factory) closed for the restart: create a new socket from the saved auth state |
+| `open` | `true` when the connection opened; `false` when pairing finished but the socket closed for the restart and did not reconnect (`autoConnect: true` without a factory, or a reconnect policy that stops): create a new socket from the saved auth state |
 | `restarts` | Reconnects during the pairing |
 | `socket` | The socket that finished pairing (a new one when the factory replaced it) |
 
@@ -55,12 +55,17 @@ Errors (all Rift, `operation: 'startPairing'`):
 | Code | When |
 | --- | --- |
 | `INVALID_ARGUMENT` | An option is wrong; `field` names it (`socket`, `options`, `method`, `phoneNumber`, `customCode`, `timeoutMs`, `maxRestarts`, `signal`, `onCode`, `onQr`, `closeOnFailure`, `logger`) |
+| `SOCKET_DESTROYED` | The socket (or the one the factory returned) was already destroyed |
 | `ALREADY_PAIRED` | The auth state is already linked to an account (registered, or paired by QR) |
 | `CONFLICT` | A pairing is already running on this socket or for this number |
 | `TIMED_OUT` | Not paired within `timeoutMs`; `data.timeoutMs` |
 | `CANCELLED` | The signal was aborted, before or during; `cause` is the abort reason |
 | `QR_EXPIRED` | Every QR code was shown and none was scanned |
-| `PAIRING_FAILED` | The connection closed and no reconnect followed (`data.reason` is the closing code, `cause` the error), more than `maxRestarts` reconnects (`data.restarts`), WhatsApp refused the code request, the factory failed, or `onCode` / `onQr` threw |
+| `PAIRING_FAILED` | The connection closed and no reconnect followed (`data.reason` is the closing code, `cause` the error), more than `maxRestarts` reconnects (`data.restarts`), WhatsApp refused the code request, the factory threw (its error is the `cause`), or `onCode` / `onQr` threw |
+
+A code request that fails because its connection closed does not end the pairing: the close decides, and after a reconnect the same code is requested again. Checks run before the factory's socket is used; a factory socket that is refused is ended (unless another pairing holds it), and the number stays locked while the factory runs.
+
+Pass the socket before it shows its first QR (`autoConnect: false`, or right after `makeWASocket`): a QR emitted before the call is not seen, so the first code or `onQr` waits for the next one.
 
 However it ends, the `connection.update` listener, the timer, the abort listener and the locks are released. When a pairing by code fails, the `creds.me` and `creds.pairingCode` that `requestPairingCode` wrote are cleared (with a `creds.update`), so the same auth state can pair again.
 

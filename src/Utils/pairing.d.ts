@@ -56,9 +56,9 @@ export interface PairingResult<S = WASocket> {
     /** The pairing code used (method `'code'`). */
     code: string | undefined;
     /**
-     * True when the connection opened. False when pairing finished but the socket (created with
-     * `autoConnect: true`, no factory) closed for the restart WhatsApp requires: create a new socket
-     * from the saved auth state.
+     * True when the connection opened. False when pairing finished but the socket closed for the
+     * restart WhatsApp requires and did not reconnect (`autoConnect: true` without a factory, or a
+     * reconnect policy that stops): create a new socket from the saved auth state.
      */
     open: boolean;
     /** Reconnects that happened during the pairing. */
@@ -92,7 +92,7 @@ export declare const isPairingActive: (target: string | object) => boolean;
 
 /**
  * Pairs a socket by pairing code or QR code and resolves once the connection is open.
- * Rejects with a Rift: `INVALID_ARGUMENT`, `ALREADY_PAIRED`, `CONFLICT`, `TIMED_OUT`, `CANCELLED`,
- * `QR_EXPIRED` or `PAIRING_FAILED`.
+ * Rejects with a Rift: `INVALID_ARGUMENT`, `SOCKET_DESTROYED`, `ALREADY_PAIRED`, `CONFLICT`, `TIMED_OUT`,
+ * `CANCELLED`, `QR_EXPIRED` or `PAIRING_FAILED`.
  */
 export declare const startPairing: <S extends PairingSocket = WASocket>(target: PairingTarget<S>, options?: PairingOptions) => Promise<PairingResult<S>>;

@@ -6,7 +6,8 @@
  * It drives a socket the caller made (or makes one with a factory) instead of building its own:
  *
  *   1. checks every argument first (E.164 number, custom code, timeout, signal, callbacks);
- *   2. refuses an auth state that is already paired, and a second pairing on the same socket or number;
+ *   2. refuses a destroyed socket, an auth state that is already paired, and a second pairing on the
+ *      same socket or number;
  *   3. starts the connection when the socket is idle;
  *   4. `code`: asks for a pairing code on the first QR of each connection, reusing the same code after
  *      a reconnect, so the code shown to the user stays valid; `qr`: hands every QR to `onQr`;
@@ -164,24 +165,64 @@ export const startPairing = async (target, options) => {
             sock = await factory();
         }
         catch (err) {
-            throw Rift.wrap(err, 'PAIRING_FAILED', 'The socket factory failed', { operation: OPERATION });
+            // always PAIRING_FAILED with the factory's error as cause, so every rejection names startPairing
+            throw Rift.wrap(err, 'PAIRING_FAILED', 'The socket factory failed', { operation: OPERATION, override: true });
         }
         if (!isSocket(sock)) {
             throw invalid('socket', 'the socket factory must return a socket from makeWASocket');
         }
         return sock;
     };
-    let sock = factory ? await makeSocket() : target;
-    if (isPaired(sock.authState.creds)) {
-        if (factory) {
-            await stopSocket(sock, logger);
+    /** Why a socket cannot be paired here, or undefined. Synchronous, so the check and the lock below are one step. */
+    const refusal = (sock) => {
+        if (statusOf(sock) === 'destroyed') {
+            return new Rift('SOCKET_DESTROYED', 'The socket was destroyed; create a new one to pair', { operation: OPERATION });
         }
-        throw new Rift('ALREADY_PAIRED', 'This auth state is already paired; log out or use a new auth state to pair again', { operation: OPERATION });
+        if (isPaired(sock.authState.creds)) {
+            return new Rift('ALREADY_PAIRED', 'This auth state is already paired; log out or use a new auth state to pair again', { operation: OPERATION });
+        }
+        if (activeSockets.has(sock)) {
+            return new Rift('CONFLICT', 'A pairing is already in progress on this socket', { operation: OPERATION, data: { phoneNumber } });
+        }
+        if (signal?.aborted) {
+            return new Rift('CANCELLED', 'Pairing was cancelled before it started', { operation: OPERATION, cause: signal.reason });
+        }
+        return undefined;
+    };
+    if (phoneNumber && activeNumbers.has(phoneNumber)) {
+        throw new Rift('CONFLICT', `A pairing for ${phoneNumber} is already in progress`, { operation: OPERATION, data: { phoneNumber } });
     }
-    if (activeSockets.has(sock) || (phoneNumber && activeNumbers.has(phoneNumber))) {
-        throw new Rift('CONFLICT', phoneNumber && activeNumbers.has(phoneNumber)
-            ? `A pairing for ${phoneNumber} is already in progress`
-            : 'A pairing is already in progress on this socket', { operation: OPERATION, data: { phoneNumber } });
+    let sock;
+    if (factory) {
+        // Baileys-Neo (NABIL): hold the number while the factory runs, so two calls cannot both pass the check
+        if (phoneNumber) {
+            activeNumbers.add(phoneNumber);
+        }
+        let error;
+        try {
+            sock = await makeSocket();
+            error = refusal(sock);
+            if (error && !Rift.isRift(error, 'CONFLICT')) {
+                // a socket the factory made for a pairing that cannot run is ended; one another pairing holds is left to it
+                await stopSocket(sock, logger);
+            }
+        }
+        catch (err) {
+            error = err;
+        }
+        if (error) {
+            if (phoneNumber) {
+                activeNumbers.delete(phoneNumber);
+            }
+            throw error;
+        }
+    }
+    else {
+        sock = target;
+        const error = refusal(sock);
+        if (error) {
+            throw error;
+        }
     }
     activeSockets.add(sock);
     if (phoneNumber) {
@@ -282,10 +323,19 @@ export const startPairing = async (target, options) => {
             codeRequested = true;
             wroteCreds = true;
             let next;
+            const asked = sock;
             try {
-                next = await sock.requestPairingCode(phoneNumber, customCode ?? code);
+                next = await asked.requestPairingCode(phoneNumber, customCode ?? code);
             }
             catch (err) {
+                if (settled)
+                    return;
+                const status = statusOf(asked);
+                if (asked !== sock || (status !== 'connecting' && status !== 'open') || Rift.isRift(err, 'CONNECTION_CLOSED', 'CONNECTION_LOST')) {
+                    // the connection ended under the request; the close decides what follows and the next QR asks again
+                    logger?.debug?.({ err }, 'startPairing: the pairing code request ended with its connection');
+                    return;
+                }
                 fail(Rift.isRift(err, 'ALREADY_PAIRED')
                     ? new Rift('ALREADY_PAIRED', err.message, { operation: OPERATION, cause: err })
                     : Rift.wrap(err, 'PAIRING_FAILED', 'WhatsApp did not accept the pairing code request', { operation: OPERATION, override: true }));
@@ -319,6 +369,10 @@ export const startPairing = async (target, options) => {
                 makeSocket().then((next) => {
                     if (settled) {
                         return stopSocket(next, logger, true);
+                    }
+                    if (statusOf(next) === 'destroyed') {
+                        fail(new Rift('SOCKET_DESTROYED', 'The socket factory returned a destroyed socket', { operation: OPERATION }));
+                        return undefined;
                     }
                     sock = next;
                     activeSockets.add(sock);
