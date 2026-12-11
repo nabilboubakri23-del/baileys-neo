@@ -45,6 +45,16 @@
 | **Auth and storage** | Multi-file, single-file and SQLite auth states, and an optional in-memory store. |
 | **Fully typed** | TypeScript definitions for the entire API, verified on every change. |
 
+### Startup banner
+
+The first socket in a process prints one line before any log, QR code or pairing code:
+
+```text
+Thank you for using my baileys-neo library — by NABIL (NEO)
+```
+
+It is Cyan on a terminal and plain text when piped or with `NO_COLOR`, appears once per process, and never on import. Set `BAILEYS_NEO_QUIET=1` to hide it.
+
 ## Contents
 
 - [Requirements](#requirements) · [Installation](#installation) · [Quick Start](#quick-start) · [TypeScript](#typescript)
