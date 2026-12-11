@@ -180,6 +180,29 @@ process.on('warning', (warning) => warnings.push(warning))
 	ok('Rich.ai.html sends the page in the HTML primitive section')
 }
 
+// 2c the HTML kind: footer under the page, trusted sources, size limit
+{
+	const e2e = createE2EServer()
+	const { sock } = e2e
+	const plain = (message) => proto.Message.toObject(message, { longs: Number, enums: Number })
+	const page = '<div id="game">play</div>'
+
+	const from = e2e.sent.length
+	await sock.sendMessage(PEER, Rich.ai.html(page, { title: 'Game', footer: 'NABIL (NEO)', trustedSources: ['https://fonts.googleapis.com'] }))
+	const [{ message }] = await e2e.delivered(from)
+	const rich = plain(message).botForwardedMessage.message.richResponseMessage
+	const decoded = JSON.parse(Buffer.from(rich.unifiedResponse.data, 'base64').toString('utf8'))
+	assert.deepEqual(decoded.sections.map((section) => section.view_model.primitive.__typename), ['GenAIaeacdsnwHtmlPrimitive', 'GenAIMetadataTextPrimitive'], 'footer is a metadata line under the page')
+	assert.equal(decoded.sections[1].view_model.primitive.text, 'NABIL (NEO)')
+	assert.deepEqual(decoded.sections[0].view_model.primitive.trusted_sources, ['https://fonts.googleapis.com'], 'trusted sources travel with the page')
+
+	assert.throws(() => Rich.ai.html(page, { trustedSources: ['http://insecure.example'] }), badRequest(/trustedSources/))
+	assert.throws(() => Rich.ai.html(page, { footer: 5 }), badRequest(/footer/))
+	assert.throws(() => Rich.ai.html('x'.repeat(512 * 1024 + 1)), badRequest(/limit/))
+	await e2e.close()
+	ok('Rich.ai.html puts the footer under the page, carries trusted sources, and refuses oversized pages')
+}
+
 // 3 validation before anything is sent
 {
 	assert.throws(() => Rich.text(''), badRequest(/text: "text" must be a non-empty string/))
