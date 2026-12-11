@@ -176,7 +176,7 @@ v3 removes Boom. `@hapi/boom` is no longer a dependency, and errors no longer ha
 
 | | Boom | Rift |
 | --- | --- | --- |
-| Stable code per error | no, a status only | 69 codes, typed |
+| Stable code per error | no, a status only | 70 codes, typed |
 | WhatsApp disconnect reasons | `Unknown` for 440, 515 | precise code, `disconnectReason`, retry advice tested against the reconnect policy |
 | Which call and argument | no | `operation`, `field` |
 | Server errors | status only | `ITEM_NOT_FOUND`, `NOT_ALLOWED`, `NOT_AUTHORIZED` ... in a family |

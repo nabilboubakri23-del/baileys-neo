@@ -24,7 +24,7 @@
 | --- | --- |
 | **Interactive messages** | Native flow buttons, lists, carousels, albums, events, polls, payments and products through `sendMessage`. |
 | **Rich** | `Rich.text()`, `Rich.image()`, `Rich.buttons()`, `Rich.carousel()`, `Rich.ai.table()` ...: one validated builder for every message type, sent with `sock.sendMessage`. See the [Rich reference](docs/api/rich.md). |
-| **Rift errors** | One error system for the whole library: 69 stable codes in families, the failing `operation` and `field`, `retryable`, `retryAfter` and `handledBy`, the `jid` and `sessionId`, the exact `disconnectReason`, safe HTTP answers, colored terminal output and plain JSON. See [Errors](docs/api/errors.md). |
+| **Rift errors** | One error system for the whole library: 70 stable codes in families, the failing `operation` and `field`, `retryable`, `retryAfter` and `handledBy`, the `jid` and `sessionId`, the exact `disconnectReason`, safe HTTP answers, colored terminal output and plain JSON. See [Errors](docs/api/errors.md). |
 | **Plugin Architecture** | `registerPlugin()` adds modules without touching the library, with a clear lifecycle, dependencies, isolation and automatic cleanup. |
 | **AI rich responses** | Tables, code blocks, lists, links, LaTeX and unified responses with `Rich.ai`. |
 | **Unified Media Engine** | Validated uploads, ordered albums with bounded concurrency, expired-media recovery, rehosting and channel media. |
@@ -77,13 +77,13 @@ npm install music-metadata@^11.16.1
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v3.4.0
+npm install github:nabilboubakri23-del/baileys-neo#v3.5.0
 ```
 
 The package carries its mandatory runtime code, vendored libraries and WASM files. A consuming app does not need this source repository or a build step. To install a local or offline tarball, run `npm pack` in the checkout, then install the generated file from the consumer project:
 
 ```bash
-npm install /absolute/path/to/baileys-neo-3.4.0.tgz
+npm install /absolute/path/to/baileys-neo-3.5.0.tgz
 ```
 
 **Requirements**
@@ -1619,7 +1619,7 @@ await sock.sendList(
   [
     ['Name', 'Baileys-Neo'],
     ['Project', 'baileys-neo'],
-    ['Project release', '3.4.0'],
+    ['Project release', '3.5.0'],
     ['Compatibility reference', '@whiskeysockets/baileys 7.1.1']
   ],
   quoted,
@@ -1990,7 +1990,7 @@ throw new Rift('MY_APP_QUOTA', 'daily quota reached', { statusCode: 429, retryab
 | validation | `INVALID_ARGUMENT`, `INVALID_JID` |
 | plugin | `PLUGIN_CONFLICT`, `PLUGIN_NOT_READY`, `PLUGIN_PERMISSION_DENIED`, `PLUGIN_DEPENDENCY_FAILED`, `PLUGIN_TIMEOUT` |
 | dependency | `DEPENDENCY_MISSING`, `NOT_SUPPORTED`, `UPGRADE_REQUIRED` |
-| operation | `TIMED_OUT`, `CANCELLED`, `CONFLICT`, `NOT_FOUND`, `NOT_CONFIGURED`, `HTTP_ERROR`, `RATE_LIMITED` |
+| operation | `TIMED_OUT`, `CANCELLED`, `CONFLICT`, `NOT_FOUND`, `NOT_CONFIGURED`, `HTTP_ERROR`, `SCHEDULER_QUEUE_FULL`, `RATE_LIMITED` |
 | internal | `INTERNAL`, `UNKNOWN` |
 
 An error the WhatsApp server returns gets its precise code (`ITEM_NOT_FOUND`, `NOT_ALLOWED` ...), all `is('SERVER_ERROR')`, with `data.serverCode` and `data.text`. `error.toResponse()` turns any Rift into a safe HTTP answer for your own API; `Rift.wrap`, `Rift.assert` and `Rift.fromJSON` cover the rest. `AuthDecryptError`, `AuthFileCorruptError` and `LTHashMismatchError` extend Rift. Errors that cannot stop the socket, such as a failing websocket close, are logged rather than thrown. Upgrading from v2: see [Errors, upgrading from Boom](docs/api/errors.md#upgrading-from-boom).
@@ -2033,14 +2033,14 @@ Every API category has its own suite (`test/<category>-api.test.mjs`) that runs 
 
 ## Versioning
 
-The package name is **`baileys-neo`**, and the project is maintained by **NABIL (NEO)**. The project follows [Semantic Versioning](https://semver.org); its current release is **`baileys-neo v3.4.0`**, published as the Git tag `v3.4.0` with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
+The package name is **`baileys-neo`**, and the project is maintained by **NABIL (NEO)**. The project follows [Semantic Versioning](https://semver.org); its current release is **`baileys-neo v3.5.0`**, published as the Git tag `v3.5.0` with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
 The upstream compatibility reference is separate: development pins **`@whiskeysockets/baileys 7.1.1`** to compare the public runtime surface. That upstream version is a test fixture, not the baileys-neo release number and not a consumer runtime dependency. The bundled WhatsApp Web protocol tuple is a third, independent compatibility value managed under [COMPATIBILITY.md](COMPATIBILITY.md).
 
 Pin the baileys-neo project release in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v3.4.0
+npm install github:nabilboubakri23-del/baileys-neo#v3.5.0
 ```
 
 ---
