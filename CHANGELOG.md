@@ -4,6 +4,16 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 3.7.1
+
+Released by NABIL (NEO) on 2026-12-11: `Rich.ai.html`. Every existing call keeps its shape and its results.
+
+### Added
+- **`Rich.ai.html(html, { title?, footer?, headerText? })`**: an HTML page inside the bubble. `title` becomes a text submessage above the page, `footer` one below it, and the page travels in the section's `GenAIaeacdsnwHtmlPrimitive` payload. It is plain `sendMessage` content (`{ aiRich: { html } }`), so it takes the normal send path and quoting works like the other AI kinds. Generator: `generateHtmlContent(html, title?, quoted?, { headerText?, footer? })`. `sendAdvancedMessage({ type: 'html', html, title })` works too. Empty or non-string `html` fails with a 400 `INVALID_ARGUMENT`. Tests: `test/rich.test.mjs`, `test/interactive-api.test.mjs`.
+
+### Note
+Before this, the only public way to send that message shape was the deprecated `AIRich` builder's raw `addSection`.
+
 ## 3.7.0
 
 Released by NABIL (NEO) on 2026-12-11: session cleanup. Every existing call keeps its shape and its results.
