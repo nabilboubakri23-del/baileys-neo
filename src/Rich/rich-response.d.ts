@@ -1,6 +1,6 @@
 // Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 import type { AdvancedTypeBuilder } from '../Utils/message-compat.js';
-import type { CodeBlockOptions, CodeBlockV2Options, LatexOptions, LinkOptions, LinkV2Options, RichLink, RichMessageResult, RichQuotedMessage, RichSubMessage, TableOptions, TableV2Options } from '../Utils/rich-messages.js';
+import type { HtmlOptions, CodeBlockOptions, CodeBlockV2Options, LatexOptions, LinkOptions, LinkV2Options, RichLink, RichMessageResult, RichQuotedMessage, RichSubMessage, TableOptions, TableV2Options } from '../Utils/rich-messages.js';
 /** The fields of each AI rich response kind. */
 export interface AiRichKinds {
     table: { title: string; headers: string[]; rows: unknown[][]; options?: TableOptions };
@@ -31,7 +31,9 @@ export declare const ai: Readonly<{
     link: (text: string, links: RichLink[], options?: LinkOptions) => AiRichContent;
     linkV2: (text: string, links: RichLink[], options?: LinkV2Options) => AiRichContent;
     latex: (options: LatexOptions) => AiRichContent;
+    /** An HTML page in the bubble; `title` is the heading above it. */
+    html: (html: string, options?: HtmlOptions & { title?: string }) => AiRichContent;
     response: (submessages: RichSubMessage[]) => AiRichContent;
 }>;
-/** Spec builders for `sendAdvancedMessage` table and code. */
-export declare const AI_SPECS: Readonly<Record<'table' | 'code', AdvancedTypeBuilder>>;
+/** Spec builders for `sendAdvancedMessage` html, table and code. */
+export declare const AI_SPECS: Readonly<Record<'html' | 'table' | 'code', AdvancedTypeBuilder>>;

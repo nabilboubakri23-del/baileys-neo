@@ -28,6 +28,7 @@ import {
 	extractIE,
 	generateCodeBlockContent,
 	generateCodeBlockContentV2,
+	generateHtmlContent,
 	generateLatexContent,
 	generateLatexImageContent,
 	generateLatexInlineImageContent,
@@ -116,12 +117,21 @@ const roundTrip = (message) => proto.Message.decode(proto.Message.encode(message
 	assert.equal(rich(custom.message).contextInfo.stanzaId, 'Q1')
 	throwsWith(() => generateRichMessageContent([]), 400, /submessages/)
 
+	const htmlPage = generateHtmlContent('<div id="game">play</div>', 'Game', undefined, { footer: 'NABIL (NEO)' })
+	const htmlRich = rich(htmlPage.message)
+	assert.deepEqual(htmlRich.submessages.map((sub) => sub.messageText), ['Game', 'NABIL (NEO)'], 'html: title above, footer below')
+	const htmlSections = JSON.parse(Buffer.from(htmlRich.unifiedResponse.data, 'base64').toString('utf8')).sections
+	assert.equal(htmlSections[0].view_model.primitive.__typename, 'GenAIaeacdsnwHtmlPrimitive')
+	assert.equal(htmlSections[0].view_model.primitive.payload, '<div id="game">play</div>')
+	throwsWith(() => generateHtmlContent(''), 400, /html/)
+	throwsWith(() => generateHtmlContent(null), 400, /html/)
+
 	const latex = generateLatexContent(undefined, { text: 'Euler', expressions: [{ latexExpression: 'e^{i\\pi}+1=0', url: 'https://example.com/e.png', width: 120, height: 30 }] })
 	assert.equal(rich(latex.message).submessages[0].latexMetadata.expressions[0].latexExpression, 'e^{i\\pi}+1=0')
 	throwsWith(() => generateLatexContent(undefined, { expressions: [] }), 400, /expressions must be a non-empty array/)
 	throwsWith(() => generateLatexContent(undefined, { expressions: [{}] }), 400, /latexExpression/)
-	for (const message of [table.message, list.message, code.message, latex.message]) assert.ok(roundTrip(message).botForwardedMessage, 'encodes as protobuf')
-	ok('buildRichContextInfo, buildBotForwardedMessage, table, list, code, rich, LaTeX generators and their 400s')
+	for (const message of [table.message, list.message, code.message, latex.message, htmlPage.message]) assert.ok(roundTrip(message).botForwardedMessage, 'encodes as protobuf')
+	ok('buildRichContextInfo, buildBotForwardedMessage, table, list, code, rich, LaTeX and HTML generators and their 400s')
 }
 
 // 3 LaTeX images, rendered and uploaded

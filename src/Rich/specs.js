@@ -28,6 +28,7 @@ export const BUILDERS = Object.freeze({
     contact: TEXT_SPECS.contact,
     reaction: TEXT_SPECS.reaction,
     album: MEDIA_SPECS.album,
+    html: AI_SPECS.html,
     table: AI_SPECS.table,
     code: AI_SPECS.code,
     raw: TEXT_SPECS.raw
