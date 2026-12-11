@@ -4,6 +4,17 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## 3.7.2
+
+Released by NABIL (NEO) on 2026-12-11: `Rich.ai.html` refinements. Every existing call keeps its shape.
+
+### Changed
+- **`Rich.ai.html`**: `footer` is now also a `GenAIMetadataTextPrimitive` line under the page (the section `AIRich#addTip` writes), so it shows in the rendered view, not only in submessages. The message carries the same `messageContextInfo` as `AIRich`, so a page moved off the deprecated builder renders the same.
+
+### Added
+- `trustedSources` option: the https origins a page may load from (fonts, images); anything else fails with a 400 `INVALID_ARGUMENT`.
+- A 512 KiB limit on the page, refused before sending with a clear message; a non-string `footer` is refused too. Tests: `test/rich.test.mjs`.
+
 ## 3.7.1
 
 Released by NABIL (NEO) on 2026-12-11: `Rich.ai.html`. Every existing call keeps its shape and its results.

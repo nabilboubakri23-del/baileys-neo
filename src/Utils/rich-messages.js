@@ -82,30 +82,52 @@ const generateCodeBlockContent = (code, quoted, options = {}) => {
     return buildRich({ profile: 'v1', quoted, submessages });
 };
 
+/** The most an HTML page may weigh. A bigger message is refused by WhatsApp's server anyway. */
+const HTML_MAX_BYTES = 512 * 1024;
+
 /**
- * A rich response whose single section is an HTML page: the shape WhatsApp renders inside the
- * bubble. `title` (or `options.headerText`) becomes a text submessage above the page, `options.footer`
- * one below it, and the page itself travels in the `GenAIaeacdsnwHtmlPrimitive` section, which is
- * where the client reads it from.
+ * A rich response whose section is an HTML page: the shape WhatsApp renders inside the bubble.
+ *
+ * - `title` (or `options.headerText`) is a text submessage above the page.
+ * - The page travels in the `GenAIaeacdsnwHtmlPrimitive` section, which is where the client reads it.
+ * - `options.footer` is a metadata line under the page (`GenAIMetadataTextPrimitive`, the section
+ *   `AIRich#addTip` writes), and a text submessage for clients that only read submessages.
+ * - `options.trustedSources` lists the https origins the page may load from (fonts, images).
+ *
+ * The message carries the same `messageContextInfo` as `AIRich`, the shape these pages were first
+ * sent with, so moving a page from `AIRich` to `Rich.ai.html` changes nothing on the phone.
  */
 const generateHtmlContent = (html, title, quoted, options = {}) => {
     assertText('generateHtmlContent', 'html', html);
     if (!html.trim()) fail('generateHtmlContent', 'html must not be empty');
-    const { footer, headerText } = options;
+    const bytes = Buffer.byteLength(html, 'utf8');
+    if (bytes > HTML_MAX_BYTES) fail('generateHtmlContent', `html is ${bytes} bytes; the limit is ${HTML_MAX_BYTES}`);
+    const { footer, headerText, trustedSources = [] } = options;
     const heading = typeof headerText === 'string' && headerText ? headerText : title;
     if (heading !== undefined && heading !== null && heading !== '' && typeof heading !== 'string') {
         fail('generateHtmlContent', 'title must be a string');
     }
+    if (footer !== undefined && footer !== null && typeof footer !== 'string') fail('generateHtmlContent', 'footer must be a string');
+    if (!Array.isArray(trustedSources) || trustedSources.some(source => typeof source !== 'string' || !/^https:\/\/[^\s/]+/.test(source))) {
+        fail('generateHtmlContent', 'trustedSources must be an array of https origins');
+    }
     const submessages = [];
     if (heading) submessages.push({ messageType: RichSubMessageType.TEXT, messageText: heading });
-    if (footer) submessages.push({ messageType: RichSubMessageType.TEXT, messageText: String(footer) });
+    if (footer) submessages.push({ messageType: RichSubMessageType.TEXT, messageText: footer });
     const sections = [{
         view_model: {
-            primitive: { __typename: 'GenAIaeacdsnwHtmlPrimitive', payload: html, trusted_sources: [] },
+            primitive: { __typename: 'GenAIaeacdsnwHtmlPrimitive', payload: html, trusted_sources: [...new Set(trustedSources)] },
             __typename: 'GenAISingleLayoutViewModel'
         }
     }];
-    return buildRich({ profile: 'v1', quoted, submessages, sections });
+    if (footer) sections.push({ view_model: { primitive: { text: footer, __typename: 'GenAIMetadataTextPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } });
+    return buildRich({
+        profile: 'v1',
+        quoted,
+        submessages,
+        sections,
+        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2, botMetadata: { richResponseSourcesMetadata: { sources: [] } } }
+    });
 };
 
 const generateRichMessageContent = (submessages, quoted) => {

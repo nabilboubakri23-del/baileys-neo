@@ -104,8 +104,9 @@ export const ai = Object.freeze({
     /** A LaTeX block (`generateLatexContent` options). */
     latex: (options) => content('latex', { options: optionsOf('latex', options) }),
     /**
-     * An HTML page inside the bubble: `title` is the heading above it, `footer` the line below it.
-     * The page runs on the phone; nothing here executes it.
+     * An HTML page inside the bubble: `title` is the heading above it, `footer` the line below it,
+     * `trustedSources` the https origins it may load from. At most 512 KiB. The page runs on the
+     * phone; nothing here executes it.
      */
     html: (html, options) => {
         requireString({ type: 'html', html }, 'html');
@@ -121,7 +122,7 @@ export const ai = Object.freeze({
 
 /** Spec builders for `sendAdvancedMessage` (`table`, `code`), producing the same content as `Rich.ai`. */
 export const AI_SPECS = {
-    html: spec => ai.html(spec.html, { title: spec.title, footer: spec.footer, headerText: spec.headerText }),
+    html: spec => ai.html(spec.html, { title: spec.title, footer: spec.footer, headerText: spec.headerText, trustedSources: spec.trustedSources }),
     table: spec => ai.table(spec.title, spec.headers, spec.rows, { footer: spec.footer, headerText: spec.headerText }),
     code: spec => {
         requireString(spec, 'code');
