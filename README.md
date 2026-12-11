@@ -87,13 +87,13 @@ npm install music-metadata@^11.16.1
 Install a tagged release straight from GitHub:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v3.6.1
+npm install github:nabilboubakri23-del/baileys-neo#v3.7.0
 ```
 
 The package carries its mandatory runtime code, vendored libraries and WASM files. A consuming app does not need this source repository or a build step. To install a local or offline tarball, run `npm pack` in the checkout, then install the generated file from the consumer project:
 
 ```bash
-npm install /absolute/path/to/baileys-neo-3.6.1.tgz
+npm install /absolute/path/to/baileys-neo-3.7.0.tgz
 ```
 
 **Requirements**
@@ -219,6 +219,22 @@ sock.ev.on('creds.update', auth.saveCreds);
 - For many bots or large sessions, prefer `useSqliteAuthState`.
 
 ---
+
+## Session Cleanup
+
+A `useMultiFileAuthState` folder writes one file per key plus a `.bak` copy of each, so a bot in many groups reaches thousands of files. `startSessionCleanup` keeps the folder small and never removes what keeps the account linked:
+
+```js
+import makeWASocket, { startSessionCleanup, useMultiFileAuthState } from 'baileys-neo'
+
+const { state, saveCreds } = await useMultiFileAuthState('./session')
+const cleanup = startSessionCleanup('./session', { logger }) // now, then every 6 hours
+// cleanup.run() cleans on demand, cleanup.stop() ends the timer
+```
+
+- **Never removed:** `creds.json` and its backup, identity keys, pre-keys, app-state keys and versions, LID mappings, tctokens, your own device sessions, and any file it does not recognise.
+- **Removed:** `.tmp` files left by an interrupted write, `.bak` copies whose main file is present, and sessions, group sender keys, sender-key memory and device lists not written for 30 days (`staleAfterMs`). WhatsApp rebuilds those on the next message.
+- Each deletion holds the auth state's own file lock and takes the `.bak` with it, so a removed key is never read back. `dryRun: true` reports without deleting; `cleanSessionFolder(folder)` runs once.
 
 ## Encrypted Auth State
 
@@ -1629,7 +1645,7 @@ await sock.sendList(
   [
     ['Name', 'Baileys-Neo'],
     ['Project', 'baileys-neo'],
-    ['Project release', '3.6.1'],
+    ['Project release', '3.7.0'],
     ['Compatibility reference', '@whiskeysockets/baileys 7.1.1']
   ],
   quoted,
@@ -2043,14 +2059,14 @@ Every API category has its own suite (`test/<category>-api.test.mjs`) that runs 
 
 ## Versioning
 
-The package name is **`baileys-neo`**, and the project is maintained by **NABIL (NEO)**. The project follows [Semantic Versioning](https://semver.org); its current release is **`baileys-neo v3.6.1`**, published as the Git tag `v3.6.1` with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
+The package name is **`baileys-neo`**, and the project is maintained by **NABIL (NEO)**. The project follows [Semantic Versioning](https://semver.org); its current release is **`baileys-neo v3.7.0`**, published as the Git tag `v3.7.0` with notes on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
 The upstream compatibility reference is separate: development pins **`@whiskeysockets/baileys 7.1.1`** to compare the public runtime surface. That upstream version is a test fixture, not the baileys-neo release number and not a consumer runtime dependency. The bundled WhatsApp Web protocol tuple is a third, independent compatibility value managed under [COMPATIBILITY.md](COMPATIBILITY.md).
 
 Pin the baileys-neo project release in production:
 
 ```bash
-npm install github:nabilboubakri23-del/baileys-neo#v3.6.1
+npm install github:nabilboubakri23-del/baileys-neo#v3.7.0
 ```
 
 ---

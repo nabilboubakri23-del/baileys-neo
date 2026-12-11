@@ -22,6 +22,9 @@ export * from './auth-encryption.js';
 export * from './use-multi-file-auth-state.js';
 export * from './use-sqlite-auth-state.js';
 export * from './use-single-file-auth-state.js';
+// Baileys-Neo (NABIL): periodic cleanup of useMultiFileAuthState folders
+export { cleanSessionFolder, startSessionCleanup } from './session-cleanup.js';
+export type { SessionCleanup, SessionCleanupOptions, SessionCleanupReport } from './session-cleanup.js';
 export * from './migrate-auth-state.js';
 export * from './link-preview.js';
 export * from './event-buffer.js';

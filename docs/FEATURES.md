@@ -112,7 +112,7 @@ Reference: [Connection](api/connection.md). Tests: `test/connection-api.test.mjs
 
 Auth states, credentials, encryption at rest, migration.
 
-Reference: [Authentication](api/auth.md). Tests: `test/auth-api.test.mjs`, `test/single-file-auth-state.test.mjs`, `test/security-compat.test.mjs`.
+Reference: [Authentication](api/auth.md). Tests: `test/auth-api.test.mjs`, `test/single-file-auth-state.test.mjs`, `test/security-compat.test.mjs`, `test/session-cleanup.test.mjs`.
 
 | API | Where | Documented | Tested | Live | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -120,6 +120,7 @@ Reference: [Authentication](api/auth.md). Tests: `test/auth-api.test.mjs`, `test
 | `AuthDecryptError` | Utils | Yes | Yes | No | Complete |
 | `AuthFileCorruptError` | Utils | Yes | Yes | No | Complete |
 | `BufferJSON` | Utils | Yes | Yes | No | Complete |
+| `cleanSessionFolder` | Utils | Yes | Yes | No | Complete |
 | `createAuthCipher` | Utils | Yes | Yes | No | Complete |
 | `generateAuthKey` | Utils | Yes | Yes | No | Complete |
 | `initAuthCreds` | Utils | Yes | Yes | No | Complete |
@@ -127,6 +128,7 @@ Reference: [Authentication](api/auth.md). Tests: `test/auth-api.test.mjs`, `test
 | `makeCacheableSignalKeyStore` | Utils | Yes | Yes | No | Complete |
 | `migrateAuthState` | Utils | Yes | Yes | No | Complete |
 | `resolveAuthCipher` | Utils | Yes | Yes | No | Complete |
+| `startSessionCleanup` | Utils | Yes | Yes | No | Complete |
 | `useMultiFileAuthState` | Utils | Yes | Yes | No | Complete |
 | `useSingleFileAuthState` | Utils | Yes | Yes | Yes | Complete |
 

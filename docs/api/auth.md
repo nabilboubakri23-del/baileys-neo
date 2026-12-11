@@ -78,3 +78,12 @@ Returns `{ creds: { copied }, counts: { [type]: number }, verified, warnings }`.
 | 501 | The source cannot list its records (`keys.list`) |
 
 A destination write that fails rejects the migration; a source type that cannot be listed is recorded in `warnings` and the others continue.
+
+## Session cleanup
+
+| API | Purpose |
+| --- | --- |
+| `startSessionCleanup(folder, { intervalMs?, staleAfterMs?, runOnStart?, dryRun?, logger?, onCleanup? })` | Cleans a `useMultiFileAuthState` folder now and every `intervalMs` (default 6 hours). Returns `{ run(), stop(), lastReport }`. |
+| `cleanSessionFolder(folder, { staleAfterMs?, dryRun? })` | One cleanup; resolves with `{ scanned, removed, freedBytes, byKind, dryRun, durationMs }`. |
+
+Removed: leftover `.tmp` files, `.bak` copies whose main file exists, and sessions, group sender keys, sender-key memory and device lists not written for `staleAfterMs` (default 30 days). Never removed: `creds.json` and its backup, identity keys, pre-keys, app-state keys and versions, LID mappings, tctokens, the account's own sessions, unknown files. A folder without `creds.json` is left alone. Invalid options throw `Rift` `INVALID_ARGUMENT`.
