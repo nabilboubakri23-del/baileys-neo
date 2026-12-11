@@ -24,32 +24,39 @@ const MINOR_UNITS = Object.freeze({
 
 /**
  * Active ISO 4217 currencies a person can pay in (fund codes, precious metals and test codes are
- * left out).
+ * left out). Checked against ISO 4217 List One published 2026-09-17: BGN (Bulgaria joined the euro)
+ * and ANG (replaced by XCG) are withdrawn, VED is active.
  */
 export const ISO_4217_CURRENCIES = Object.freeze([
-    'AED', 'AFN', 'ALL', 'AMD', 'ANG', 'AOA', 'ARS', 'AUD', 'AWG', 'AZN', 'BAM', 'BBD', 'BDT', 'BGN', 'BHD', 'BIF', 'BMD', 'BND', 'BOB', 'BRL',
+    'AED', 'AFN', 'ALL', 'AMD', 'AOA', 'ARS', 'AUD', 'AWG', 'AZN', 'BAM', 'BBD', 'BDT', 'BHD', 'BIF', 'BMD', 'BND', 'BOB', 'BRL',
     'BSD', 'BTN', 'BWP', 'BYN', 'BZD', 'CAD', 'CDF', 'CHF', 'CLP', 'CNY', 'COP', 'CRC', 'CUP', 'CVE', 'CZK', 'DJF', 'DKK', 'DOP', 'DZD', 'EGP',
     'ERN', 'ETB', 'EUR', 'FJD', 'FKP', 'GBP', 'GEL', 'GHS', 'GIP', 'GMD', 'GNF', 'GTQ', 'GYD', 'HKD', 'HNL', 'HTG', 'HUF', 'IDR', 'ILS', 'INR',
     'IQD', 'IRR', 'ISK', 'JMD', 'JOD', 'JPY', 'KES', 'KGS', 'KHR', 'KMF', 'KPW', 'KRW', 'KWD', 'KYD', 'KZT', 'LAK', 'LBP', 'LKR', 'LRD', 'LSL',
     'LYD', 'MAD', 'MDL', 'MGA', 'MKD', 'MMK', 'MNT', 'MOP', 'MRU', 'MUR', 'MVR', 'MWK', 'MXN', 'MYR', 'MZN', 'NAD', 'NGN', 'NIO', 'NOK', 'NPR',
     'NZD', 'OMR', 'PAB', 'PEN', 'PGK', 'PHP', 'PKR', 'PLN', 'PYG', 'QAR', 'RON', 'RSD', 'RUB', 'RWF', 'SAR', 'SBD', 'SCR', 'SDG', 'SEK', 'SGD',
     'SHP', 'SLE', 'SOS', 'SRD', 'SSP', 'STN', 'SVC', 'SYP', 'SZL', 'THB', 'TJS', 'TMT', 'TND', 'TOP', 'TRY', 'TTD', 'TWD', 'TZS', 'UAH', 'UGX',
-    'USD', 'UYU', 'UZS', 'VES', 'VND', 'VUV', 'WST', 'XAF', 'XCD', 'XCG', 'XOF', 'XPF', 'YER', 'ZAR', 'ZMW', 'ZWG'
+    'USD', 'UYU', 'UZS', 'VED', 'VES', 'VND', 'VUV', 'WST', 'XAF', 'XCD', 'XCG', 'XOF', 'XPF', 'YER', 'ZAR', 'ZMW', 'ZWG'
 ]);
 const CURRENCY_SET = new Set(ISO_4217_CURRENCIES);
 
-/** Bounds Baileys-Neo enforces on payment payloads (library limits, not WhatsApp's). */
+/**
+ * Bounds Baileys-Neo enforces on payment payloads. They are library guards against runaway or
+ * mistaken input, not WhatsApp rules, and are set loose enough not to get in the way of real use.
+ */
 export const PAYMENT_LIMITS = Object.freeze({
-    /** Longest note, in characters. */
-    noteMaxLength: 1000,
+    /** Longest note, in characters (the size of a long WhatsApp text). */
+    noteMaxLength: 65536,
     /** Longest `transactionData`, in characters. */
-    transactionDataMaxLength: 4096,
+    transactionDataMaxLength: 65536,
     /** Longest message id in a request key. */
     keyIdMaxLength: 128,
-    /** Default lifetime of a request or an invite: 7 days, as the official client. */
+    /** Default lifetime of a request or an invite: 7 days. */
     defaultExpirySeconds: 7 * 24 * 60 * 60,
-    /** Latest expiry accepted: 30 days ahead. Catches a millisecond timestamp passed as seconds. */
-    maxExpirySeconds: 30 * 24 * 60 * 60
+    /**
+     * Latest expiry accepted: 365 days ahead. A millisecond timestamp passed as seconds lands
+     * thousands of years ahead, so this still catches it.
+     */
+    maxExpirySeconds: 365 * 24 * 60 * 60
 });
 
 const DEFAULT_BACKGROUND = Object.freeze({ id: 'DEFAULT', placeholderArgb: 0xfff0f0f0 });
@@ -103,7 +110,9 @@ const toMoney = (operation, amount1000, currency) => {
     if (amount1000 % step !== 0) {
         fail(operation, 'amount1000', `${code} has ${decimals} decimal${decimals === 1 ? '' : 's'}, so amount1000 must be a multiple of ${step}`);
     }
-    return { currencyCode: code, amount1000, money: { value: amount1000 / step, offset: decimals, currencyCode: code } };
+    // Money is `value / offset` units: offset is the divisor (100 for two decimals, as in WhatsApp's
+    // own payment amounts), not the number of decimals toxic writes there
+    return { currencyCode: code, amount1000, money: { value: amount1000 / step, offset: 10 ** decimals, currencyCode: code } };
 };
 
 const assertUserJid = (operation, field, jid) => {
@@ -221,7 +230,13 @@ const normalizePaymentKey = (operation, field, key, expectFromMe) => {
         fail(operation, `${field}.fromMe`, `${field}.fromMe must be a boolean`);
     }
     if (expectFromMe !== undefined && typeof key.fromMe === 'boolean' && key.fromMe !== expectFromMe) {
-        fail(operation, `${field}.fromMe`, expectFromMe ? 'only a request you sent can be cancelled (fromMe must be true)' : 'this applies to a request you received (fromMe must be false)');
+        fail(operation, `${field}.fromMe`, expectFromMe
+            ? 'only a request you sent can be cancelled (fromMe must be true); decline a request you received instead'
+            : 'this applies to a request you received (fromMe must be false); cancel a request you sent instead');
+    }
+    // in a group the request is identified by its sender too: a received one needs participant
+    if (typeof key.remoteJid === 'string' && key.remoteJid.endsWith('@g.us') && key.fromMe !== true && !key.participant) {
+        fail(operation, `${field}.participant`, `${field}.participant is required for a request received in a group (the member who sent it)`);
     }
     const clean = {};
     if (key.remoteJid) clean.remoteJid = key.remoteJid;
@@ -238,7 +253,7 @@ const requestPaymentContent = (operation, options, now) => {
     rejectUnknown(operation, 'options', options, REQUEST_FIELDS);
     const { currencyCode, amount1000, money } = toMoney(operation, options.amount1000, options.currency);
     if (options.from === undefined || options.from === null) {
-        fail(operation, 'from', 'from is required: the user jid the payment is requested from');
+        fail(operation, 'from', 'from is required: the user jid asked to pay (requestFrom)');
     }
     const requestFrom = assertUserJid(operation, 'from', options.from);
     const noteMessage = toNote(operation, options.note);
@@ -292,7 +307,7 @@ export const paymentInternals = Object.freeze({
     expiry: (operation, options, now = Date.now()) => resolvePaymentExpiry(operation, options, now)
 });
 
-/** Build a `requestPaymentMessage`: ask `from` for `amount1000` thousandths of `currency`. */
+/** Build a `requestPaymentMessage`: ask `from` (the payer, `requestFrom`) for `amount1000` thousandths of `currency`. */
 export const buildRequestPaymentMessage = (options) => requestPaymentContent('buildRequestPaymentMessage', options, Date.now());
 
 /** Build a `sendPaymentMessage` that pays the request `requestMessageKey` points at. */

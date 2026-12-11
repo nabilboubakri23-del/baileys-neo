@@ -31,6 +31,7 @@ service on the phone does that.
 | `makePaymentSocket` | socket layer factory, the top layer, above Chat wallpaper and themes |
 
 ```js
+// in a user chat the payer is that chat; in a group, name the payer with `from`
 const request = await sock.requestPayment(jid, { amount1000: 25000, currency: 'INR', note: 'movie tickets' })
 // the other side pays or declines; you can cancel your own request
 await sock.cancelPaymentRequest(jid, request.key)
@@ -48,10 +49,13 @@ Amounts are integers in thousandths of the currency unit, the protocol's `amount
 `10500`, 1500 JPY is `1500000`, 1.234 KWD is `1234`. A float, zero, a negative number, a string or
 anything above `Number.MAX_SAFE_INTEGER` is refused, and so is an amount finer than the currency's
 minor unit (`10505` in USD, `1500` in JPY). The payload carries both `amount1000` and the `amount`
-money object (`value` in minor units, `offset` = decimals).
+money object: `value` in minor units and `offset` the divisor, so the amount is `value / offset`
+(10.50 USD is `{ value: 1050, offset: 100 }`, 1500 JPY `{ value: 1500, offset: 1 }`, 1.234 KWD
+`{ value: 1234, offset: 1000 }`), the convention WhatsApp uses for its payment amounts.
 
 `currency` is an active ISO 4217 code in any case (`'usd'` becomes `'USD'`); fund codes, precious
-metals and test codes are not payable. `getCurrencyDecimals(code)` returns the ISO minor unit: 0 for
+metals, test codes and withdrawn currencies (BGN, ANG, HRK) are not payable. The list follows ISO
+4217 List One as published on 2026-09-17. `getCurrencyDecimals(code)` returns the ISO minor unit: 0 for
 BIF, CLP, DJF, GNF, ISK, JPY, KMF, KRW, PYG, RWF, UGX, VND, VUV, XAF, XOF, XPF; 3 for BHD, IQD, JOD,
 KWD, LYD, OMR, TND; 2 for the rest. `ISO_4217_CURRENCIES` is the frozen list.
 
@@ -70,27 +74,30 @@ Sends a `requestPaymentMessage`. Emits `payment.requested` with
 | --- | --- | --- |
 | `amount1000` | required | Integer thousandths, see above |
 | `currency` | required | ISO 4217 code |
-| `from` | the signed-in account | User jid (PN or LID) the payment is requested from; the device part is dropped |
-| `note` | none | Text under the amount, at most `PAYMENT_LIMITS.noteMaxLength` (1000) characters |
+| `from` | the chat, in a user chat; required in a group | Who is asked to pay (the protocol's `requestFrom`): a user jid, PN or LID; the device part is dropped |
+| `note` | none | Text under the amount, at most `PAYMENT_LIMITS.noteMaxLength` (65536) characters |
 | `expiry` | 7 days | Seconds from now, or a Date |
 | `expiryTimestamp` | none | Unix seconds or a Date; wins over `expiry` |
 | `background` | `{ id: 'DEFAULT', placeholderArgb: 0xfff0f0f0 }` | `{ id?, placeholderArgb?, textArgb?, subtextArgb? }`, ARGB integers |
 
-The expiry must be in the future and at most `PAYMENT_LIMITS.maxExpirySeconds` (30 days) ahead,
-which also catches a millisecond timestamp passed as seconds. These two limits are Baileys-Neo's,
-not WhatsApp's. An unknown option (a typo such as `amout1000`) is refused; `amount` is refused with
+The expiry must be in the future and at most `PAYMENT_LIMITS.maxExpirySeconds` (365 days) ahead,
+which also catches a millisecond timestamp passed as seconds. The note and expiry bounds are
+Baileys-Neo guards against runaway or mistaken input, not WhatsApp rules, and are set loose enough
+not to limit real requests. An unknown option (a typo such as `amout1000`) is refused; `amount` is refused with
 a pointer to `amount1000`.
 
 ## `sendPayment(jid, options)`
 
 Sends a `sendPaymentMessage` that pays the request `options.requestMessageKey` points at. Options:
 `requestMessageKey` (required; a request you received, so `fromMe` must not be `true`), `note`,
-`transactionData` (a string of at most 4096 characters) and `background`. Emits `payment.sent`
+`transactionData` (a string of at most `PAYMENT_LIMITS.transactionDataMaxLength`, 65536,
+characters) and `background`. Emits `payment.sent`
 with `{ jid, key, requestKey }`.
 
 ## `declinePaymentRequest(jid, requestKey)`
 
-Sends a `declinePaymentRequestMessage` for a request you received (`fromMe` must not be `true`).
+Sends a `declinePaymentRequestMessage` for a request you received (`fromMe` must not be `true`: a
+request you sent is withdrawn with `cancelPaymentRequest`).
 Emits `payment.declined` with `{ jid, key, requestKey }`.
 
 ## `cancelPaymentRequest(jid, requestKey)`
@@ -100,7 +107,10 @@ Sends a `cancelPaymentRequestMessage` for a request you sent (`fromMe` must not 
 
 Every request key is checked (`id` a non-empty string of at most 128 characters, `remoteJid` and
 `participant` jids, `fromMe` a boolean) and copied with only `remoteJid`, `fromMe`, `id` and
-`participant`, so nothing else from a received message leaks into the payload.
+`participant`, so nothing else from a received message leaks into the payload. A request received
+in a group needs its `participant` (the member who sent it), and a group key must belong to the
+chat it is sent to. In a user chat the key may name the person by LID while the chat uses the phone
+number, or the other way round, so user chats are not compared.
 
 ## `sendPaymentInvite(jid, options?)`
 
@@ -115,7 +125,7 @@ defaulting to 7 days. Emits `payment.invite` with `{ jid, key, serviceType, expi
 `buildRequestPaymentMessage(options)`, `buildSendPaymentMessage(options)`,
 `buildDeclinePaymentRequestMessage(key)` and `buildCancelPaymentRequestMessage(key)` return the
 message content (`{ requestPaymentMessage }` and so on) with the same checks, without a socket and
-without the message secret. `buildRequestPaymentMessage` needs `from`. Use them to inspect a
+without the message secret. `buildRequestPaymentMessage` needs `from`, the payer. Use them to inspect a
 payload, to test, or to send with `sock.sendPreparedMessage`.
 
 ## Events
@@ -132,7 +142,7 @@ A listener that throws is logged and does not fail the call.
 
 ## `PAYMENT_LIMITS`
 
-`{ noteMaxLength: 1000, transactionDataMaxLength: 4096, keyIdMaxLength: 128, defaultExpirySeconds: 604800, maxExpirySeconds: 2592000 }`, frozen.
+`{ noteMaxLength: 65536, transactionDataMaxLength: 65536, keyIdMaxLength: 128, defaultExpirySeconds: 604800, maxExpirySeconds: 31536000 }`, frozen. Library guards, not WhatsApp rules.
 
 ## Errors
 
@@ -146,13 +156,14 @@ Every check throws before anything is sent, with the method (or builder) as `ope
 | `INVALID_ARGUMENT` | `amount1000` | Missing, not a positive safe integer, or finer than the currency allows |
 | `INVALID_ARGUMENT` | `amount` | `amount` given instead of `amount1000` |
 | `INVALID_ARGUMENT` | `currency` | Not an active ISO 4217 code |
-| `INVALID_ARGUMENT` / `INVALID_JID` | `from` | Missing / not a user jid |
+| `INVALID_ARGUMENT` / `INVALID_JID` | `from` | Missing (builder, or a group chat) / not a user jid |
 | `INVALID_ARGUMENT` | `note` | Empty, not a string, or too long |
-| `INVALID_ARGUMENT` | `expiry`, `expiryTimestamp` | Not a number or Date, in the past, or more than 30 days ahead |
+| `INVALID_ARGUMENT` | `expiry`, `expiryTimestamp` | Not a number or Date, in the past, or more than 365 days ahead |
 | `INVALID_ARGUMENT` | `background`, `background.<name>` | Not an object, empty id, ARGB out of range, unknown field |
 | `INVALID_ARGUMENT` | `requestMessageKey`, `key` | Not a key object |
 | `INVALID_ARGUMENT` | `<key>.id`, `<key>.fromMe` | Missing or too long id; `fromMe` not a boolean or from the wrong side |
-| `INVALID_JID` | `<key>.remoteJid`, `<key>.participant` | Not a jid |
+| `INVALID_ARGUMENT` | `<key>.participant` | A request received in a group without its sender |
+| `INVALID_JID` | `<key>.remoteJid`, `<key>.participant` | Not a jid; or a group key sent to another chat |
 | `INVALID_ARGUMENT` | `transactionData` | Empty, not a string, or too long |
 | `INVALID_ARGUMENT` | `service`, `inviteType` | Unknown invite service or type |
 

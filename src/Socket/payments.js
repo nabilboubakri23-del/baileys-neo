@@ -7,8 +7,9 @@
  * adds the message secret, sends through the socket's single send step and emits an event.
  *
  * Compared with toxic: integer amounts in thousandths checked against the currency's minor unit,
- * ISO 4217 codes, user / group jid checks, key side checks (decline vs cancel), bounded notes and
- * expiries, Rift errors with operation and field, `payment.*` events, own-message events and a
+ * ISO 4217 codes, a Money object WhatsApp reads (offset is the divisor), `requestFrom` defaulting to
+ * the payer instead of yourself, user / group jid checks, key side checks (decline vs cancel) and
+ * group keys tied to their chat, bounded notes and expiries, Rift errors with operation and field, `payment.*` events, own-message events and a
  * result carrying the sent key.
  */
 import { randomBytes } from 'crypto';
@@ -39,7 +40,16 @@ export const bindPaymentSuite = (sock, options = {}) => {
     }
     const logger = options.logger ?? sock.logger;
     const now = options.now ?? Date.now;
-    const meJid = () => sock.authState?.creds?.me?.id ?? sock.user?.id;
+    const isGroup = (jid) => typeof jid === 'string' && jid.endsWith('@g.us');
+
+    // a request key from a group must come from that group: paying or cancelling a request of
+    // another group through this chat would point at a message the members never saw. (A user chat
+    // is not compared: the same person can be addressed by phone number or by LID.)
+    const assertKeyInChat = (operation, field, jid, key) => {
+        if (key.remoteJid && (isGroup(jid) || isGroup(key.remoteJid)) && key.remoteJid !== jid) {
+            throw new Rift('INVALID_JID', `${operation}: ${field}.remoteJid is ${key.remoteJid}, not the chat ${jid}`, { operation, field: `${field}.remoteJid` });
+        }
+    };
 
     const send = async (operation, jid, content) => {
         const message = { messageContextInfo: { messageSecret: randomBytes(32) }, ...content };
@@ -59,10 +69,12 @@ export const bindPaymentSuite = (sock, options = {}) => {
     const requestPayment = async (jid, request) => {
         const operation = 'requestPayment';
         paymentInternals.chatJid(operation, jid);
-        const from = request && typeof request === 'object' && request.from === undefined && meJid()
-            ? { ...request, from: meJid() }
+        // requestFrom is who is asked to pay: in a user chat that is the other person unless told
+        // otherwise; in a group the payer has to be named
+        const options = request && typeof request === 'object' && !Array.isArray(request) && request.from === undefined && !isGroup(jid)
+            ? { ...request, from: jid }
             : request;
-        const content = paymentInternals.request(operation, from, now());
+        const content = paymentInternals.request(operation, options, now());
         const message = await send(operation, jid, content);
         const sent = content.requestPaymentMessage;
         emit(sock.ev, 'payment.requested', {
@@ -80,6 +92,7 @@ export const bindPaymentSuite = (sock, options = {}) => {
         const operation = 'sendPayment';
         paymentInternals.chatJid(operation, jid);
         const content = paymentInternals.send(operation, payment);
+        assertKeyInChat(operation, 'requestMessageKey', jid, content.sendPaymentMessage.requestMessageKey);
         const message = await send(operation, jid, content);
         emit(sock.ev, 'payment.sent', { jid, key: message.key, requestKey: content.sendPaymentMessage.requestMessageKey }, logger);
         return { message, key: message.key };
@@ -89,6 +102,7 @@ export const bindPaymentSuite = (sock, options = {}) => {
         const operation = 'declinePaymentRequest';
         paymentInternals.chatJid(operation, jid);
         const content = paymentInternals.decline(operation, requestKey);
+        assertKeyInChat(operation, 'key', jid, content.declinePaymentRequestMessage.key);
         const message = await send(operation, jid, content);
         emit(sock.ev, 'payment.declined', { jid, key: message.key, requestKey: content.declinePaymentRequestMessage.key }, logger);
         return { message, key: message.key };
@@ -98,6 +112,7 @@ export const bindPaymentSuite = (sock, options = {}) => {
         const operation = 'cancelPaymentRequest';
         paymentInternals.chatJid(operation, jid);
         const content = paymentInternals.cancel(operation, requestKey);
+        assertKeyInChat(operation, 'key', jid, content.cancelPaymentRequestMessage.key);
         const message = await send(operation, jid, content);
         emit(sock.ev, 'payment.cancelled', { jid, key: message.key, requestKey: content.cancelPaymentRequestMessage.key }, logger);
         return { message, key: message.key };

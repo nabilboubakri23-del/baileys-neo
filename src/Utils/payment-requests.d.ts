@@ -6,7 +6,7 @@ import type { PaymentInviteContent } from './payment-messages.js';
 /** Active ISO 4217 currencies a person can pay in. */
 export declare const ISO_4217_CURRENCIES: readonly string[];
 
-/** Bounds Baileys-Neo enforces on payment payloads (library limits, not WhatsApp's). */
+/** Bounds Baileys-Neo enforces on payment payloads: library guards, not WhatsApp rules. */
 export declare const PAYMENT_LIMITS: Readonly<{
     noteMaxLength: number;
     transactionDataMaxLength: number;
@@ -38,21 +38,22 @@ export type RequestPaymentOptions = {
     /** ISO 4217 code, any case: `'USD'`, `'inr'`. */
     currency: string;
     /**
-     * User jid (phone number or LID) the payment is requested from; the device part is dropped.
-     * Required by the builder; the socket method defaults it to the signed-in account.
+     * Who is asked to pay (the protocol's `requestFrom`): a user jid, phone number or LID; the
+     * device part is dropped. Required by the builder and in a group; in a user chat the socket
+     * method defaults it to that chat.
      */
     from?: string;
     /** Up to `PAYMENT_LIMITS.noteMaxLength` characters. */
     note?: string;
     /** Seconds from now, or a Date. Default 7 days. */
     expiry?: number | Date;
-    /** Unix seconds or a Date; wins over `expiry`. At most 30 days ahead. */
+    /** Unix seconds or a Date; wins over `expiry`. At most `PAYMENT_LIMITS.maxExpirySeconds` (365 days) ahead. */
     expiryTimestamp?: number | Date;
     background?: PaymentBackground;
 };
 
 export type SendPaymentOptions = {
-    /** Key of the request being paid: one you received (`fromMe` false). */
+    /** Key of the request being paid: one you received (`fromMe` false); in a group it needs `participant`. */
     requestMessageKey: PaymentRequestKey;
     note?: string;
     /** Opaque transaction data, up to `PAYMENT_LIMITS.transactionDataMaxLength` characters. */

@@ -29,6 +29,14 @@ const NOW = EXP.getTime() - 3 * 86400 * 1000
 const KEY = { remoteJid: PEER, fromMe: false, id: '3EB0REQUEST' }
 const MINE = { remoteJid: PEER, fromMe: true, id: '3EB0MINE' }
 const toxicPayload = (name) => { const { secretBytes, ...payload } = toxic.payloads[name]; return payload }
+// Neo's payload is toxic's except the Money object: toxic writes the decimal count as `offset`,
+// WhatsApp reads `offset` as the divisor (value / offset units), so Neo writes 10 ** decimals
+const neoPayload = (name) => {
+	const payload = plain(toxicPayload(name))
+	const amount = payload.requestPaymentMessage?.amount
+	if (amount) amount.offset = 10 ** amount.offset
+	return payload
+}
 
 // builders are compared with a fixed clock: the expiry is in the future relative to NOW
 const realNow = Date.now
@@ -43,14 +51,17 @@ const withClock = (fn) => { Date.now = () => NOW; try { return fn() } finally { 
 		['requestINR', { amount1000: 250000, currency: 'INR', note: 'rent share', from: FROM, expiryTimestamp: toxic.expiryTimestamp }]
 	]
 	for (const [name, options] of cases) {
-		assert.deepEqual(plain(withClock(() => buildRequestPaymentMessage(options))), toxicPayload(name), `${name} matches toxic`)
+		const built = plain(withClock(() => buildRequestPaymentMessage(options)))
+		assert.deepEqual(built, neoPayload(name), `${name} matches toxic apart from the Money offset`)
+		const { amount, amount1000 } = built.requestPaymentMessage
+		assert.equal(amount.value / amount.offset * 1000, amount1000, `${name}: amount.value / amount.offset is amount1000 / 1000`)
 	}
 	assert.deepEqual(plain(buildSendPaymentMessage({ requestMessageKey: KEY, note: 'paid', transactionData: 'TXN-1' })), toxicPayload('send'))
 	assert.deepEqual(plain(buildSendPaymentMessage({ requestMessageKey: KEY })), toxicPayload('sendBare'))
 	assert.deepEqual(plain(buildDeclinePaymentRequestMessage(KEY)), toxicPayload('decline'))
 	assert.deepEqual(plain(buildCancelPaymentRequestMessage(MINE)), toxicPayload('cancel'))
 	for (const name of Object.keys(toxic.payloads)) assert.equal(toxic.payloads[name].secretBytes, 32, `toxic sends a 32-byte secret for ${name}`)
-	ok('buildRequestPaymentMessage, buildSendPaymentMessage, buildDeclinePaymentRequestMessage, buildCancelPaymentRequestMessage match toxic')
+	ok('buildRequestPaymentMessage, buildSendPaymentMessage, buildDeclinePaymentRequestMessage, buildCancelPaymentRequestMessage match toxic (Money offset fixed)')
 }
 
 // 2 the payloads are valid protobuf and survive encode / decode
@@ -60,6 +71,7 @@ const withClock = (fn) => { Date.now = () => NOW; try { return fn() } finally { 
 	assert.equal(decoded.requestPaymentMessage.requestFrom, FROM, 'the device part of from is dropped')
 	assert.equal(Number(decoded.requestPaymentMessage.amount1000), 10500)
 	assert.equal(Number(decoded.requestPaymentMessage.amount.value), 1050)
+	assert.equal(decoded.requestPaymentMessage.amount.offset, 100, 'USD: 1050 / 100 = 10.50')
 	assert.equal(decoded.requestPaymentMessage.expiryTimestamp.toString(), String(Math.floor(NOW / 1000) + PAYMENT_LIMITS.defaultExpirySeconds), 'default expiry is 7 days')
 	const declined = proto.Message.decode(proto.Message.encode(proto.Message.fromObject(buildDeclinePaymentRequestMessage({ ...KEY, extra: 'dropped' }))).finish())
 	assert.deepEqual(plain(declined.declinePaymentRequestMessage.key), KEY, 'only the key fields are kept')
@@ -74,9 +86,13 @@ const withClock = (fn) => { Date.now = () => NOW; try { return fn() } finally { 
 	assert.equal(getCurrencyDecimals('RWF'), 0, 'currencies toxic treats as two-decimal are right here')
 	assert.ok(ISO_4217_CURRENCIES.includes('MAD') && ISO_4217_CURRENCIES.includes('INR') && ISO_4217_CURRENCIES.includes('BRL'))
 	assert.ok(!ISO_4217_CURRENCIES.includes('XAU') && !ISO_4217_CURRENCIES.includes('XXX'), 'metals and test codes are not payable')
+	assert.ok(ISO_4217_CURRENCIES.includes('VED') && ISO_4217_CURRENCIES.includes('XCG'), 'VED and XCG are active (ISO 4217 List One, 2026-09-17)')
+	assert.ok(!ISO_4217_CURRENCIES.includes('BGN') && !ISO_4217_CURRENCIES.includes('ANG') && !ISO_4217_CURRENCIES.includes('HRK'), 'withdrawn currencies are not payable')
 	assert.ok(Object.isFrozen(ISO_4217_CURRENCIES) && Object.isFrozen(PAYMENT_LIMITS))
 	const rwf = withClock(() => buildRequestPaymentMessage({ amount1000: 5000000, currency: 'RWF', from: FROM }))
-	assert.deepEqual(plain(rwf.requestPaymentMessage.amount), { value: 5000, offset: 0, currencyCode: 'RWF' })
+	assert.deepEqual(plain(rwf.requestPaymentMessage.amount), { value: 5000, offset: 1, currencyCode: 'RWF' })
+	const kwd = withClock(() => buildRequestPaymentMessage({ amount1000: 1234, currency: 'KWD', from: FROM }))
+	assert.deepEqual(plain(kwd.requestPaymentMessage.amount), { value: 1234, offset: 1000, currencyCode: 'KWD' })
 	ok('getCurrencyDecimals, ISO_4217_CURRENCIES, PAYMENT_LIMITS')
 }
 
@@ -100,12 +116,12 @@ const makeHost = (overrides = {}) => {
 }
 {
 	const { suite, sent, events } = makeHost()
-	const request = await suite.requestPayment(PEER, { amount1000: 10500, currency: 'USD', note: 'lunch', expiryTimestamp: EXP })
+	const request = await suite.requestPayment(PEER, { amount1000: 10500, currency: 'USD', note: 'lunch', from: FROM, expiryTimestamp: EXP })
 	assert.deepEqual(request.key, { remoteJid: PEER, fromMe: true, id: 'OUT1' })
 	assert.equal(request.message.key.id, 'OUT1')
 	const { messageContextInfo, ...content } = sent[0].message
 	assert.equal(messageContextInfo.messageSecret.length, 32, 'each payment carries a 32-byte message secret')
-	assert.deepEqual(plain(content), toxicPayload('requestUSD'), 'requestPayment sends what toxic sends, from = signed-in user')
+	assert.deepEqual(plain(content), neoPayload('requestUSD'), 'requestPayment sends what toxic sends, with the Money offset fixed')
 	assert.deepEqual(events[0], ['payment.requested', { jid: PEER, key: request.key, amount1000: 10500, currency: 'USD', from: FROM, expiryTimestamp: toxic.expiryTimestamp }])
 
 	const paid = await suite.sendPayment(PEER, { requestMessageKey: KEY, note: 'paid', transactionData: 'TXN-1' })
@@ -116,10 +132,9 @@ const makeHost = (overrides = {}) => {
 	assert.deepEqual(plain(sent[2].message.declinePaymentRequestMessage), toxicPayload('decline').declinePaymentRequestMessage)
 	assert.deepEqual(events[2], ['payment.declined', { jid: PEER, key: declined.key, requestKey: KEY }])
 
-	const cancelled = await suite.cancelPaymentRequest(GROUP, MINE)
-	assert.equal(sent[3].jid, GROUP, 'payments go to groups too')
+	const cancelled = await suite.cancelPaymentRequest(PEER, MINE)
 	assert.deepEqual(plain(sent[3].message.cancelPaymentRequestMessage), toxicPayload('cancel').cancelPaymentRequestMessage)
-	assert.deepEqual(events[3], ['payment.cancelled', { jid: GROUP, key: cancelled.key, requestKey: MINE }])
+	assert.deepEqual(events[3], ['payment.cancelled', { jid: PEER, key: cancelled.key, requestKey: MINE }])
 
 	const invite = await suite.sendPaymentInvite(PEER, { serviceType: 3, expiry: EXP })
 	// Neo's existing invite builder also writes the default inviteType (0); toxic leaves it unset
@@ -131,6 +146,26 @@ const makeHost = (overrides = {}) => {
 	assert.deepEqual(plain(sent[6].message.paymentInviteMessage), { serviceType: 3, inviteType: 0, expiryTimestamp: Math.floor(NOW / 1000) + PAYMENT_LIMITS.defaultExpirySeconds }, 'invite defaults: UPI, 7 days')
 	assert.notDeepEqual(sent[0].message.messageContextInfo.messageSecret, sent[1].message.messageContextInfo.messageSecret, 'a fresh secret per message')
 	assert.equal(suite.PAYMENT_LIMITS, PAYMENT_LIMITS)
+
+	// requestFrom is who pays: the chat in a user chat, named in a group
+	await suite.requestPayment(PEER, { amount1000: 1000, currency: 'USD' })
+	assert.equal(sent[7].message.requestPaymentMessage.requestFrom, PEER, 'in a user chat the payer defaults to that chat, not to yourself')
+	assert.equal(events.at(-1)[1].from, PEER)
+	await suite.requestPayment(GROUP, { amount1000: 1000, currency: 'USD', from: '212622222222:4@s.whatsapp.net' })
+	assert.equal(sent[8].jid, GROUP)
+	assert.equal(sent[8].message.requestPaymentMessage.requestFrom, '212622222222@s.whatsapp.net', 'in a group the named payer, without the device part')
+
+	// group request keys: participant kept, same group only
+	const groupKey = { remoteJid: GROUP, fromMe: false, id: '3EB0GROUP', participant: '11223344556677@lid' }
+	await suite.sendPayment(GROUP, { requestMessageKey: groupKey })
+	assert.deepEqual(plain(sent[9].message.sendPaymentMessage.requestMessageKey), groupKey)
+	await suite.declinePaymentRequest(GROUP, groupKey)
+	assert.deepEqual(plain(sent[10].message.declinePaymentRequestMessage.key), groupKey)
+	await suite.cancelPaymentRequest(GROUP, { remoteJid: GROUP, fromMe: true, id: '3EB0MYGROUP' })
+	assert.equal(sent[11].message.cancelPaymentRequestMessage.key.participant, undefined, 'your own request in a group needs no participant')
+	// a user chat key may name the same person by LID while the chat is by phone number
+	await suite.declinePaymentRequest(PEER, { ...KEY, remoteJid: '11223344556677@lid' })
+	assert.equal(sent.length, 13)
 	ok('requestPayment, sendPayment, declinePaymentRequest, cancelPaymentRequest, sendPaymentInvite and their events')
 }
 
@@ -151,7 +186,7 @@ const makeHost = (overrides = {}) => {
 	const closed = bindPaymentSuite({ sendPreparedMessage: async () => { throw new Rift('CONNECTION_CLOSED', 'closed') } })
 	await assert.rejects(closed.sendPayment(PEER, { requestMessageKey: KEY }), (error) => Rift.isRift(error, 'CONNECTION_CLOSED'), 'a Rift from the send step keeps its code')
 	const noFrom = bindPaymentSuite({ relayMessage: async () => 'X' })
-	await assert.rejects(noFrom.requestPayment(PEER, { amount1000: 1000, currency: 'USD' }), (error) => error.code === 'INVALID_ARGUMENT' && error.field === 'from', 'from is required when the socket has no signed-in user')
+	await assert.rejects(noFrom.requestPayment(GROUP, { amount1000: 1000, currency: 'USD' }), (error) => error.code === 'INVALID_ARGUMENT' && error.field === 'from', 'from is required in a group')
 	assert.throws(() => bindPaymentSuite({}), (error) => error.code === 'INVALID_ARGUMENT' && error.operation === 'bindPaymentSuite' && error.field === 'sock')
 	assert.equal(typeof makePaymentSocket, 'function')
 	ok('relay fallback, listener isolation, MESSAGE_REJECTED wrapping, makePaymentSocket')
@@ -208,6 +243,8 @@ const makeHost = (overrides = {}) => {
 		[() => buildSendPaymentMessage({ requestMessageKey: KEY, transactionData: 'x'.repeat(PAYMENT_LIMITS.transactionDataMaxLength + 1) }), 'INVALID_ARGUMENT', 'buildSendPaymentMessage', 'transactionData'],
 		[() => buildSendPaymentMessage({ requestMessageKey: KEY, note: ' ' }), 'INVALID_ARGUMENT', 'buildSendPaymentMessage', 'note'],
 		[() => buildSendPaymentMessage({ requestMessageKey: KEY, amount: 5 }), 'INVALID_ARGUMENT', 'buildSendPaymentMessage', 'options.amount'],
+		[() => buildSendPaymentMessage({ requestMessageKey: { remoteJid: GROUP, fromMe: false, id: '3EB0G' } }), 'INVALID_ARGUMENT', 'buildSendPaymentMessage', 'requestMessageKey.participant'],
+		[() => buildDeclinePaymentRequestMessage({ remoteJid: GROUP, id: '3EB0G' }), 'INVALID_ARGUMENT', 'buildDeclinePaymentRequestMessage', 'key.participant'],
 		[() => buildDeclinePaymentRequestMessage(), 'INVALID_ARGUMENT', 'buildDeclinePaymentRequestMessage', 'key'],
 		[() => buildDeclinePaymentRequestMessage(MINE), 'INVALID_ARGUMENT', 'buildDeclinePaymentRequestMessage', 'key.fromMe'],
 		[() => buildCancelPaymentRequestMessage('3EB0'), 'INVALID_ARGUMENT', 'buildCancelPaymentRequestMessage', 'key'],
@@ -224,6 +261,10 @@ const makeHost = (overrides = {}) => {
 		[() => suite.requestPayment(PEER, 'ten dollars'), 'INVALID_ARGUMENT', 'requestPayment', 'options'],
 		[() => suite.sendPayment(GROUP + 'x', { requestMessageKey: KEY }), 'INVALID_JID', 'sendPayment', 'jid'],
 		[() => suite.sendPayment(PEER, { requestMessageKey: {} }), 'INVALID_ARGUMENT', 'sendPayment', 'requestMessageKey.id'],
+		[() => suite.sendPayment(GROUP, { requestMessageKey: { ...KEY, remoteJid: '120363000000000002@g.us', participant: PEER } }), 'INVALID_JID', 'sendPayment', 'requestMessageKey.remoteJid'],
+		[() => suite.declinePaymentRequest(PEER, { ...KEY, remoteJid: GROUP, participant: PEER }), 'INVALID_JID', 'declinePaymentRequest', 'key.remoteJid'],
+		[() => suite.cancelPaymentRequest(GROUP, { ...MINE }), 'INVALID_JID', 'cancelPaymentRequest', 'key.remoteJid'],
+		[() => suite.requestPayment(GROUP, { amount1000: 1000, currency: 'USD' }), 'INVALID_ARGUMENT', 'requestPayment', 'from'],
 		[() => suite.declinePaymentRequest(PEER, undefined), 'INVALID_ARGUMENT', 'declinePaymentRequest', 'key'],
 		[() => suite.cancelPaymentRequest(PEER, KEY), 'INVALID_ARGUMENT', 'cancelPaymentRequest', 'key.fromMe'],
 		[() => suite.sendPaymentInvite('x@lid', {}), 'INVALID_JID', 'sendPaymentInvite', 'jid'],
@@ -247,12 +288,25 @@ const makeHost = (overrides = {}) => {
 	ok(`${cases.length} validation errors with code, operation and field`)
 }
 
-// 7 LID chats and LID requesters are accepted
+// 7 LID chats and LID payers are accepted
 {
-	const { suite, sent } = makeHost({ authState: { creds: { me: { id: '99887766554433:7@lid' } } } })
+	const { suite, sent } = makeHost()
 	await suite.requestPayment('11223344556677@lid', { amount1000: 99000, currency: 'BRL' })
-	assert.equal(sent[0].message.requestPaymentMessage.requestFrom, '99887766554433@lid')
-	ok('LID chats and requesters')
+	assert.equal(sent[0].message.requestPaymentMessage.requestFrom, '11223344556677@lid', 'the LID chat is the payer')
+	await suite.requestPayment(GROUP, { amount1000: 99000, currency: 'BRL', from: '99887766554433:7@lid' })
+	assert.equal(sent[1].message.requestPaymentMessage.requestFrom, '99887766554433@lid')
+	ok('LID chats and payers')
+}
+
+// 8 the limits are loose library guards: a long note, a year ahead, still no millisecond timestamps
+{
+	const nowSeconds = Math.floor(NOW / 1000)
+	const long = withClock(() => buildRequestPaymentMessage({ amount1000: 1000, currency: 'USD', from: FROM, note: 'x'.repeat(5000), expiryTimestamp: nowSeconds + 300 * 86400 }))
+	assert.equal(long.requestPaymentMessage.noteMessage.extendedTextMessage.text.length, 5000)
+	assert.equal(long.requestPaymentMessage.expiryTimestamp, nowSeconds + 300 * 86400)
+	assert.equal(PAYMENT_LIMITS.maxExpirySeconds, 365 * 86400)
+	assert.throws(() => withClock(() => buildRequestPaymentMessage({ amount1000: 1000, currency: 'USD', from: FROM, expiryTimestamp: NOW + 3600 * 1000 })), (error) => error.field === 'expiryTimestamp' && /millisecond/.test(error.message))
+	ok('PAYMENT_LIMITS: long notes and long expiries accepted, millisecond timestamps refused')
 }
 
 console.log('ALL PASS payments')

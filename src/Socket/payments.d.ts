@@ -21,14 +21,12 @@ export type PaymentResult = {
 export type PaymentSocketHost = {
     sendPreparedMessage?: (jid: string, message: proto.IMessage) => Promise<WAMessage>;
     relayMessage?: (jid: string, message: proto.IMessage, options: object) => Promise<string>;
-    authState?: { creds?: { me?: { id?: string } | null } };
-    user?: { id?: string } | null;
     ev?: { emit?: (event: string, payload: unknown) => unknown };
     logger?: ILogger;
 };
 
 export type PaymentSocketMethods = {
-    /** Ask for a payment. `from` defaults to the signed-in account. Emits `payment.requested`. */
+    /** Ask for a payment. `from` (who pays) defaults to the chat in a user chat and is required in a group. Emits `payment.requested`. */
     requestPayment: (jid: string, options: RequestPaymentOptions) => Promise<PaymentResult>;
     /** Pay a request you received. Emits `payment.sent`. */
     sendPayment: (jid: string, options: SendPaymentOptions) => Promise<PaymentResult>;
