@@ -55,4 +55,5 @@ export * from './view-once.js';
 export * from './pairing.js';
 // Baileys-Neo (NABIL): payment request builders; named so the socket-only helpers stay private
 export { buildRequestPaymentMessage, buildSendPaymentMessage, buildDeclinePaymentRequestMessage, buildCancelPaymentRequestMessage, getCurrencyDecimals, ISO_4217_CURRENCIES, PAYMENT_LIMITS } from './payment-requests.js';
+export * from './history-chunk-queue.js';
 export * from '../runtime-check.js';

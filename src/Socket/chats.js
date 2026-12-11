@@ -8,6 +8,8 @@ import { SyncState } from '../Types/State.js';
 import { chatModificationToAppPatch, encodeSyncdPatch, ensureLTHashStateVersion, extractSyncdPatches, generateProfilePicture, getHistoryMsg, isAppStateSyncIrrecoverable, isMissingKeyError, newLTHashState, processSyncAction } from '../Utils/index.js';
 import { applyAppStatePage } from '../Utils/app-state.js';
 import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
+import { downloadAndProcessHistorySyncNotification } from '../Utils/history.js';
+import { makeHistoryChunkQueue } from '../Utils/history-chunk-queue.js';
 import processMessage from '../Utils/process-message.js';
 import { buildTcTokenFromJid } from '../Utils/tc-token-utils.js';
 import { makeIdentityResolver } from '../Utils/identity-resolver.js';
@@ -112,6 +114,28 @@ export const makeChatsSocket = (config) => {
         stdTTL: 10 * 60,
         useClones: false
     });
+    // Baileys-Neo (NABIL): history-sync chunks go through a bounded, ordered queue (dedupe, retries
+    // for retryable download errors, backpressure, `messaging-history.chunk` events).
+    // `historySyncQueue: false` keeps the inline download of earlier versions.
+    const historySyncQueueConfig = config.historySyncQueue === false ? {} : (config.historySyncQueue ?? {});
+    if (typeof historySyncQueueConfig !== 'object' || Array.isArray(historySyncQueueConfig)) {
+        throw new Rift('INVALID_ARGUMENT', 'makeWASocket: "historySyncQueue" must be an object or false', { operation: 'makeWASocket', field: 'historySyncQueue' });
+    }
+    const { background: historyChunkBackground = false, ...historyQueueOptions } = historySyncQueueConfig;
+    if (typeof historyChunkBackground !== 'boolean') {
+        throw new Rift('INVALID_ARGUMENT', 'makeWASocket: "historySyncQueue.background" must be a boolean', { operation: 'makeWASocket', field: 'background' });
+    }
+    const historySyncQueue = config.historySyncQueue === false
+        ? null
+        : makeHistoryChunkQueue({
+            ...historyQueueOptions,
+            logger: historyQueueOptions.logger ?? logger,
+            download: (notification) => downloadAndProcessHistorySyncNotification(notification, config.options, logger, getMediaHost?.()),
+            onEvent: (event) => {
+                ev.emit('messaging-history.chunk', event);
+                historyQueueOptions.onEvent?.(event);
+            }
+        });
     /** helper function to fetch the given app state sync key */
     const getAppStateSyncKey = async (keyId) => {
         const { [keyId]: key } = await authState.keys.get('app-state-sync-key', [keyId]);
@@ -1118,7 +1142,9 @@ export const makeChatsSocket = (config) => {
                 // Stage 11: thread the per-socket media-CDN host into
                 // history-sync downloads inside processMessage.
                 getMediaHost,
-                upsertType: type
+                upsertType: type,
+                historyChunkQueue: historySyncQueue ?? undefined,
+                historyChunkBackground
             })
         ]);
         // If the app state key arrives and we are waiting to sync, trigger the sync now.
@@ -1243,6 +1269,10 @@ export const makeChatsSocket = (config) => {
         privacySettings = undefined;
     });
     registerSocketEndHandler(() => {
+        // Baileys-Neo (NABIL): stop the history chunk queue with the socket: queued chunks and retry
+        // timers are cancelled, but a chunk already downloading or downloaded is still applied, as the
+        // inline download did. The phone already got the hist_sync receipt and will not send it again.
+        historySyncQueue?.stop('the socket ended', { finishInFlight: true });
         if (!config.placeholderResendCache && placeholderResendCache.close) {
             placeholderResendCache.close();
         }
@@ -1259,6 +1289,7 @@ export const makeChatsSocket = (config) => {
     return {
         ...sock,
         serverProps,
+        historySyncQueue,
         createCallLink,
         getBotListV2,
         messageMutex,

@@ -142,6 +142,8 @@ export type BaileysEventMap = {
     'payment.cancelled': { jid: string; key: WAMessageKey; requestKey: WAMessageKey };
     /** Payments (`sock.sendPaymentInvite`): an invite to WhatsApp payments was sent. */
     'payment.invite': { jid: string; key: WAMessageKey; serviceType: number; expiryTimestamp: number };
+    /** Baileys-Neo (NABIL): history-sync chunk queue, one step of one chunk (queued, downloading, retrying, waiting, applying, applied, duplicate, failed, cancelled). */
+    'messaging-history.chunk': import('../Utils/history-chunk-queue.js').HistoryChunkEvent;
     'channel-status.sent': { id: string; channelJid: string; message: proto.IMessage };
     'channel-status.receive': {
         id: string;

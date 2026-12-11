@@ -60,6 +60,7 @@ export const SUITES = [
 	'view-once',
 	'start-pairing',
 	'payments',
+	'history-chunk-queue',
 	'sound-sticker',
 	'report',
 	'account-api',

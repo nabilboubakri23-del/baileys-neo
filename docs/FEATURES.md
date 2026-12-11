@@ -39,6 +39,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | View-once | Recovery of view-once media from its keys or a copy from the sender | 5 | 5 | 0 | 0 |
 | Pairing | Linking an auth state by code or QR in one call, with timeout, cancellation and cleanup | 3 | 3 | 0 | 0 |
 | Payments | Payment requests, payments, declines, cancels and invites, with builders and events | 12 | 12 | 0 | 0 |
+| History sync | Bounded, ordered history-sync chunk queue with retries and dedupe | 5 | 5 | 0 | 0 |
 | Reporting | Reporting spam, contacts, groups, statuses, channels and events | 12 | 12 | 0 | 0 |
 | Channels | Newsletters (channels) and status | 21 | 21 | 0 | 0 |
 | Account and chats | Profile, privacy, blocklist, chat modifications, labels, contacts, app state | 37 | 37 | 0 | 0 |
@@ -47,7 +48,7 @@ Every category has a reference page and a test suite, named under its heading. A
 | Plugins | Plugin host, permissions, lifecycle | 7 | 7 | 0 | 0 |
 | Monitoring | Socket health, logging, stream and server error codes | 12 | 12 | 0 | 0 |
 | Compatibility | Server properties, platform ids, protocol limits, Node.js version | 10 | 10 | 0 | 0 |
-| **Total** | | **468** | **468** | **0** | **0** |
+| **Total** | | **473** | **473** | **0** | **0** |
 
 A further 164 exports are internal (see [Internal exports](#internal-exports)).
 
@@ -587,6 +588,24 @@ Reference: [Payments](api/payments.md). Tests: `test/payments.test.mjs`.
 | `PAYMENT_LIMITS` | utils | Yes | Yes | No | Complete |
 
 Exports: `bindPaymentSuite`, `makePaymentSocket` (from `src/Socket/payments.js`).
+
+## History-sync chunk queue
+
+Every history-sync notification goes through one bounded queue: deduped by message id and file,
+held at most `maxQueued` at a time with backpressure, downloaded `concurrency` at a time with
+retries and backoff for retryable errors only, and applied one at a time in `chunkOrder` for the
+ordered sync types. The `messaging-history.set` payload is unchanged; every step is a
+`messaging-history.chunk` event, every failure a Rift.
+
+Reference: [History-sync chunk queue](api/history-chunk-queue.md). Tests: `test/history-chunk-queue.test.mjs`.
+
+| API | Where | Documented | Tested | Live | Status |
+| --- | --- | --- | --- | --- | --- |
+| `makeHistoryChunkQueue` | utils | Yes | Yes | No | Complete |
+| `isRetryableHistoryError` | utils | Yes | Yes | No | Complete |
+| `HISTORY_CHUNK_STATUSES` | utils | Yes | Yes | No | Complete |
+| `DEFAULT_HISTORY_CHUNK_QUEUE_OPTIONS` | utils | Yes | Yes | No | Complete |
+| `historySyncQueue` | sock | Yes | Yes | No | Complete |
 
 ## Reporting
 

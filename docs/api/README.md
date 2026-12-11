@@ -32,3 +32,4 @@ One page per category of the [Feature Inventory](../FEATURES.md). Each page list
 | View-once recovery | [view-once.md](view-once.md) | `test/view-once.test.mjs` |
 | Pairing | [pairing.md](pairing.md) | `test/start-pairing.test.mjs` |
 | Payments | [payments.md](payments.md) | `test/payments.test.mjs` |
+| History-sync chunk queue | [history-chunk-queue.md](history-chunk-queue.md) | `test/history-chunk-queue.test.mjs` |
