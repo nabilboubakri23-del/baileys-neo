@@ -58,6 +58,7 @@ export const SUITES = [
 	'chat-theme',
 	'hd-poll-helpers',
 	'view-once',
+	'start-pairing',
 	'payments',
 	'sound-sticker',
 	'report',
