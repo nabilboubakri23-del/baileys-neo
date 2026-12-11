@@ -227,9 +227,8 @@ const usyncContacts = (entries) => ({
 	await rejectsWith(sock.requestPairingCode('212600000000', 'SHORT'), 400, /exactly 8 chars/)
 	await rejectsWith(sock.requestPairingCode('212600000000', 'ABCD-EFG'), 400, /exactly 8 chars/)
 	assert.equal(server.creds.me, undefined, 'a refused request leaves the credentials untouched')
-	const nextNode = server.next()
-	const code = await sock.requestPairingCode('+212 600-000-000', 'NEOCODE1')
-	const node = await nextNode
+	// companion_hello is an RPC: the mock server answers it with an empty result
+	const [code, node] = await roundTrip(server, () => sock.requestPairingCode('+212 600-000-000', 'NEOCODE1'), null)
 	assert.equal(code, 'NEOCODE1')
 	assert.equal(server.creds.pairingCode, 'NEOCODE1')
 	assert.equal(server.creds.me.id, '212600000000@s.whatsapp.net')
@@ -239,9 +238,23 @@ const usyncContacts = (entries) => ({
 	assert.equal(reg.attrs.stage, 'companion_hello')
 	assert.equal(reg.attrs.jid, '212600000000@s.whatsapp.net')
 	assert.equal(Buffer.from(reg.content.find((child) => child.tag === 'companion_platform_display').content).toString(), 'Chrome (Ubuntu)')
-	const generated = await sock.requestPairingCode('212600000000')
+	const [generated] = await roundTrip(server, () => sock.requestPairingCode('212600000000'), null)
 	assert.match(generated, /^[0-9A-Z]{8}$/, 'a generated code is 8 Crockford characters')
 	await server.close()
+
+	// a refused companion_hello rejects instead of handing back a code that can never link,
+	// and leaves the credentials untouched so the next connection can pair again
+	{
+		const refused = createMockServer({ registered: false })
+		const nextNode = refused.next()
+		const pending = refused.sock.requestPairingCode('212600000000', 'NEOCODE2')
+		const refusedNode = await nextNode
+		refused.replyError(refusedNode, 429, 'rate-overlimit')
+		await rejectsWith(pending, 429)
+		assert.equal(refused.creds.me, undefined, 'a refused hello leaves the credentials untouched')
+		assert.equal(refused.creds.pairingCode, undefined, 'a refused hello leaves no pairing code behind')
+		await refused.close()
+	}
 
 	const paired = createMockServer()
 	await rejectsWith(paired.sock.requestPairingCode('212600000000'), 409, /already paired/)
