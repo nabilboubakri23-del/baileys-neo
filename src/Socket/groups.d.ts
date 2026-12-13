@@ -19,6 +19,8 @@ export declare const makeGroupsSocket: (config: SocketConfig) => ReturnType<type
     groupParticipantsUpdate: (jid: string, participants: string[], action: ParticipantAction) => Promise<{
         status: string;
         jid: string | undefined;
+        /** The participant's phone number, when the server names it (LID groups). */
+        phoneNumber?: string;
         content: BinaryNode;
     }[]>;
     groupUpdateDescription: (jid: string, description?: string) => Promise<void>;

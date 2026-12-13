@@ -75,7 +75,8 @@ export const SUITES = [
 	'advanced-api',
 	'compatibility-api',
 	'banner',
-	'session-cleanup'
+	'session-cleanup',
+	'upstream-7-2-1'
 ]
 
 const root = fileURLToPath(new URL('..', import.meta.url))

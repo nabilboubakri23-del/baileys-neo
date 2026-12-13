@@ -106,9 +106,19 @@ export const parseAndInjectE2ESessions = async (node, repository) => {
             signature: getBinaryNodeChildBuffer(key, 'signature')
         }
         : undefined;
-    const nodes = getBinaryNodeChildren(getBinaryNodeChild(node, 'list'), 'user');
-    for (const node of nodes) {
-        assertNodeErrorFree(node);
+    // Baileys-Neo (NABIL), upstream #3089: a <user> can carry its own <error> (a removed companion
+    // device, for example). As WhatsApp Web does, the other users' bundles are still injected, and
+    // the first error is thrown after them.
+    const nodes = [];
+    let firstError;
+    for (const user of getBinaryNodeChildren(getBinaryNodeChild(node, 'list'), 'user')) {
+        try {
+            assertNodeErrorFree(user);
+            nodes.push(user);
+        }
+        catch (err) {
+            firstError ??= err;
+        }
     }
     // Most of the work in repository.injectE2ESession is CPU intensive, not IO
     // So Promise.all doesn't really help here,
@@ -134,6 +144,9 @@ export const parseAndInjectE2ESessions = async (node, repository) => {
                 }
             });
         }
+    }
+    if (firstError) {
+        throw firstError;
     }
 };
 export const extractDeviceJids = (result, myJid, myLid, excludeZeroDevices) => {

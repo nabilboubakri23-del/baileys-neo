@@ -22,5 +22,6 @@ export declare class USyncBotProfileProtocol implements USyncQueryProtocol {
     name: string;
     getQueryElement(): BinaryNode;
     getUserElement(user: USyncUser): BinaryNode;
-    parser(node: BinaryNode): BotProfileInfo;
+    /** `null` for a bot without a public profile (an empty `<bot/>`); the USync result then has no `bot` key. */
+    parser(node: BinaryNode): BotProfileInfo | null;
 }

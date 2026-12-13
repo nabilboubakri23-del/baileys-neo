@@ -1166,6 +1166,23 @@ export const makeMessagesRecvSocket = (config) => {
         // race against the `sendRetryRequest` path's update to the same key.
         await incrementRetryAndGet(id, participant);
     };
+    /**
+     * Baileys-Neo (NABIL), upstream #3084: checks and charges the resend budget once per id of a
+     * retry receipt and returns the ids that may be resent. Each id has its own budget, so an
+     * exhausted first id of a batched receipt does not block the others. Before, an id was charged
+     * twice (here and again in sendMessagesAgain): the default limit of 5 allowed two resends and a
+     * limit of 1 allowed none.
+     */
+    const acceptRetryIds = async (ids, participant) => {
+        const accepted = [];
+        for (const id of ids) {
+            if (id && (await willSendMessageAgain(id, participant))) {
+                await updateSendMessageAgainCount(id, participant);
+                accepted.push(id);
+            }
+        }
+        return accepted;
+    };
     const sendMessagesAgain = async (key, ids, retryNode, receiptNode) => {
         const remoteJid = key.remoteJid;
         const participant = key.participant || remoteJid;
@@ -1265,11 +1282,11 @@ export const makeMessagesRecvSocket = (config) => {
             await authState.keys.set({ 'sender-key-memory': { [remoteJid]: null } });
         }
         logger.debug({ participant, sendToAll, shouldRecreateSession, recreateReason, injectedFromBundle }, 'prepared session for retry resend');
+        // every id was checked and charged once by acceptRetryIds before it got here
         for (const [i, msg] of msgs.entries()) {
             if (!ids[i])
                 continue;
-            if (msg && (await willSendMessageAgain(ids[i], participant))) {
-                await updateSendMessageAgainCount(ids[i], participant);
+            if (msg) {
                 const msgRelayOpts = { messageId: ids[i] };
                 if (sendToAll) {
                     msgRelayOpts.useUserDevicesCache = false;
@@ -1341,23 +1358,23 @@ export const makeMessagesRecvSocket = (config) => {
                         // correctly set who is asking for the retry
                         key.participant = key.participant || attrs.from;
                         const retryNode = getBinaryNodeChild(node, 'retry');
-                        if (ids[0] && key.participant && (await willSendMessageAgain(ids[0], key.participant))) {
-                            if (key.fromMe) {
-                                try {
-                                    await updateSendMessageAgainCount(ids[0], key.participant);
-                                    logger.debug({ attrs, key }, 'recv retry request');
-                                    await sendMessagesAgain(key, ids, retryNode, node);
-                                }
-                                catch (error) {
-                                    logger.error({ key, ids, trace: error instanceof Error ? error.stack : 'Unknown error' }, 'error in sending message again');
-                                }
-                            }
-                            else {
-                                logger.info({ attrs, key }, 'recv retry for not fromMe message');
-                            }
+                        if (!key.fromMe) {
+                            logger.info({ attrs, key }, 'recv retry for not fromMe message');
                         }
-                        else {
-                            logger.info({ attrs, key }, 'will not send message again, as sent too many times');
+                        else if (key.participant) {
+                            try {
+                                const acceptedIds = await acceptRetryIds(ids, key.participant);
+                                if (acceptedIds.length) {
+                                    logger.debug({ attrs, key, ids: acceptedIds }, 'recv retry request');
+                                    await sendMessagesAgain(key, acceptedIds, retryNode, node);
+                                }
+                                else {
+                                    logger.info({ attrs, key }, 'will not send message again, as sent too many times');
+                                }
+                            }
+                            catch (error) {
+                                logger.error({ key, ids, trace: error instanceof Error ? error.stack : 'Unknown error' }, 'error in sending message again');
+                            }
                         }
                     }
                 })
