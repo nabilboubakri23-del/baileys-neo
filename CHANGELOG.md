@@ -4,6 +4,25 @@ Author: NABIL (NEO). Part of Baileys-Neo, GPL-3.0.
 
 All notable changes to Baileys-Neo. Releases before 2.17.0 are described on the [Releases](https://github.com/nabilboubakri23-del/baileys-neo/releases) page.
 
+## Unreleased
+
+Prepared by NABIL (NEO) on 2026-12-13: the LID and retry fixes of upstream WhiskeySockets/Baileys 7.2.0 and 7.2.1, ported to Baileys-Neo. Every existing call keeps its shape; `groupParticipantsUpdate` entries gain an optional field. The full upstream gap list is in `docs/UPSTREAM-7.2.md`.
+
+### Fixed
+- **Retry resends failing with 479** (upstream #3082): a retry was encrypted twice for the device that asked for it (once in the fan-out, once in the retry `<enc>`), and the server rejected the stanza with `479`, so the device asked again. A retry is now encrypted once, in 1:1 chats and in groups, after its session is ensured.
+- **Retry budget** (upstream #3084): a retry receipt was charged twice against `maxMsgRetryCount`, so the default of 5 allowed two resends and a limit of 1 allowed none. Each accepted id is charged once, and each id of a batched receipt is checked on its own.
+- **Retries from the account's own LID devices** (upstream #3025): they now name the chat as `recipient` and get the `deviceSentMessage` wrapper. Own devices are matched by LID or by PN, never by digits alone, so a phone number that shares its digits with the account's LID is no longer taken for one of its devices.
+- **Forced session refreshes** (upstream #3067): a device lookup forced a new session with each contact's primary device on almost every send. Only newly mapped LIDs are refreshed now; known ones keep their open session.
+- **Refused pre-keys** (upstream #3089): when the server refused the keys of one device (usually a removed companion still in the device cache), the whole send failed. The other devices now get their sessions and the message, and the send fails only when no device is left.
+- **Bot profiles** (upstream #3066): `USyncBotProfileProtocol` threw for every bot (it looked for a nested `<bot>`). It reads the profile now, and a bot without a public profile no longer fails the query (the user entry simply has no `bot` key).
+- **Quoted replies in 1:1 chats** (upstream #3091): a quote whose key had a device suffix or the chat's LID/PN alias was marked as coming from another chat, and mobile clients hid it. `contextInfo.remoteJid` is now set only for another chat.
+
+### Added
+- `groupParticipantsUpdate` entries carry `phoneNumber` next to the LID in LID groups, when the server names it (upstream #3092).
+- `LIDMappingStore#getLIDsForPNs(pns, { useUSync: false })` and `getLIDForPN(pn, { useUSync: false })` answer from the local store only (`LIDLookupOptions`).
+
+Tests: `test/upstream-7-2-1.test.mjs` (end to end against the peer harness: the requester decrypts the single `<enc>`, the retry budget, own LID devices, session refreshes, refused pre-keys, quotes, participant phone numbers and bot profiles).
+
 ## 3.7.2
 
 Released by NABIL (NEO) on 2026-12-11: `Rich.ai.html` refinements. Every existing call keeps its shape.

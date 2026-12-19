@@ -19,9 +19,17 @@ export class USyncBotProfileProtocol {
             content: [{ tag: 'profile', attrs: { persona_id: user.personaId } }]
         };
     }
+    /**
+     * Baileys-Neo (NABIL), upstream #3066: parses this protocol's own `<bot>` node, so `<profile>` is
+     * a direct child (looking for a nested `<bot>` threw for every bot). The server answers an
+     * empty `<bot/>` for a bot without a public profile: that gives `null`, which the USync result
+     * drops, so the user entry has no `bot` key instead of failing the query.
+     */
     parser(node) {
-        const botNode = getBinaryNodeChild(node, 'bot');
-        const profile = getBinaryNodeChild(botNode, 'profile');
+        const profile = getBinaryNodeChild(node, 'profile');
+        if (!profile) {
+            return null;
+        }
         const commandsNode = getBinaryNodeChild(profile, 'commands');
         const promptsNode = getBinaryNodeChild(profile, 'prompts');
         const commands = [];

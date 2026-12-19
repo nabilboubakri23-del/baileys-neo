@@ -260,16 +260,50 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             const lidResults = result.list.filter(a => !!a.lid);
             if (lidResults.length > 0) {
                 logger.trace('Storing LID maps from device call');
-                await signalRepository.lidMapping.storeLIDPNMappings(lidResults.map(a => ({ lid: a.lid, pn: a.id })));
-                // Force-refresh sessions for newly mapped LIDs to align identity addressing
-                try {
-                    const lids = lidResults.map(a => a.lid);
-                    if (lids.length) {
-                        await assertSessions(lids, true);
+                const pairs = lidResults.map(a => ({ lid: a.lid, pn: a.id }));
+                // Baileys-Neo (NABIL), upstream #3067: the reply can carry a pair either way round, so
+                // key each one by its PN side, and read what is already mapped (locally, no USync)
+                // before storing, to tell a mapping this reply adds or changes from one already known
+                const byPn = pairs.map(({ lid, pn }) => isLidUser(lid) || isHostedLidUser(lid) ? { lid, pn } : { lid: pn, pn: lid });
+                const knownLidUserByPnUser = new Map();
+                const existing = await signalRepository.lidMapping.getLIDsForPNs(byPn.map(p => p.pn), { useUSync: false });
+                for (const { pn, lid } of existing || []) {
+                    const pnUser = jidDecode(pn)?.user;
+                    const lidUser = jidDecode(lid)?.user;
+                    if (pnUser && lidUser)
+                        knownLidUserByPnUser.set(pnUser, lidUser);
+                }
+                await signalRepository.lidMapping.storeLIDPNMappings(pairs);
+                const newLids = [];
+                const knownLids = [];
+                for (const [i, { lid, pn }] of byPn.entries()) {
+                    const pnUser = jidDecode(pn)?.user;
+                    const lidUser = jidDecode(lid)?.user;
+                    if (pnUser && lidUser && knownLidUserByPnUser.get(pnUser) === lidUser) {
+                        knownLids.push(pairs[i].lid);
+                    }
+                    else {
+                        newLids.push(pairs[i].lid);
                     }
                 }
-                catch (e) {
-                    logger.warn({ e, count: lidResults.length }, 'failed to assert sessions for newly mapped LIDs');
+                // Only newly mapped LIDs get a forced session refresh. This runs on every device-cache
+                // miss, and forcing known LIDs replaced the open session with each contact's primary
+                // device on almost every send (upstream issue #2901).
+                if (newLids.length) {
+                    try {
+                        await assertSessions(newLids, true);
+                    }
+                    catch (err) {
+                        logger.warn({ err, count: newLids.length }, 'failed to assert sessions for newly mapped LIDs');
+                    }
+                }
+                if (knownLids.length) {
+                    try {
+                        await assertSessions(knownLids);
+                    }
+                    catch (err) {
+                        logger.warn({ err, count: knownLids.length }, 'failed to assert sessions for known LIDs');
+                    }
                 }
             }
             const extracted = extractDeviceJids(result?.list, authState.creds.me.id, authState.creds.me.lid, ignoreZeroDevices);
@@ -406,6 +440,23 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         }
         return didFetchNewSession;
     };
+    /**
+     * Baileys-Neo (NABIL), upstream #3089: fetches the missing sessions before a fan-out without
+     * failing the send when WhatsApp refuses the keys of some devices (a removed companion still in
+     * the device cache gets an <error> in its <user>). As in WhatsApp Web, devices left without a
+     * session fail to encrypt and drop out of the fan-out. Returns the fetch error, so a send that
+     * then reaches no device fails with it.
+     */
+    const assertSessionsForSend = async (jids) => {
+        try {
+            await assertSessions(jids);
+            return undefined;
+        }
+        catch (err) {
+            logger.warn({ err, count: jids.length }, 'could not fetch every session, sending to the devices that have one');
+            return err;
+        }
+    };
     const sendPeerDataOperationMessage = async (pdoMessage) => {
         //TODO: for later, abstract the logic to send a Peer Message instead of just PDO - useful for App State Key Resync with phone
         if (!authState.creds.me?.id) {
@@ -432,6 +483,17 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         });
         return msgId;
     };
+    /**
+     * Baileys-Neo (NABIL), upstream #3025: whether `deviceJid` is one of the account's own devices.
+     * areJidsSameUser compares only the user part, and a phone number can share its digits with the
+     * account's LID, so a LID device is compared with the LID and a PN device with the PN.
+     */
+    const isOwnDevice = (deviceJid) => {
+        const meLid = authState.creds.me?.lid;
+        return isLidUser(deviceJid) || isHostedLidUser(deviceJid)
+            ? !!meLid && areJidsSameUser(deviceJid, meLid)
+            : areJidsSameUser(deviceJid, authState.creds.me.id);
+    };
     const createParticipantNodes = async (recipientJids, message, extraAttrs, dsmMessage) => {
         if (!recipientJids.length) {
             return { nodes: [], shouldIncludeDeviceIdentity: false };
@@ -443,7 +505,6 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
         let shouldIncludeDeviceIdentity = false;
         const meId = authState.creds.me.id;
         const meLid = authState.creds.me?.lid;
-        const meLidUser = meLid ? jidDecode(meLid)?.user : null;
         // Per-recipient failures are accumulated rather than masked: the
         // final result tells the caller exactly which recipients didn't
         // get the message and why, so they can decide between
@@ -456,14 +517,10 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                     return null;
                 let msgToEncrypt = patchedMessage;
                 if (dsmMessage) {
-                    const { user: targetUser } = jidDecode(jid);
-                    const { user: ownPnUser } = jidDecode(meId);
-                    const ownLidUser = meLidUser;
-                    const isOwnUser = targetUser === ownPnUser || (ownLidUser && targetUser === ownLidUser);
                     const isExactSenderDevice = jid === meId || (meLid && jid === meLid);
-                    if (isOwnUser && !isExactSenderDevice) {
+                    if (isOwnDevice(jid) && !isExactSenderDevice) {
                         msgToEncrypt = dsmMessage;
-                        logger.debug({ jid, targetUser }, 'Using DSM for own device');
+                        logger.debug({ jid }, 'Using DSM for own device');
                     }
                 }
                 const bytes = encodeWAMessage(msgToEncrypt);
@@ -549,16 +606,11 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             messageContextInfo: message.messageContextInfo
         };
         const extraAttrs = {};
-        if (participant) {
-            if (!isGroup && !isStatus) {
-                additionalAttributes = { ...additionalAttributes, device_fanout: 'false' };
-            }
-            const { user, device } = jidDecode(participant.jid);
-            devices.push({
-                user,
-                device,
-                jid: participant.jid
-            });
+        // Baileys-Neo (NABIL), upstream WhiskeySockets/Baileys#3082: a retry is encrypted once, in the
+        // retry block below, as WhatsApp Web builds a single <enc>. Adding the requester to the fan-out
+        // as well encrypted it twice, and the server rejected the stanza with 479.
+        if (participant && !isGroup && !isStatus) {
+            additionalAttributes = { ...additionalAttributes, device_fanout: 'false' };
         }
         // H0 fix: NO outer `keys.transaction` here. Wrapping relayMessage in an
         // outer legacy transaction makes every inner `transactWith` (e.g. the
@@ -727,6 +779,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                     meId: groupSenderIdentity
                 });
                 const senderKeyRecipients = [];
+                const anyDeviceHasKey = devices.some(device => !!senderKeyMap[device.jid]);
                 for (const device of devices) {
                     const deviceJid = device.jid;
                     const hasKey = !!senderKeyMap[deviceJid];
@@ -748,9 +801,16 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                             groupId: destinationJid
                         }
                     };
-                    const senderKeySessionTargets = senderKeyRecipients;
-                    await assertSessions(senderKeySessionTargets);
-                    const result = await createParticipantNodes(senderKeyRecipients, senderKeyMsg, extraAttrs);
+                    const sessionError = await assertSessionsForSend(senderKeyRecipients);
+                    // devices that got no sender key stay out of sender-key-memory, so a later send keys them
+                    const result = await createParticipantNodes(senderKeyRecipients, senderKeyMsg, extraAttrs).catch((err) => {
+                        // with no device able to decrypt the skmsg, the send has failed
+                        if (!anyDeviceHasKey) {
+                            throw sessionError ?? err;
+                        }
+                        logger.warn({ err, count: senderKeyRecipients.length }, 'could not send the sender key to any new device');
+                        return { nodes: [], shouldIncludeDeviceIdentity: false, failures: [] };
+                    });
                     shouldIncludeDeviceIdentity = shouldIncludeDeviceIdentity || result.shouldIncludeDeviceIdentity;
                     participants.push(...result.nodes);
                 }
@@ -814,17 +874,13 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 const allRecipients = [];
                 const meRecipients = [];
                 const otherRecipients = [];
-                const { user: mePnUser } = jidDecode(meId);
-                const { user: meLidUser } = meLid ? jidDecode(meLid) : { user: null };
-                for (const { user, jid } of devices) {
+                for (const { jid } of devices) {
                     const isExactSenderDevice = jid === meId || (meLid && jid === meLid);
                     if (isExactSenderDevice) {
                         logger.debug({ jid, meId, meLid }, 'Skipping exact sender device (whatsmeow pattern)');
                         continue;
                     }
-                    // Check if this is our device (could match either PN or LID user)
-                    const isMe = user === mePnUser || user === meLidUser;
-                    if (isMe) {
+                    if (isOwnDevice(jid)) {
                         meRecipients.push(jid);
                     }
                     else {
@@ -832,12 +888,14 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                     }
                     allRecipients.push(jid);
                 }
-                await assertSessions(allRecipients);
+                const sessionError = await assertSessionsForSend(allRecipients);
                 const [{ nodes: meNodes, shouldIncludeDeviceIdentity: s1 }, { nodes: otherNodes, shouldIncludeDeviceIdentity: s2 }] = await Promise.all([
                     // For own devices: use DSM if available (1:1 chats only)
                     createParticipantNodes(meRecipients, meMsg || message, extraAttrs),
                     createParticipantNodes(otherRecipients, message, extraAttrs, meMsg)
-                ]);
+                ]).catch((err) => {
+                    throw sessionError ?? err;
+                });
                 participants.push(...meNodes);
                 participants.push(...otherNodes);
                 if (meRecipients.length > 0 || otherRecipients.length > 0) {
@@ -846,8 +904,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                 shouldIncludeDeviceIdentity = shouldIncludeDeviceIdentity || s1 || s2;
             }
             if (isRetryResend) {
-                const isParticipantLid = isLidUser(participant.jid);
-                const isMe = areJidsSameUser(participant.jid, isParticipantLid ? meLid : meId);
+                const isMe = isOwnDevice(participant.jid);
                 let messageToSend = message;
                 if (isGroupOrStatus) {
                     let groupSenderIdentity;
@@ -884,6 +941,9 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                         }
                     })
                     : encodeWAMessage(messageToSend);
+                // Baileys-Neo (NABIL), upstream #3082: like WhatsApp Web, make sure the requester has a
+                // session before the resend is encrypted
+                await assertSessions([participant.jid]);
                 const { type, ciphertext: encryptedContent } = await signalRepository.encryptMessage({
                     data: encodedMessageToSend,
                     jid: participant.jid
@@ -931,7 +991,9 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                     stanza.attrs.to = destinationJid;
                     stanza.attrs.participant = participant.jid;
                 }
-                else if (areJidsSameUser(participant.jid, meId)) {
+                else if (isOwnDevice(participant.jid)) {
+                    // Baileys-Neo (NABIL), upstream #3025: the account's other devices learn the chat
+                    // from `recipient`, whether they are addressed by PN or by LID
                     stanza.attrs.to = participant.jid;
                     stanza.attrs.recipient = destinationJid;
                 }

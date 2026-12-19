@@ -63,7 +63,7 @@ await sock.sendMessage(group.id, { text: 'Welcome' })
 
 ### `groupParticipantsUpdate(jid, participants, action)`
 
-`action` is `'add'`, `'remove'`, `'promote'` or `'demote'`. Returns one entry per participant: `{ jid, status, content }`, where `status` is `'200'` or the server's code for that person:
+`action` is `'add'`, `'remove'`, `'promote'` or `'demote'`. Returns one entry per participant: `{ jid, status, phoneNumber?, content }`, where `status` is `'200'` or the server's code for that person. In LID groups `jid` is the participant's LID and `phoneNumber` is their phone number when the server names it (upstream #3092):
 
 | Status | Meaning when adding |
 | --- | --- |
